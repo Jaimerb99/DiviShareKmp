@@ -5,6 +5,7 @@ import com.jrb.divishare.domain.model.DiviResult
 import com.jrb.divishare.domain.usecase.auth.GetUserIdUseCase
 import com.jrb.divishare.domain.usecase.groups.GetMyGroupsUseCase
 import com.jrb.divishare.presentation.common.BaseViewModel
+import com.jrb.divishare.presentation.navigation.Route // AÑADIDO
 import kotlinx.coroutines.launch
 
 class HomeViewModel(
@@ -21,9 +22,11 @@ class HomeViewModel(
     override fun reduce(intent: HomeUiIntent) {
         when (intent) {
             is HomeUiIntent.LoadGroups -> fetchGroups()
-            is HomeUiIntent.ClickGroup -> sendEffect(HomeUiEffect.NavigateToProject(intent.groupId))
+            is HomeUiIntent.ClickGroup -> updateState { copy(currentTab = Route.ProjectView(intent.groupId)) }
             is HomeUiIntent.ClickAddProject -> sendEffect(HomeUiEffect.NavigateToNewProject)
-            is HomeUiIntent.ClickProfile -> sendEffect(HomeUiEffect.NavigateToProfile)
+            is HomeUiIntent.ClickProfile -> updateState { copy(currentTab = Route.Settings) }
+            is HomeUiIntent.ChangeTab -> updateState { copy(currentTab = intent.tab) }
+            is HomeUiIntent.ClickNewExpense -> updateState { copy(currentTab = Route.ExpenseView(intent.groupId)) }
         }
     }
 

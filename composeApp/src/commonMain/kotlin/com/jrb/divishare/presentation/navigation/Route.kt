@@ -19,8 +19,10 @@ sealed interface Route {
     @Serializable data class ProjectView(val groupId: Int) : Route // Vista de gastos y saldos de un grupo
     @Serializable data object NewProject : Route
     @Serializable data class NewExpense(val groupId: Int) : Route // Para añadir gasto a un grupo
+    @Serializable
+    data class ExpenseView(val groupId: Int, val expenseId: Int? = null) : Route
 
-    // 5. Perfil y Ajustes
-    @Serializable data object Profile : Route
+    // 5. Calculadora y Ajustes
+    @Serializable data object Calculator : Route
     @Serializable data object Settings : Route
 }

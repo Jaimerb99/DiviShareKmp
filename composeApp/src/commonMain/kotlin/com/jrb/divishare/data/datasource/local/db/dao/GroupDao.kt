@@ -13,6 +13,9 @@ interface GroupDao {
 
     @Query("SELECT * FROM group_table ORDER BY id DESC")
     fun getAllGroups(): Flow<List<GroupEntity>>
+    @Query("SELECT * FROM group_table WHERE id = :id LIMIT 1")
+    suspend fun getGroupById(id: Int): GroupEntity?
+
 
     @Query("DELETE FROM group_table")
     suspend fun deleteAll()

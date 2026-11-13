@@ -6,8 +6,6 @@ import com.jrb.divishare.presentation.theme.DiviShareTheme
 
 @Composable
 fun App() {
-    // Ya no inyectamos Koin aquí arriba.
-    // Lo haremos pantalla por pantalla cuando haga falta.
     DiviShareTheme {
         AppNavigation()
     }

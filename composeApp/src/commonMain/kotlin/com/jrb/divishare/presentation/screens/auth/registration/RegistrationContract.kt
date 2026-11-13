@@ -1,4 +1,4 @@
-package com.jrb.divishare.presentation.screens.registration
+package com.jrb.divishare.presentation.screens.auth.registration
 
 import com.jrb.divishare.presentation.common.BaseContract
 
@@ -12,7 +12,9 @@ data class RegistrationUiState(
     val confirmPassword: String = "",
     val isDatePickerVisible: Boolean = false,
     val isRegisterButtonEnabled: Boolean = false,
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    val showOtpDialog: Boolean = false,
+    val otpPin: String = "",
 ) : BaseContract.UiState
 
 sealed class RegistrationUiIntent : BaseContract.UiIntent {
@@ -26,6 +28,9 @@ sealed class RegistrationUiIntent : BaseContract.UiIntent {
     data class PasswordChanged(val password: String) : RegistrationUiIntent()
     data class ConfirmPasswordChanged(val password: String) : RegistrationUiIntent()
     data object SubmitRegistration : RegistrationUiIntent()
+    data class OtpPinChanged(val pin: String) : RegistrationUiIntent()
+    data object SubmitOtp : RegistrationUiIntent()
+    data object DismissOtpDialog : RegistrationUiIntent()
 }
 
 sealed class RegistrationUiEffect : BaseContract.UiEffect {

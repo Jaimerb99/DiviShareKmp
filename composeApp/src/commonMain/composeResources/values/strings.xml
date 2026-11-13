@@ -47,5 +47,35 @@
     <string name="onboarding_get_started">Get Started</string>
     <string name="onboarding_skip">Skip</string>
     <string name="no_shared_expenses_title">No shared expenses aviable</string>
-    <string name="no_shared_expenses_desc">Tap on \"+\" on the top toolbar to create a new\nshared expenses project</string>
+    <string name="no_shared_expenses_desc">Tap on + on the top toolbar to create a new\nshared expenses project</string>
+    <string name="accept">Accept</string>
+    <string name="cancel">Cancel</string>
+    <string name="select_birth_date">Select your date of birth</string>
+    <string name="verify_account">Verify your account</string>
+    <string name="verify">Verify</string>
+    <string name="forgot_password_appbar">Forgot Password</string>
+    <string name="set_password_appbar">Set Password</string>
+    <string name="next_button">Next</string>
+    <string name="change_password_title">Change The Password</string>
+    <string name="recovery_pin_label">Recovery PIN</string>
+    <string name="reset_password_button">Reset Password</string>
+    <string name="otp_sent_message">We have sent a %1$d-digit code to:</string>
+    <string name="change_password_instruction">Enter the %1$d-digit PIN sent to your email and choose your new password.</string>
+    <string name="new_project_appbar">New project</string>
+    <string name="title_label">Title</string>
+    <string name="project_title_placeholder">Ex. Bar Meeting</string>
+    <string name="participants_label">Participants</string>
+    <string name="add_manually_btn">Add\nManually</string>
+    <string name="add_from_contacts_btn">Add From\nContacts</string>
+    <string name="create_btn">Create</string>
+
+    <string name="add_participant_title">Add a participant</string>
+    <string name="select_contacts_title">Select from your contacts</string>
+    <string name="search_contacts_placeholder">Search contacts...</string>
+    <string name="add_selected_btn">Add Selected</string>
+    <string name="select_icon_title">Select Icon</string>
+    <string name="add_btn">Add</string>
+    <string name="sync_contacts_btn">Sync Device Contacts</string>
+
+
 </resources>

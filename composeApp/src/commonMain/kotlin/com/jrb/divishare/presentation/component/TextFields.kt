@@ -1,52 +1,57 @@
-package com.jrb.divishare.ui.components
+package com.jrb.divishare.presentation.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jrb.divishare.presentation.theme.DiviShareTheme
+import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.utils.isValidEmail
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
+
+@Composable
+fun Labeled(
+    label: String,
+    modifier: Modifier = Modifier,
+    textColor: Color = MaterialTheme.colorScheme.onBackground,
+    content: @Composable () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = DiviShareDimens.SpacingMedium)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            color = textColor,
+            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+        )
+        content()
+    }
+}
 
 @Composable
 fun EmailTextField(
@@ -57,27 +62,33 @@ fun EmailTextField(
     val focusManager = LocalFocusManager.current
     val isError = value.isNotEmpty() && !isValidEmail(value)
 
+    val bgColor = if (inverted) Color.White else MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+    val textColor = if (inverted) MaterialTheme.colorScheme.primary else Color.White
+    val phColor = if (inverted) Color.LightGray else Color.White.copy(alpha = 0.8f)
+
     TextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
         isError = isError,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(DiviShareDimens.CornerRadius),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = if (inverted) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.surfaceVariant,
-            unfocusedContainerColor = if (inverted) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.surfaceVariant,
-            errorContainerColor = if (inverted) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.surfaceVariant,
-            focusedTextColor = if (inverted) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-            unfocusedTextColor = if (inverted) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+            focusedContainerColor = bgColor,
+            unfocusedContainerColor = bgColor,
+            errorContainerColor = bgColor,
+            focusedTextColor = textColor,
+            unfocusedTextColor = textColor,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
-            errorIndicatorColor = Color.Red,
-            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            errorIndicatorColor = MaterialTheme.colorScheme.error,
+            unfocusedPlaceholderColor = phColor,
+            focusedPlaceholderColor = phColor,
+            cursorColor = textColor
         ),
         placeholder = { Text(stringResource(Res.string.email_placeholder)) },
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(DiviShareDimens.TextFieldHeight),
         keyboardOptions = KeyboardOptions.Default.copy(
             capitalization = KeyboardCapitalization.None,
             keyboardType = KeyboardType.Email,
@@ -88,48 +99,120 @@ fun EmailTextField(
         )
     )
 }
+@Composable
+fun PinTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    inverted: Boolean = false,
+    length: Int = 8 // Por defecto 6 dígitos
+) {
+    // Colores según el modo invertido
+    val bgColor = if (inverted) Color.White else MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+    val textColor = if (inverted) MaterialTheme.colorScheme.primary else Color.White
+    val borderColor = if (inverted) MaterialTheme.colorScheme.primary else Color.White
+
+    BasicTextField(
+        value = value,
+        onValueChange = { newValue ->
+            if (newValue.length <= length && newValue.all { it.isDigit() }) {
+                onValueChange(newValue)
+            }
+        },
+        keyboardOptions = KeyboardOptions.Default.copy(
+            keyboardType = KeyboardType.NumberPassword,
+            imeAction = ImeAction.Next
+        ),
+        modifier = Modifier.fillMaxWidth(),
+        decorationBox = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                repeat(length) { index ->
+                    val isFocused = value.length == index
+                    val char = when {
+                        index >= value.length -> ""
+                        else -> value[index].toString()
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f) // Todos ocupan el mismo ancho
+                            .aspectRatio(1f) // Forzamos a que sean cuadrados perfectos
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(bgColor)
+                            .border(
+                                width = if (isFocused) 2.dp else (-1).dp, // Borde solo si está enfocado
+                                color = if (isFocused) borderColor else Color.Transparent,
+                                shape = RoundedCornerShape(12.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = char,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                color = textColor,
+                                fontSize = 24.sp
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    )
+}
 
 @Composable
 fun PasswordTextField(
     value: String,
     onValueChange: (String) -> Unit,
-    error: Boolean = false
+    error: Boolean = false,
+    inverted: Boolean = false,
+    placeholder: String = "********"
 ) {
     var passwordVisibility by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+
+    val bgColor = if (inverted) Color.White else MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+    val textColor = if (inverted) MaterialTheme.colorScheme.primary else Color.White
+    val phColor = if (inverted) Color.LightGray else Color.White.copy(alpha = 0.8f)
+    val iconColor = if (inverted) MaterialTheme.colorScheme.primary else Color.White
 
     TextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
         isError = error,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(DiviShareDimens.CornerRadius),
         trailingIcon = {
             IconButton(onClick = { passwordVisibility = !passwordVisibility }) {
                 Icon(
                     imageVector = if (passwordVisibility) vectorResource(Res.drawable.ic_open_eye)
                     else vectorResource(Res.drawable.ic_closed_eye),
-                    contentDescription = stringResource(Res.string.password_visibility_toggle_desc),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    contentDescription = null,
+                    tint = iconColor
                 )
             }
         },
         visualTransformation = if (passwordVisibility) VisualTransformation.None else PasswordVisualTransformation(),
-        placeholder = { Text(stringResource(Res.string.password_placeholder)) },
+        placeholder = { Text(placeholder) },
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            errorContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            unfocusedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            focusedContainerColor = bgColor,
+            unfocusedContainerColor = bgColor,
+            errorContainerColor = bgColor,
+            focusedTextColor = textColor,
+            unfocusedTextColor = textColor,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
-            errorIndicatorColor = Color.Red,
-            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            errorIndicatorColor = MaterialTheme.colorScheme.error,
+            unfocusedPlaceholderColor = phColor,
+            focusedPlaceholderColor = phColor,
+            cursorColor = textColor
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(DiviShareDimens.TextFieldHeight),
         keyboardOptions = KeyboardOptions.Default.copy(
             capitalization = KeyboardCapitalization.None,
             keyboardType = KeyboardType.Password,
@@ -143,30 +226,32 @@ fun PasswordTextField(
 
 @Composable
 fun NameTextField(
+    modifier: Modifier = Modifier.fillMaxWidth(),
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String
 ) {
     val focusManager = LocalFocusManager.current
+    val bgColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
 
     TextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(DiviShareDimens.CornerRadius),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            unfocusedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            focusedContainerColor = bgColor,
+            unfocusedContainerColor = bgColor,
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
-            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            unfocusedPlaceholderColor = Color.White.copy(alpha = 0.8f),
+            focusedPlaceholderColor = Color.White.copy(alpha = 0.6f),
+            cursorColor = Color.White
         ),
         placeholder = { Text(placeholder) },
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp),
+        modifier = modifier.height(DiviShareDimens.TextFieldHeight),
         keyboardOptions = KeyboardOptions.Default.copy(
             capitalization = KeyboardCapitalization.Words,
             imeAction = ImeAction.Next
@@ -185,9 +270,10 @@ fun PhoneTextField(
     onPhoneNumberChange: (String) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
+    val bgColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
 
     Row(
-        modifier = Modifier.fillMaxWidth().height(52.dp)
+        modifier = Modifier.fillMaxWidth().height(DiviShareDimens.TextFieldHeight)
     ) {
         TextField(
             value = prefixValue,
@@ -198,44 +284,84 @@ fun PhoneTextField(
                 }
             },
             singleLine = true,
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(DiviShareDimens.CornerRadius),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                focusedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unfocusedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                focusedContainerColor = bgColor,
+                unfocusedContainerColor = bgColor,
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
+                unfocusedPlaceholderColor = Color.White.copy(alpha = 0.8f),
+                cursorColor = Color.White
             ),
             placeholder = { Text(stringResource(Res.string.phone_prefix_placeholder)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
-            modifier = Modifier.width(70.dp).height(52.dp)
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Phone,
+                imeAction = ImeAction.Next
+            ),
+            modifier = Modifier.width(70.dp).fillMaxHeight()
         )
 
         TextField(
-            value = phoneValue,
+            value = phoneValue, // Aquí ahora solo habrá números puros
             onValueChange = { newValue ->
                 val digitsOnly = newValue.filter { it.isDigit() }
                 if (digitsOnly.length <= 15) {
-                    val formatted = digitsOnly.chunked(3).joinToString(" ")
-                    onPhoneNumberChange(formatted)
+                    // Solo pasamos los números, sin espacios
+                    onPhoneNumberChange(digitsOnly)
                 }
             },
+            // APLICAMOS LA MAGIA AQUÍ
+            visualTransformation = PhoneVisualTransformation(),
             singleLine = true,
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(DiviShareDimens.CornerRadius),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                focusedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unfocusedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                focusedContainerColor = bgColor,
+                unfocusedContainerColor = bgColor,
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
+                unfocusedPlaceholderColor = Color.White.copy(alpha = 0.8f),
+                cursorColor = Color.White
             ),
             placeholder = { Text(stringResource(Res.string.phone_number_placeholder)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Done
+            ),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp).height(52.dp)
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp).fillMaxHeight()
         )
+    }
+}
+
+class PhoneVisualTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        // Añade un espacio cada 3 números solo visualmente
+        var out = ""
+        for (i in text.indices) {
+            out += text[i]
+            if ((i + 1) % 3 == 0 && i != text.lastIndex) {
+                out += " "
+            }
+        }
+
+        // Mapea la posición del cursor para que no salte al añadir los espacios visuales
+        val offsetMapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int {
+                if (offset <= 0) return 0
+                return offset + (offset - 1) / 3
+            }
+
+            override fun transformedToOriginal(offset: Int): Int {
+                if (offset <= 0) return 0
+                return offset - offset / 4
+            }
+        }
+
+        return TransformedText(AnnotatedString(out), offsetMapping)
     }
 }
 
@@ -244,13 +370,15 @@ fun DateBox(
     dateText: String,
     onClick: () -> Unit
 ) {
+    val bgColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clip(RoundedCornerShape(DiviShareDimens.CornerRadius))
+            .background(bgColor)
             .clickable { onClick() }
-            .height(52.dp)
+            .height(DiviShareDimens.TextFieldHeight)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -258,8 +386,7 @@ fun DateBox(
         Text(
             text = dateText.ifEmpty { stringResource(Res.string.select_date) },
             style = TextStyle(
-                color = if (isEmpty) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (isEmpty) Color.White.copy(alpha = 0.8f) else Color.White,
                 fontSize = 16.sp
             )
         )
@@ -273,11 +400,11 @@ fun AmountTextField(
     currencySymbol: String = "€"
 ) {
     val focusManager = LocalFocusManager.current
+    val bgColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
 
     TextField(
         value = value,
         onValueChange = { newValue ->
-            // Solo permitimos números y un punto o coma decimal
             if (newValue.matches(Regex("^\\d*[.,]?\\d{0,2}\$"))) {
                 onValueChange(newValue.replace(',', '.'))
             }
@@ -288,14 +415,16 @@ fun AmountTextField(
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(DiviShareDimens.CornerRadius),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedTextColor = MaterialTheme.colorScheme.primary,
-            unfocusedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            focusedContainerColor = bgColor,
+            unfocusedContainerColor = bgColor,
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
+            unfocusedPlaceholderColor = Color.White.copy(alpha = 0.8f),
+            cursorColor = Color.White
         ),
         placeholder = {
             Text(
@@ -306,7 +435,7 @@ fun AmountTextField(
         leadingIcon = {
             Text(
                 text = currencySymbol,
-                style = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary),
+                style = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White),
                 modifier = Modifier.padding(start = 16.dp)
             )
         },
@@ -326,34 +455,46 @@ fun AmountTextField(
 // =========================================================================
 // PREVIEWS
 // =========================================================================
-
 @Preview(showBackground = true)
 @Composable
 private fun TextFieldsPreview() {
     DiviShareTheme {
         Column(
             modifier = Modifier
-                .background(MaterialTheme.colorScheme.background)
+                .background(MaterialTheme.colorScheme.surface)
                 .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("EmailTextField", style = MaterialTheme.typography.labelMedium)
-            EmailTextField(value = "", onValueChange = {})
+            Labeled(label = "Email") {
+                EmailTextField(value = "", onValueChange = {})
+            }
 
-            Text("PasswordTextField", style = MaterialTheme.typography.labelMedium)
-            PasswordTextField(value = "mypassword", onValueChange = {})
+            Labeled(label = "Password (Normal)") {
+                PasswordTextField(value = "12356", onValueChange = {})
+            }
 
-            Text("NameTextField", style = MaterialTheme.typography.labelMedium)
-            NameTextField(value = "", onValueChange = {}, placeholder = "Full Name")
+            Labeled(label = "Password (Inverted)") {
+                PasswordTextField(value = "12356", onValueChange = {}, inverted = true)
+            }
 
-            Text("PhoneTextField", style = MaterialTheme.typography.labelMedium)
-            PhoneTextField(prefixValue = "+34", phoneValue = "", onPrefixChange = {}, onPhoneNumberChange = {})
+            Labeled(label = "PIN Code") {
+                PinTextField(value = "123", onValueChange = {})
+            }
 
-            Text("DateBox", style = MaterialTheme.typography.labelMedium)
-            DateBox(dateText = "", onClick = {})
+            Labeled(label = "Full Name") {
+                NameTextField(value = "", onValueChange = {}, placeholder = "Example Name")
+            }
 
-            Text("AmountTextField (Nuevo)", style = MaterialTheme.typography.labelMedium)
-            AmountTextField(value = "", onValueChange = {})
+            Labeled(label = "Mobile Number") {
+                PhoneTextField(prefixValue = "+34", phoneValue = "", onPrefixChange = {}, onPhoneNumberChange = {})
+            }
+
+            Labeled(label = "Date Of Birth") {
+                DateBox(dateText = "DD / MM / YYYY", onClick = {})
+            }
+
+            Labeled(label = "Amount") {
+                AmountTextField(value = "", onValueChange = {})
+            }
         }
     }
 }

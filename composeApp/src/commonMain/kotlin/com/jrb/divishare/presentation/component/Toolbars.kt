@@ -1,4 +1,4 @@
-package com.jrb.divishare.ui.components
+package com.jrb.divishare.presentation.component
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -44,27 +46,45 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ToolBar(
+    showBackButton: Boolean = false,
+    onBackClick: () -> Unit = {},
     onAddNewProject: () -> Unit,
     onProfileClick: () -> Unit
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(vertical = 10.dp)
+        modifier = Modifier.padding(vertical = 20.dp)
     ) {
         Spacer(modifier = Modifier.width(20.dp))
-        Image(
-            painter = painterResource(Res.drawable.ic_add_project),
-            contentDescription = stringResource(Res.string.add_project_button_desc),
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .clickable { onAddNewProject() }
-        )
+        if (showBackButton) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Go back",
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable { onBackClick() }
+            )
+        } else {
+            Image(
+                painter = painterResource(Res.drawable.ic_add_project),
+                contentDescription = stringResource(Res.string.add_project_button_desc),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable { onAddNewProject() }
+            )
+        }
+
         Spacer(modifier = Modifier.weight(1f))
+
         Image(
             painter = painterResource(Res.drawable.ic_logo),
             contentDescription = stringResource(Res.string.logo_header_desc),
         )
+
         Spacer(modifier = Modifier.weight(1f))
+
         Image(
             painter = painterResource(Res.drawable.ic_users),
             contentDescription = stringResource(Res.string.user_profile_desc),
@@ -73,6 +93,7 @@ fun ToolBar(
                 .clip(RoundedCornerShape(12.dp))
                 .clickable { onProfileClick() }
         )
+
         Spacer(modifier = Modifier.width(20.dp))
     }
 }

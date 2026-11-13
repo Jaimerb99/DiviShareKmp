@@ -1,4 +1,4 @@
-package com.jrb.divishare.presentation.screens.login
+package com.jrb.divishare.presentation.screens.auth.login
 
 import com.jrb.divishare.presentation.common.BaseContract
 

@@ -5,9 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jrb.divishare.presentation.navigation.ItemBottomNav
@@ -32,6 +32,43 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @Composable
+fun BottomBar(
+    list: List<ItemBottomNav>,
+    currentRoute: Route?,
+    onNavigate: (Route) -> Unit
+) {
+    NavigationBar(
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .clip(RoundedCornerShape(24.dp)),
+        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        tonalElevation = 0.dp,
+        windowInsets = WindowInsets(0.dp)
+    ) {
+        list.forEach { navigationItem ->
+            NavigationBarItem(
+                selected = navigationItem.route == currentRoute,
+                onClick = { onNavigate(navigationItem.route) },
+                icon = {
+                    Icon(
+                        painter = painterResource(navigationItem.icon),
+                        contentDescription = navigationItem.title
+                    )
+                },
+                alwaysShowLabel = false,
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                    indicatorColor = MaterialTheme.colorScheme.primary,
+                    unselectedIconColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f)
+                )
+            )
+        }
+    }
+}
+
+
+/*@Composable
 fun BottomBar(
     list: List<ItemBottomNav>,
     currentRoute: Route?,
@@ -63,7 +100,7 @@ fun BottomBar(
             )
         }
     }
-}
+}*/
 
 @Composable
 fun NavigationSideBar(
@@ -119,7 +156,7 @@ fun NavigationSideBar(
 private fun NavigationComponentsPreview() {
     val navItems = listOf(
         ItemBottomNav.Home,
-        ItemBottomNav.Profile,
+        ItemBottomNav.Calculator,
         ItemBottomNav.Settings
     )
 
@@ -155,7 +192,7 @@ private fun NavigationComponentsPreview() {
                 Row(modifier = Modifier.height(300.dp)) {
                     NavigationSideBar(
                         items = navItems,
-                        currentRoute = Route.Profile,
+                        currentRoute = Route.Calculator,
                         onItemClick = {}
                     )
                     // Simulación del contenido de la pantalla al lado de la barra

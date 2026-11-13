@@ -1,5 +1,9 @@
 package com.jrb.divishare.presentation.screens.splash
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,8 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
@@ -23,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.jrb.divishare.presentation.theme.DiviShareTheme
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.*
-
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -53,6 +60,27 @@ fun SplashScreen(
 
 @Composable
 fun SplashContent() {
+    val scale = remember { Animatable(0.5f) }
+    val alpha = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        launch {
+            alpha.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 1000)
+            )
+        }
+        launch {
+            scale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessLow
+                )
+            )
+        }
+    }
+
     Column(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -61,11 +89,14 @@ fun SplashContent() {
             .fillMaxSize()
     ) {
         Box(
-            modifier = Modifier.padding(start = 100.dp, end = 70.dp)
+            modifier = Modifier
+                .padding(start = 100.dp, end = 70.dp)
+                .scale(scale.value)
+                .alpha(alpha.value)
         ) {
             Image(
                 painter = painterResource(Res.drawable.logo),
-                contentDescription = "App Logo",
+                contentDescription = stringResource(Res.string.logo_header_desc),
                 colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
                 modifier = Modifier.fillMaxWidth(),
                 contentScale = ContentScale.Fit,
@@ -79,6 +110,7 @@ fun SplashContent() {
             color = MaterialTheme.colorScheme.onPrimary,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.alpha(alpha.value)
         )
     }
 }

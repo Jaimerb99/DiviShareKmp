@@ -41,7 +41,6 @@ import com.jrb.divishare.ui.theme.WarningContainerDark
 import com.jrb.divishare.ui.theme.WarningCore
 import com.jrb.divishare.ui.theme.WarningCoreDark
 
-// 1. Definimos nuestra clase de colores extendida
 @Immutable
 data class DiviShareExtendedColors(
     val warning: Color,
@@ -55,7 +54,6 @@ data class DiviShareExtendedColors(
     val divider: Color
 )
 
-// 2. Creamos los LocalProviders para que Compose los entienda
 val LocalDiviShareColors = staticCompositionLocalOf {
     DiviShareExtendedColors(
         warning = Color.Unspecified, warningContainer = Color.Unspecified,
@@ -66,7 +64,6 @@ val LocalDiviShareColors = staticCompositionLocalOf {
     )
 }
 
-// 3. Mapeo de Material 3 (Light)
 private val LightColorScheme = lightColorScheme(
     primary = MintPrimary,
     onPrimary = MintOnPrimary,
@@ -93,7 +90,6 @@ private val LightExtendedColors = DiviShareExtendedColors(
     divider = Gray200
 )
 
-// 4. Mapeo de Material 3 (Dark)
 private val DarkColorScheme = darkColorScheme(
     primary = MintPrimaryDark,
     onPrimary = MintOnPrimaryDark,
@@ -120,10 +116,9 @@ private val DarkExtendedColors = DiviShareExtendedColors(
     divider = Gray600
 )
 
-// 5. Nuestro Theme Wrapper
 @Composable
 fun DiviShareTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false, //darkTheme: Boolean = isSystemInDarkTheme(), //fixme
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
@@ -137,7 +132,6 @@ fun DiviShareTheme(
     }
 }
 
-// 6. Un atajo elegante para acceder a tus colores personalizados desde cualquier lado
 object DiviShareTheme {
     val colors: DiviShareExtendedColors
         @Composable

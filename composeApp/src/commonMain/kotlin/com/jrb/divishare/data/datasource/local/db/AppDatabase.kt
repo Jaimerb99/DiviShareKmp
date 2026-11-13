@@ -9,6 +9,7 @@ import com.jrb.divishare.data.datasource.local.db.entity.ExpenseEntity
 import com.jrb.divishare.data.datasource.local.db.entity.ExpenseSplitEntity
 import com.jrb.divishare.data.datasource.local.db.entity.GroupEntity
 import com.jrb.divishare.data.datasource.local.db.entity.ProfileEntity
+import com.jrb.divishare.db.AppDatabaseConstructor
 
 internal const val dbFileName = "divishare.db"
 
@@ -21,7 +22,7 @@ internal const val dbFileName = "divishare.db"
     ],
     version = 1
 )
-@ConstructedBy(DbFactory::class) // don't use actual(keyword) reference of DbFactory object as it is used with ConstructedBy
+@ConstructedBy(AppDatabaseConstructor::class) // don't use actual(keyword) reference of DbFactory object as it is used with ConstructedBy
 abstract class AppDatabase : RoomDatabase() {
     abstract fun groupDao(): GroupDao
     abstract fun expenseDao(): ExpenseDao

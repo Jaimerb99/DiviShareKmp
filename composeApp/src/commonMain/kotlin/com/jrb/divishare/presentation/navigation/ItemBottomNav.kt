@@ -15,9 +15,9 @@ sealed class ItemBottomNav(
         title = "Home"
     )
 
-    data object Profile : ItemBottomNav(
-        route = Route.Profile,
-        icon = Res.drawable.ic_users,
+    data object Calculator : ItemBottomNav(
+        route = Route.Calculator,
+        icon = Res.drawable.ic_calculator,
         title = "Profile"
     )
 
