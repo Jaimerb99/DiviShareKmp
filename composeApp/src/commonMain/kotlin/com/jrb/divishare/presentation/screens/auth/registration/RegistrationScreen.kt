@@ -25,7 +25,7 @@ import com.jrb.divishare.presentation.theme.DiviShareTheme
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import divishare.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable

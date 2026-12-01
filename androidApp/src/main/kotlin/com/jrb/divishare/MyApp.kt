@@ -4,9 +4,9 @@ import android.app.Application
 import com.jrb.divishare.di.appModule
 import com.jrb.divishare.di.dbModuleAndroid
 import org.koin.android.ext.koin.androidContext
-import org.koin.core.context.GlobalContext.startKoin
+import org.koin.core.context.startKoin
 
-class MyApp: Application() {
+class MyApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
@@ -15,12 +15,9 @@ class MyApp: Application() {
             androidContext(this@MyApp) // Required for Android
 
             modules(
-                dbModuleAndroid, // load android specific modules
-                appModule // Load common Koin modules
+                dbModuleAndroid, // Android-specific modules
+                appModule // Common Koin modules
             )
-
-        } // startKoin
-
+        }
     }
-
 }
