@@ -53,7 +53,7 @@ fun AppNavigation(
                 onNavigateToOnboarding = { navController.navigate(Route.Onboarding) },
                 onNavigateToHome = { navController.navigate(Route.Home) { popUpTo(Route.Login) { inclusive = true } } },
                 onNavigateToForgotPassword = { navController.navigate(Route.ForgotPassword) },
-                onNavigateToRegister = { navController.navigate(Route.Register) }
+                onNavigateToRegister = { navController.navigate(Route.Register) },
             )
         }
 

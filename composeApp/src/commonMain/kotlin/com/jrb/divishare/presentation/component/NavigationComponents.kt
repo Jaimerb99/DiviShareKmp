@@ -29,7 +29,7 @@ import com.jrb.divishare.presentation.navigation.ItemBottomNav
 import com.jrb.divishare.presentation.navigation.Route
 import com.jrb.divishare.presentation.theme.DiviShareTheme
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
 fun BottomBar(
