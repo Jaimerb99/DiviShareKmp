@@ -1,5 +1,6 @@
 package com.jrb.divishare.presentation.component
 
+import com.jrb.divishare.utils.Constants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -104,7 +105,7 @@ fun PinTextField(
     value: String,
     onValueChange: (String) -> Unit,
     inverted: Boolean = false,
-    length: Int = 8 // Por defecto 6 dígitos
+    length: Int = Constants.OTP_LENGTH
 ) {
     // Colores según el modo invertido
     val bgColor = if (inverted) Color.White else MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)

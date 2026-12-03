@@ -1,12 +1,11 @@
 package com.jrb.divishare.domain.usecase.auth
 
-import com.jrb.divishare.data.datasource.local.preferences.PreferencesLocalDataSource
+import com.jrb.divishare.domain.repo.UserRepository
 
 class LogoutUseCase(
-    private val preferences: PreferencesLocalDataSource
+    private val repository: UserRepository
 ) {
     suspend operator fun invoke() {
-        preferences.setUserId(null)
-        preferences.setAccessToken(null)
+        repository.logout()
     }
 }

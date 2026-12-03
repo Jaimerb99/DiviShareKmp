@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -27,6 +28,7 @@ import divishare.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun RegistrationScreen(
@@ -35,24 +37,29 @@ fun RegistrationScreen(
     onNavigateToHome: () -> Unit
 ) {
     val state by viewModel.stateStateFlow.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
         viewModel.effectFlow.collect { effect ->
             when (effect) {
                 is RegistrationUiEffect.NavigateToHome -> onNavigateToHome()
-                is RegistrationUiEffect.ShowError -> {}
+                is RegistrationUiEffect.ShowError -> this@LaunchedEffect.launch {
+                    snackbarHostState.showFeedback(
+                        effect.message,
+                        FeedbackType.ERROR
+                    )
+                }
             }
         }
     }
 
-    RegistrationContent(state = state, onIntent = { viewModel.sendIntent(it) }, onBack = onBack)
+    Box(modifier = Modifier.fillMaxSize()) {
+        RegistrationContent(state = state, onIntent = { viewModel.sendIntent(it) }, onBack = onBack)
+        FeedbackSnackbarHost(snackbarHostState)
+    }
 
     if (state.isDatePickerVisible) {
         DateDialog(showDatePicker = true, onDateSelected = { viewModel.sendIntent(RegistrationUiIntent.DateSelected(it)) }, onDismiss = { viewModel.sendIntent(RegistrationUiIntent.DismissDatePicker) })
-    }
-
-    if (state.showOtpDialog) {
-        OtpDialog(email = state.email, otpValue = state.otpPin, onOtpChange = { viewModel.sendIntent(RegistrationUiIntent.OtpPinChanged(it)) }, onConfirm = { viewModel.sendIntent(RegistrationUiIntent.SubmitOtp) }, onDismiss = { viewModel.sendIntent(RegistrationUiIntent.DismissOtpDialog) }, isLoading = state.isLoading)
     }
 }
 

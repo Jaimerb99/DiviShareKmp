@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +41,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
+import com.jrb.divishare.presentation.component.FeedbackType
 import com.jrb.divishare.presentation.component.TextButtonBox
+import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.theme.DiviShareTheme
 import com.jrb.divishare.presentation.component.EmailTextField
 import com.jrb.divishare.presentation.component.LoginToolbar
@@ -51,6 +55,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
@@ -61,6 +66,7 @@ fun LoginScreen(
     onNavigateToRegister: () -> Unit
 ) {
     val state by viewModel.stateStateFlow.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
         viewModel.effectFlow.collect { effect ->
@@ -69,7 +75,12 @@ fun LoginScreen(
                 is LoginUiEffect.NavigateToHome -> onNavigateToHome()
                 is LoginUiEffect.NavigateToForgotPassword -> onNavigateToForgotPassword()
                 is LoginUiEffect.NavigateToRegister -> onNavigateToRegister()
-                is LoginUiEffect.ShowError -> {}
+                is LoginUiEffect.ShowError -> this@LaunchedEffect.launch {
+                    snackbarHostState.showFeedback(
+                        effect.message,
+                        FeedbackType.ERROR
+                    )
+                }
             }
         }
     }
@@ -78,13 +89,16 @@ fun LoginScreen(
         viewModel.sendIntent(LoginUiIntent.CheckOnboardingStatus)
     }
 
-    if (!state.isCheckingOnboarding) {
-        LoginContent(
-            state = state,
-            onIntent = { viewModel.sendIntent(it) }
-        )
-    } else {
-        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (!state.isCheckingOnboarding) {
+            LoginContent(
+                state = state,
+                onIntent = { viewModel.sendIntent(it) }
+            )
+        } else {
+            Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        }
+        FeedbackSnackbarHost(snackbarHostState)
     }
 }
 
@@ -101,7 +115,7 @@ fun LoginContent(
         modifier = Modifier
             .background(color = MaterialTheme.colorScheme.background)
             .pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }
-            ,
+            .padding(WindowInsets.systemBars.asPaddingValues()),
         topBar = { LoginToolbar() }
     ) { paddingValues ->
         BoxWithConstraints(

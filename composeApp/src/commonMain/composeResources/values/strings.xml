@@ -76,6 +76,11 @@
     <string name="select_icon_title">Select Icon</string>
     <string name="add_btn">Add</string>
     <string name="sync_contacts_btn">Sync Device Contacts</string>
-
-
+    <string name="ok">OK</string>
+    <string name="error_network">Could not reach the server. Check your connection and try again.</string>
+    <string name="error_unauthorized">Your session has expired. Please log in again.</string>
+    <string name="error_not_supported">This feature is not available yet.</string>
+    <string name="error_unknown">Something went wrong. Please try again.</string>
+    <string name="login_error_invalid_credentials">Invalid email or password.</string>
+    <string name="password_reset_success_title">Password updated</string>
 </resources>

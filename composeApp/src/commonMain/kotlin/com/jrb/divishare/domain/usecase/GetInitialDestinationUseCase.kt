@@ -1,19 +1,16 @@
 package com.jrb.divishare.domain.usecase
 
-import com.jrb.divishare.data.datasource.local.preferences.PreferencesLocalDataSource
-
+import com.jrb.divishare.data.datasource.local.preferences.SessionLocalDataSource
 
 enum class InitialDestination {
     LOGIN, HOME
 }
 
 class GetInitialDestinationUseCase(
-    private val preferencesLocalDataSource: PreferencesLocalDataSource
+    private val session: SessionLocalDataSource
 ) {
     suspend operator fun invoke(): InitialDestination {
-        val isLoggedIn = preferencesLocalDataSource.isUserLoggedIn()
-
-        return if (isLoggedIn) {
+        return if (session.isLoggedIn()) {
             InitialDestination.HOME
         } else {
             InitialDestination.LOGIN

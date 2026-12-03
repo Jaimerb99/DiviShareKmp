@@ -1,11 +1,15 @@
 package com.jrb.divishare.presentation.screens.auth.login
 
 import androidx.lifecycle.viewModelScope
+import com.jrb.divishare.domain.model.DiviError
 import com.jrb.divishare.domain.model.DiviResult
 import com.jrb.divishare.domain.usecase.auth.CheckOnboardingStatusUseCase
 import com.jrb.divishare.domain.usecase.auth.LoginUseCase
 import com.jrb.divishare.presentation.common.BaseViewModel
+import com.jrb.divishare.presentation.common.UiText
+import com.jrb.divishare.presentation.common.toUiText
 import com.jrb.divishare.utils.isValidEmail
+import divishare.composeapp.generated.resources.*
 import kotlinx.coroutines.launch
 
 class LoginViewModel(
@@ -69,11 +73,14 @@ class LoginViewModel(
                     sendEffect(LoginUiEffect.NavigateToHome)
                 }
                 is DiviResult.Error -> {
-                    sendEffect(LoginUiEffect.ShowError("Invalid email or password"))
+                    sendEffect(LoginUiEffect.ShowError(result.error.toLoginMessage()))
                 }
             }
 
             updateState { copy(isLoading = false) }
         }
     }
+
+    private fun DiviError.toLoginMessage(): UiText =
+        if (this == DiviError.Unauthorized) UiText.Resource(Res.string.login_error_invalid_credentials) else toUiText()
 }

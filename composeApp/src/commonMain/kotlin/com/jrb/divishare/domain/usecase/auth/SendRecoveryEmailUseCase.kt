@@ -6,7 +6,7 @@ import com.jrb.divishare.domain.repo.UserRepository
 class SendRecoveryEmailUseCase(
     private val userRepository: UserRepository
 ) {
-    suspend operator fun invoke(email: String): DiviResult<Unit> {
+    suspend operator fun invoke(email: String): DiviResult<String> {
         return userRepository.sendRecoveryEmail(email)
     }
 }

@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,18 +26,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jrb.divishare.presentation.component.EmailTextField
+import com.jrb.divishare.presentation.component.FeedbackDialog
+import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
+import com.jrb.divishare.presentation.component.FeedbackType
+import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.component.Labeled
 import com.jrb.divishare.presentation.component.PasswordTextField
 import com.jrb.divishare.presentation.component.PinTextField
 import com.jrb.divishare.presentation.component.TextButtonBox
 import com.jrb.divishare.presentation.theme.DiviShareTheme
 import com.jrb.divishare.presentation.component.BackToolbar
+import com.jrb.divishare.presentation.common.asString
 import com.jrb.divishare.utils.Constants
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import divishare.composeapp.generated.resources.*
 
 import org.koin.compose.viewmodel.koinViewModel
+import kotlinx.coroutines.launch
 import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
@@ -45,18 +53,32 @@ fun ForgotPasswordScreen(
     onNavigateToLogin: () -> Unit
 ) {
     val state by viewModel.stateStateFlow.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
         viewModel.effectFlow.collect { effect ->
             when (effect) {
                 is ForgotPasswordUiEffect.NavigateBack -> onBack()
                 is ForgotPasswordUiEffect.NavigateToLogin -> onNavigateToLogin()
-                is ForgotPasswordUiEffect.ShowError -> { /* Mostrar Snackbar */ }
+                is ForgotPasswordUiEffect.ShowError -> launch { snackbarHostState.showFeedback(effect.message, FeedbackType.ERROR) }
+                is ForgotPasswordUiEffect.ShowMessage -> launch { snackbarHostState.showFeedback(effect.message, FeedbackType.SUCCESS) }
             }
         }
     }
 
-    ForgotPasswordContent(state = state, onIntent = { viewModel.sendIntent(it) })
+    Box(modifier = Modifier.fillMaxSize()) {
+        ForgotPasswordContent(state = state, onIntent = { viewModel.sendIntent(it) })
+        FeedbackSnackbarHost(snackbarHostState)
+    }
+
+    state.resetSuccessMessage?.let { message ->
+        FeedbackDialog(
+            title = stringResource(Res.string.password_reset_success_title),
+            message = message.asString(),
+            confirmText = stringResource(Res.string.ok),
+            onConfirm = { viewModel.sendIntent(ForgotPasswordUiIntent.DismissResetSuccess) }
+        )
+    }
 }
 
 @Composable

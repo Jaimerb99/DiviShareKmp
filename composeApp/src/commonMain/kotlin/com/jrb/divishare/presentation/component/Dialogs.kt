@@ -1,5 +1,6 @@
 package com.jrb.divishare.presentation.component
 
+import com.jrb.divishare.utils.Constants
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -113,7 +114,7 @@ fun OtpDialog(
     onOtpChange: (String) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    otpLength: Int = 8,
+    otpLength: Int = Constants.OTP_LENGTH,
     isLoading: Boolean = false
 ) {
     Dialog(

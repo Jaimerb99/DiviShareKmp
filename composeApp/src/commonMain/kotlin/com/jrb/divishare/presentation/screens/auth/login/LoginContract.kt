@@ -1,6 +1,7 @@
 package com.jrb.divishare.presentation.screens.auth.login
 
 import com.jrb.divishare.presentation.common.BaseContract
+import com.jrb.divishare.presentation.common.UiText
 
 data class LoginUiState(
     val email: String = "",
@@ -24,5 +25,5 @@ sealed class LoginUiEffect : BaseContract.UiEffect {
     data object NavigateToHome : LoginUiEffect()
     data object NavigateToForgotPassword : LoginUiEffect()
     data object NavigateToRegister : LoginUiEffect()
-    data class ShowError(val message: String) : LoginUiEffect()
+    data class ShowError(val message: UiText) : LoginUiEffect()
 }

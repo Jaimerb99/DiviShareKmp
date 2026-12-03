@@ -5,6 +5,9 @@ import com.jrb.divishare.domain.model.DiviResult
 import com.jrb.divishare.domain.usecase.auth.ResetPasswordUseCase
 import com.jrb.divishare.domain.usecase.auth.SendRecoveryEmailUseCase
 import com.jrb.divishare.presentation.common.BaseViewModel
+import com.jrb.divishare.presentation.common.UiText
+import com.jrb.divishare.presentation.common.toUiText
+import com.jrb.divishare.utils.Constants
 import com.jrb.divishare.utils.isValidEmail
 import kotlinx.coroutines.launch
 
@@ -39,12 +42,13 @@ class ForgotPasswordViewModel(
             }
             is ForgotPasswordUiIntent.SubmitEmail -> sendEmail()
             is ForgotPasswordUiIntent.SubmitReset -> performPasswordReset()
+            is ForgotPasswordUiIntent.DismissResetSuccess -> dismissResetSuccess()
             is ForgotPasswordUiIntent.ClickBack -> handleBackPress()
         }
     }
 
     private fun validateResetForm() {
-        val isValid = currentState.pin.length == 6 &&
+        val isValid = currentState.pin.length == Constants.OTP_LENGTH &&
                 currentState.newPassword.length >= 6 &&
                 currentState.newPassword == currentState.confirmPassword
         updateState { copy(isResetButtonEnabled = isValid) }
@@ -73,10 +77,11 @@ class ForgotPasswordViewModel(
                             confirmPassword = ""
                         )
                     }
+                    sendEffect(ForgotPasswordUiEffect.ShowMessage(UiText.Dynamic(result.data)))
                 }
                 is DiviResult.Error -> {
                     updateState { copy(isLoading = false) }
-                    sendEffect(ForgotPasswordUiEffect.ShowError("No se pudo enviar el correo"))
+                    sendEffect(ForgotPasswordUiEffect.ShowError(result.error.toUiText()))
                 }
             }
         }
@@ -94,14 +99,18 @@ class ForgotPasswordViewModel(
 
             when (result) {
                 is DiviResult.Success -> {
-                    updateState { copy(isLoading = false) }
-                    sendEffect(ForgotPasswordUiEffect.NavigateToLogin)
+                    updateState { copy(isLoading = false, resetSuccessMessage = UiText.Dynamic(result.data)) }
                 }
                 is DiviResult.Error -> {
                     updateState { copy(isLoading = false) }
-                    sendEffect(ForgotPasswordUiEffect.ShowError("El PIN es incorrecto o ha expirado"))
+                    sendEffect(ForgotPasswordUiEffect.ShowError(result.error.toUiText()))
                 }
             }
         }
+    }
+
+    private fun dismissResetSuccess() {
+        updateState { copy(resetSuccessMessage = null) }
+        sendEffect(ForgotPasswordUiEffect.NavigateToLogin)
     }
 }
