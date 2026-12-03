@@ -7,6 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import com.jrb.divishare.di.appModule
 import com.jrb.divishare.di.dbModuleJvm
 import org.koin.core.context.startKoin
@@ -27,6 +30,10 @@ fun main() = application {
                 startKoin {
                     modules(dbModuleJvm, appModule)
                 }
+            }
+            if (System.getenv("CLEAN_START") == "true") {
+                val dataStore = KoinPlatformTools.defaultContext().get().get<DataStore<Preferences>>()
+                dataStore.edit { it.clear() }
             }
             isKoinInitialized = true
         }
