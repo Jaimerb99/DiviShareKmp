@@ -2,19 +2,44 @@ package com.jrb.divishare.data.remote
 
 object ApiRoutes {
     const val USERS = "users"
+    const val USERS_LOGOUT = "users/logout"
+    const val USERS_ME = "users/me"
+    const val USERS_MATCH_CONTACTS = "users/match-contacts"
     const val USERS_REGISTER = "users/register"
     const val USERS_LOGIN = "users/login"
     const val USERS_REFRESH = "users/refresh"
     const val USERS_RECOVER_PASSWORD = "users/recover-password"
     const val USERS_RESET_PASSWORD = "users/reset-password"
+    const val USERS_REGISTER_CODE = "users/register-code"
+
+    const val GROUPS = "groups"
+    const val GROUPS_JOIN = "groups/join"
+    const val MEDIA_AVATAR_UPLOAD = "media/avatar/upload"
+    const val EXPENSES = "expenses"
+    const val SETTLEMENTS = "settlements"
+    const val ACTIVITY_LOGS = "activity-logs"
+    const val CURRENCIES_SYNC = "currencies/sync"
 
     private val publicRoutes = setOf(
         USERS_REGISTER,
         USERS_LOGIN,
         USERS_REFRESH,
         USERS_RECOVER_PASSWORD,
-        USERS_RESET_PASSWORD
+        USERS_RESET_PASSWORD,
+        USERS_REGISTER_CODE,
+        CURRENCIES_SYNC
     )
+
+    fun group(groupId: String) = "$GROUPS/$groupId"
+    fun groupMembers(groupId: String) = "${group(groupId)}/members"
+    fun groupMember(groupId: String, memberId: String) = "${groupMembers(groupId)}/$memberId"
+    fun groupLeave(groupId: String) = "${group(groupId)}/leave"
+    fun groupBalance(groupId: String) = "${group(groupId)}/balance"
+    fun groupInvitation(groupId: String) = "${group(groupId)}/invitation"
+    fun groupJoinPreview(code: String) = "$GROUPS_JOIN/$code"
+    fun activityLogs(groupId: String) = "$ACTIVITY_LOGS/$groupId"
+    fun expense(id: String) = "$EXPENSES/$id"
+    fun settlement(id: String) = "$SETTLEMENTS/$id"
 
     fun isPublic(path: String): Boolean = publicRoutes.any { path.endsWith(it) }
 }

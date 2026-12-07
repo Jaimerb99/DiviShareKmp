@@ -4,6 +4,7 @@ import com.jrb.divishare.data.datasource.local.preferences.SessionLocalDataSourc
 import com.jrb.divishare.data.remote.config.ApiConfig
 import com.jrb.divishare.data.remote.dto.AuthResponseDto
 import com.jrb.divishare.data.remote.dto.RefreshTokenRequestDto
+import com.jrb.divishare.platform.deviceLanguageTag
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpTimeout
@@ -11,9 +12,11 @@ import io.ktor.client.plugins.auth.*
 import io.ktor.client.plugins.auth.providers.*
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -30,7 +33,6 @@ internal val apiJson = Json {
     encodeDefaults = true
 }
 
-// TODO: send the Accept-Language header so the backend returns messages in the device language
 fun createApiClient(config: ApiConfig, session: SessionLocalDataSource): HttpClient = HttpClient {
     install(ContentNegotiation) {
         json(apiJson)
@@ -58,11 +60,14 @@ fun createApiClient(config: ApiConfig, session: SessionLocalDataSource): HttpCli
     defaultRequest {
         url(config.baseUrl)
         contentType(ContentType.Application.Json)
+        header(HttpHeaders.AcceptLanguage, deviceLanguageTag())
     }
 }
 
 private suspend fun RefreshTokensParams.requestTokenRefresh(session: SessionLocalDataSource): BearerTokens? {
     val current = session.getSession() ?: return null
+    // An account that only exists on this device has no tokens to renew, and must not lose its data for that
+    if (current.refreshToken.isEmpty()) return null
 
     val response = client.post(ApiRoutes.USERS_REFRESH) {
         markAsRefreshTokenRequest()
@@ -77,7 +82,7 @@ private suspend fun RefreshTokensParams.requestTokenRefresh(session: SessionLoca
 
     return when {
         response.status == HttpStatusCode.Unauthorized -> {
-            // TODO: notify the UI so the user is sent back to the login screen
+            // The session flow tells the UI, which sends the user back to the login screen
             session.clearSession()
             null
         }

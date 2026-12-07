@@ -1,0 +1,41 @@
+package com.jrb.divishare.data.remote.datasource
+
+import com.jrb.divishare.data.remote.ApiRoutes
+import com.jrb.divishare.data.remote.PAGE_SIZE
+import com.jrb.divishare.data.remote.dto.CreateExpenseRequestDto
+import com.jrb.divishare.data.remote.dto.ExpenseDto
+import com.jrb.divishare.data.remote.dto.PaginatedResponseDto
+import com.jrb.divishare.data.remote.dto.UpdateExpenseRequestDto
+import com.jrb.divishare.data.remote.ensureSuccess
+import com.jrb.divishare.data.remote.fetchAllPages
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.delete
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+
+class ExpenseRemoteDataSource(private val client: HttpClient) {
+
+    suspend fun getExpenses(groupId: String): List<ExpenseDto> = fetchAllPages { page ->
+        client.get(ApiRoutes.expense(groupId)) {
+            parameter("page", page)
+            parameter("limit", PAGE_SIZE)
+            parameter("includeDeleted", false)
+        }.ensureSuccess().body<PaginatedResponseDto<ExpenseDto>>()
+    }
+
+    suspend fun createExpense(request: CreateExpenseRequestDto) {
+        client.post(ApiRoutes.EXPENSES) { setBody(request) }.ensureSuccess()
+    }
+
+    suspend fun updateExpense(expenseId: String, request: UpdateExpenseRequestDto) {
+        client.put(ApiRoutes.expense(expenseId)) { setBody(request) }.ensureSuccess()
+    }
+
+    suspend fun deleteExpense(expenseId: String) {
+        client.delete(ApiRoutes.expense(expenseId)).ensureSuccess()
+    }
+}

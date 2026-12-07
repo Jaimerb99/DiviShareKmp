@@ -41,6 +41,7 @@ suspend fun HttpResponse.ensureSuccess(): HttpResponse {
 
 private fun ApiException.toDiviError(): DiviError = when {
     status == HttpStatusCode.Unauthorized -> DiviError.Unauthorized
+    status == HttpStatusCode.Conflict -> DiviError.Conflict(serverMessage)
     status.value in clientErrorCodes && serverMessage != null -> DiviError.Custom(serverMessage)
     else -> DiviError.Unknown
 }

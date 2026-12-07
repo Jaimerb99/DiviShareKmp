@@ -4,6 +4,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 
@@ -11,6 +13,9 @@ class PreferencesLocalDataSource(
     private val dataStore: DataStore<Preferences>
 ) {
     private val hasSeenOnboardingKey = booleanPreferencesKey("HAS_SEEN_ONBOARDING")
+    private val defaultCurrencyKey = stringPreferencesKey("DEFAULT_CURRENCY")
+    private val showPreviousNamesKey = booleanPreferencesKey("SHOW_PREVIOUS_NAMES")
+    private val ratesKey = stringPreferencesKey("EXCHANGE_RATES")
 
     suspend fun getHasSeenOnboarding(): Boolean {
         return dataStore.data.map { it[hasSeenOnboardingKey] ?: false }.firstOrNull() ?: false
@@ -18,6 +23,25 @@ class PreferencesLocalDataSource(
 
     suspend fun setHasSeenOnboarding(hasSeen: Boolean) {
         dataStore.edit { it[hasSeenOnboardingKey] = hasSeen }
+    }
+
+    fun observeDefaultCurrency(): Flow<String?> = dataStore.data.map { it[defaultCurrencyKey] }
+
+    suspend fun setDefaultCurrency(currency: String) {
+        dataStore.edit { it[defaultCurrencyKey] = currency }
+    }
+
+    fun observeShowPreviousNames(): Flow<Boolean?> = dataStore.data.map { it[showPreviousNamesKey] }
+
+    suspend fun setShowPreviousNames(show: Boolean) {
+        dataStore.edit { it[showPreviousNamesKey] = show }
+    }
+
+    /** Last exchange rates received, as JSON: the calculator keeps working offline with them. */
+    fun observeRates(): Flow<String?> = dataStore.data.map { it[ratesKey] }
+
+    suspend fun saveRates(json: String) {
+        dataStore.edit { it[ratesKey] = json }
     }
 
     suspend fun clearPreferences() {
