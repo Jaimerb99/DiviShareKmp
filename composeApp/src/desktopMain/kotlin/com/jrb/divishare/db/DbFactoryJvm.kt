@@ -1,9 +1,7 @@
-package com.jrb.divishare.db
+package com.jrb.divishare.data.datasource.local.db
 
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import com.jrb.divishare.data.datasource.local.db.AppDatabase
-import com.jrb.divishare.data.datasource.local.db.dbFileName
 import java.io.File
 
 actual fun getDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> {

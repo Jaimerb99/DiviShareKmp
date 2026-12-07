@@ -1,10 +1,8 @@
-package com.jrb.divishare.db
+package com.jrb.divishare.data.datasource.local.db
 
 import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import com.jrb.divishare.data.datasource.local.db.AppDatabase
-import com.jrb.divishare.data.datasource.local.db.dbFileName
 import org.koin.core.context.GlobalContext
 
 actual fun getDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> {
