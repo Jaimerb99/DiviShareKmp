@@ -12,6 +12,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.jrb.divishare.di.appModule
 import com.jrb.divishare.di.dbModuleJvm
+import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.app_icon
+import org.jetbrains.compose.resources.painterResource
 import org.koin.core.context.startKoin
 import org.koin.mp.KoinPlatformTools
 
@@ -19,6 +22,7 @@ fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
         title = "DiviShare",
+        icon = painterResource(Res.drawable.app_icon)
     ) {
 
 
