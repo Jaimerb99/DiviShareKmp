@@ -1,28 +1,86 @@
 package com.jrb.divishare.presentation.screens.project
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.jrb.divishare.presentation.component.DestructiveButton
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.jrb.divishare.presentation.component.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jrb.divishare.domain.model.Group
+import com.jrb.divishare.presentation.component.AddFromContactsSheet
+import com.jrb.divishare.presentation.component.AddManualParticipantSheet
+import com.jrb.divishare.presentation.component.AddMemberOptionsSheet
+import com.jrb.divishare.presentation.component.CustomAlertDialog
+import com.jrb.divishare.presentation.component.LocalBottomBarInset
+import com.jrb.divishare.presentation.component.rememberContactsPermissionRequester
+import com.jrb.divishare.presentation.component.ExpenseActionItem
+import com.jrb.divishare.presentation.component.ExpenseItem
+import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
+import com.jrb.divishare.presentation.component.FeedbackType
+import com.jrb.divishare.presentation.component.ProjectBadge
+import com.jrb.divishare.presentation.component.approximateAmountText
+import com.jrb.divishare.presentation.component.showFeedback
+import com.jrb.divishare.presentation.theme.DiviShareDimens
+import com.jrb.divishare.utils.formatCents
+import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.activity_open
+import divishare.composeapp.generated.resources.create_new
+import divishare.composeapp.generated.resources.leave_group
+import divishare.composeapp.generated.resources.leave_group_last_message
+import divishare.composeapp.generated.resources.leave_group_message
+import divishare.composeapp.generated.resources.project_total_spent
+import divishare.composeapp.generated.resources.section_balance
+import divishare.composeapp.generated.resources.section_expenses
+import divishare.composeapp.generated.resources.settlement_confirm_paid
+import divishare.composeapp.generated.resources.settlement_confirm_waived
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+
+private val ContentMaxWidth = DiviShareDimens.FormMaxWidth * 2
 
 @Composable
 fun ProjectScreen(
-    projectId: Int,
+    projectId: String,
     viewModel: ProjectViewModel = koinViewModel(),
-    onNavigateToNewExpense: (Int) -> Unit,
-    onNavigateToExpenseDetail: (Int) -> Unit
+    onNavigateToNewExpense: (String) -> Unit,
+    onNavigateToExpenseDetail: (String) -> Unit,
+    onNavigateToActivity: (String) -> Unit,
+    onNavigateBack: () -> Unit
 ) {
-    val state by viewModel.stateStateFlow.collectAsState()
+    val state by viewModel.stateStateFlow.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val requestContactsPermission = rememberContactsPermissionRequester { granted ->
+        viewModel.sendIntent(ProjectUiIntent.ContactsPermissionResult(granted))
+    }
 
     LaunchedEffect(projectId) {
         viewModel.sendIntent(ProjectUiIntent.LoadProject(projectId))
@@ -31,64 +89,238 @@ fun ProjectScreen(
     LaunchedEffect(Unit) {
         viewModel.effectFlow.collect { effect ->
             when (effect) {
-                is ProjectUiEffect.NavigateToNewExpense -> onNavigateToNewExpense(effect.projectId)
+                is ProjectUiEffect.NavigateBack -> onNavigateBack()
+                is ProjectUiEffect.NavigateToNewExpense -> onNavigateToNewExpense(effect.groupId)
+                is ProjectUiEffect.NavigateToActivity -> onNavigateToActivity(effect.groupId)
                 is ProjectUiEffect.NavigateToExpenseDetail -> onNavigateToExpenseDetail(effect.expenseId)
-                else -> {}
+                is ProjectUiEffect.RequestContactsPermission -> requestContactsPermission()
+                // showFeedback suspends until dismissed, so it must not block the collector
+                is ProjectUiEffect.ShowError -> launch { snackbarHostState.showFeedback(effect.message, FeedbackType.ERROR) }
+                is ProjectUiEffect.ShowSuccess -> launch { snackbarHostState.showFeedback(effect.message, FeedbackType.SUCCESS) }
             }
         }
     }
 
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter
-    ) {
-        if (state.isLoading) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val group = state.group
+        if (state.isLoading || group == null) {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
         } else {
-            Column(modifier = Modifier.fillMaxSize()) {
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    item {
-                        ProjectBadge(title = state.projectName)
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
+            ProjectContent(state = state, group = group, onIntent = viewModel::sendIntent)
+        }
+        FeedbackSnackbarHost(snackbarHostState)
+    }
 
-                    items(state.expenses) { expense ->
-                        ExpenseItem(
-                            expenseName = expense.description,
-                            onClick = { viewModel.sendIntent(ProjectUiIntent.ClickExpense(expense.id)) }
-                        )
-                    }
+    ProjectDialogs(state = state, onIntent = viewModel::sendIntent)
+}
 
-                    item {
-                        ExpenseActionItem(
-                            title = "Create New",
-                            onClick = { viewModel.sendIntent(ProjectUiIntent.ClickCreateExpense) }
-                        )
-                    }
-                }
+@Composable
+private fun ProjectContent(
+    state: ProjectUiState,
+    group: Group,
+    onIntent: (ProjectUiIntent) -> Unit
+) {
+    val membersById = group.members.associateBy { it.id }
 
-                Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                    UsersSectionHeader(
-                        title = "Users",
-                        modifier = Modifier.padding(horizontal = 24.dp)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(horizontal = 24.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        items(state.participants) { profile ->
-                            UserCard(profile = profile)
-                        }
-                    }
-                }
+    LazyColumn(
+        modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = DiviShareDimens.ScreenPadding,
+            top = DiviShareDimens.SpacingSmall,
+            end = DiviShareDimens.ScreenPadding,
+            bottom = DiviShareDimens.SpacingMedium + LocalBottomBarInset.current
+        ),
+        verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        item {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall, Alignment.CenterHorizontally)
+            ) {
+                Box(modifier = Modifier.weight(1f, fill = false)) { ProjectBadge(title = group.name) }
+                BalanceStatusPill(state.balanceStatus)
+            }
+            Spacer(modifier = Modifier.height(DiviShareDimens.SpacingSmall))
+            Text(
+                text = stringResource(Res.string.project_total_spent, "${state.totalSpentCents.formatCents()} ${group.currency}"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        item {
+            MembersSection(
+                members = group.members,
+                showPreviousNames = state.showPreviousNames,
+                onInvite = { onIntent(ProjectUiIntent.ClickInvite) },
+                onAddMember = { onIntent(ProjectUiIntent.ClickAddMember) }
+            )
+        }
+
+        item { SectionHeader(stringResource(Res.string.section_expenses)) }
+        items(state.expenses, key = { it.id }) { expense ->
+            ExpenseItem(
+                expenseName = expense.description,
+                onClick = { onIntent(ProjectUiIntent.ClickExpense(expense.id)) },
+                syncState = expense.syncState
+            )
+        }
+        item {
+            ExpenseActionItem(
+                title = stringResource(Res.string.create_new),
+                onClick = { onIntent(ProjectUiIntent.ClickCreateExpense) }
+            )
+        }
+
+        item {
+            SectionHeader(stringResource(Res.string.section_balance))
+        }
+        if (state.transfers.isEmpty()) {
+            item { AllSettledMessage() }
+        } else {
+            items(state.transfers, key = { "${it.fromMemberId}-${it.toMemberId}" }) { transfer ->
+                DebtRow(
+                    transfer = transfer,
+                    from = membersById[transfer.fromMemberId],
+                    to = membersById[transfer.toMemberId],
+                    currency = group.currency,
+                    approximate = approximateAmountText(transfer.amountCents, group.currency, state.preferredCurrency, state.rates),
+                    onClick = { onIntent(ProjectUiIntent.ClickTransfer(transfer)) }
+                )
             }
         }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
+            ) {
+                FilledTonalButton(
+                    onClick = { onIntent(ProjectUiIntent.ClickActivity) },
+                    modifier = Modifier.weight(1f).height(DiviShareDimens.ButtonHeight),
+                    shape = RoundedCornerShape(DiviShareDimens.CornerRadius)
+                ) {
+                    Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(DiviShareDimens.SpacingSmall))
+                    Text(
+                        text = stringResource(Res.string.activity_open),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                DestructiveButton(
+                    text = stringResource(Res.string.leave_group),
+                    onClick = { onIntent(ProjectUiIntent.ClickLeave) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProjectDialogs(
+    state: ProjectUiState,
+    onIntent: (ProjectUiIntent) -> Unit
+) {
+    val group = state.group
+
+    // Looked up again so the sheet follows the debt while it changes, and goes away once it no longer exists
+    val selected = state.selectedTransfer?.let { open ->
+        state.transfers.firstOrNull { it.fromMemberId == open.fromMemberId && it.toMemberId == open.toMemberId }
+    }
+    if (selected != null && group != null) {
+        val members = group.members.associateBy { it.id }
+        DebtDetailSheet(
+            transfer = selected,
+            from = members[selected.fromMemberId],
+            to = members[selected.toMemberId],
+            expenses = state.expenses,
+            balances = state.balances,
+            currency = group.currency,
+            approximate = approximateAmountText(selected.amountCents, group.currency, state.preferredCurrency, state.rates),
+            canMarkPaid = group.canMarkPaid(selected, state.currentUserId),
+            canWaive = group.canWaive(selected, state.currentUserId),
+            onMarkPaid = { onIntent(ProjectUiIntent.ClickSettle(selected, SettlementKind.PAID)) },
+            onWaive = { onIntent(ProjectUiIntent.ClickSettle(selected, SettlementKind.WAIVED)) },
+            onDismiss = { onIntent(ProjectUiIntent.DismissTransfer) }
+        )
+    }
+
+    state.pendingSettlement?.let { pending ->
+        val members = group?.members.orEmpty().associateBy { it.id }
+        val args = arrayOf(
+            members[pending.transfer.fromMemberId]?.displayName.orEmpty(),
+            "${pending.transfer.amountCents.formatCents()} ${group?.currency.orEmpty()}",
+            members[pending.transfer.toMemberId]?.displayName.orEmpty()
+        )
+        val message = when (pending.kind) {
+            SettlementKind.PAID -> stringResource(Res.string.settlement_confirm_paid, *args)
+            SettlementKind.WAIVED -> stringResource(Res.string.settlement_confirm_waived, *args)
+        }
+        CustomAlertDialog(
+            description = message,
+            onDismiss = { onIntent(ProjectUiIntent.DismissSettlement) },
+            onConfirm = { onIntent(ProjectUiIntent.ConfirmSettlement) },
+            onCancel = { onIntent(ProjectUiIntent.DismissSettlement) }
+        )
+    }
+
+    if (state.showAddMemberOptions) {
+        AddMemberOptionsSheet(
+            onAddByName = { onIntent(ProjectUiIntent.ClickAddManually) },
+            onAddFromContacts = { onIntent(ProjectUiIntent.ClickAddFromContacts) },
+            onDismiss = { onIntent(ProjectUiIntent.DismissAddMember) }
+        )
+    }
+
+    if (state.showManualAddSheet) {
+        AddManualParticipantSheet(
+            manualName = state.manualName,
+            isNameInvalid = state.isManualNameInvalid,
+            onNameChange = { onIntent(ProjectUiIntent.ManualNameChanged(it)) },
+            email = state.manualEmail,
+            emailSearch = state.emailSearch,
+            onEmailChange = { onIntent(ProjectUiIntent.ManualEmailChanged(it)) },
+            onSearchEmail = { onIntent(ProjectUiIntent.SearchByEmail) },
+            onAddClick = { onIntent(ProjectUiIntent.SubmitManualAdd) },
+            onDismiss = { onIntent(ProjectUiIntent.DismissAddMember) }
+        )
+    }
+
+    if (state.showContactsSheet) {
+        AddFromContactsSheet(
+            status = state.contactsStatus,
+            error = state.contactsError,
+            skippedLocalNumbers = state.skippedLocalNumbers,
+            searchQuery = state.searchQuery,
+            onSearchQueryChange = { onIntent(ProjectUiIntent.SearchQueryChanged(it)) },
+            onSearchContactsClick = { onIntent(ProjectUiIntent.ClickSyncContacts) },
+            availableContacts = state.availableContacts,
+            onContactToggle = { onIntent(ProjectUiIntent.AddContact(it)) },
+            onDismiss = { onIntent(ProjectUiIntent.DismissAddMember) }
+        )
+    }
+
+    if (state.showInvitation) {
+        InvitationDialog(
+            state = state,
+            onUsesChanged = { onIntent(ProjectUiIntent.InvitationUsesChanged(it)) },
+            onGenerate = { onIntent(ProjectUiIntent.CreateInvitation) },
+            onDismiss = { onIntent(ProjectUiIntent.DismissInvitation) }
+        )
+    }
+
+    if (state.showLeaveConfirmation) {
+        CustomAlertDialog(
+            title = stringResource(Res.string.leave_group),
+            description = stringResource(
+                if (state.isLastRegisteredMember) Res.string.leave_group_last_message else Res.string.leave_group_message
+            ),
+            onDismiss = { onIntent(ProjectUiIntent.DismissLeave) },
+            onConfirm = { onIntent(ProjectUiIntent.ConfirmLeave) },
+            onCancel = { onIntent(ProjectUiIntent.DismissLeave) }
+        )
     }
 }
