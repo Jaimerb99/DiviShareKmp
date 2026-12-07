@@ -2,9 +2,17 @@ package com.jrb.divishare.domain.repo
 
 import com.jrb.divishare.domain.model.DiviResult
 import com.jrb.divishare.domain.model.Profile
+import com.jrb.divishare.domain.model.ProfileChanges
+import kotlinx.coroutines.flow.Flow
 
 interface UserRepository {
-    suspend fun signUpWithEmail(email: String, password: String, fullName: String): DiviResult<Unit>
+    suspend fun signUpWithEmail(
+        email: String,
+        password: String,
+        fullName: String,
+        phone: String? = null,
+        birthDate: String? = null
+    ): DiviResult<Unit>
 
     suspend fun loginWithEmail(email: String, password: String): DiviResult<String>
 
@@ -12,9 +20,41 @@ interface UserRepository {
 
     suspend fun deleteAccount(): DiviResult<Unit>
 
+    /** Creates the account once the code that [signUpWithEmail] sent to the email is entered. */
+    suspend fun confirmRegistration(email: String, pin: String): DiviResult<String>
+
+    /** Creates an account that only exists on this device, for when the sign-up cannot reach the server. */
+    suspend fun createLocalAccount(name: String, email: String)
+
+    /** True while the account was created offline and has not been activated yet. */
+    fun observeIsLocalAccount(): Flow<Boolean>
+
+    /** False once the session is gone, for example because the server no longer accepts the refresh token. */
+    fun observeIsSignedIn(): Flow<Boolean>
+
     suspend fun sendRecoveryEmail(email: String): DiviResult<String>
 
     suspend fun resetPassword(email: String, pin: String, newPassword: String): DiviResult<String>
 
-    suspend fun getAllProfiles(): DiviResult<List<Profile>>
+    /** Last known profile of the signed-in user; null when there is none yet. */
+    fun observeProfile(): Flow<Profile?>
+
+    /** Fetches the profile from the server and keeps it as the last known one. */
+    suspend fun getMyProfile(): DiviResult<Profile>
+
+    suspend fun updateProfile(changes: ProfileChanges): DiviResult<Profile>
+
+    /** Small copy of the user's own picture, kept on the device so it never depends on a cache that can be purged. */
+    fun observeOwnAvatar(): Flow<ByteArray?>
+
+    suspend fun saveOwnAvatar(jpeg: ByteArray)
+
+    /** Keeps the picture (base64 of the image bytes) to be uploaded, replacing any earlier one that was not. */
+    suspend fun keepAvatarForUpload(base64Image: String)
+
+    /** True while the last picture chosen has not reached the server. */
+    fun observeAvatarPending(): Flow<Boolean>
+
+    /** Uploads the picture kept by [keepAvatarForUpload]; nothing happens when there is none. */
+    suspend fun uploadPendingAvatar(): DiviResult<Unit>
 }

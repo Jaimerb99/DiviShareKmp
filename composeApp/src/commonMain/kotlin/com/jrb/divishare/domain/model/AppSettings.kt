@@ -1,0 +1,8 @@
+package com.jrb.divishare.domain.model
+
+data class AppSettings(
+    // Currency of the groups created from now on, and the one the calculator starts from
+    val defaultCurrency: String = DEFAULT_CURRENCY,
+    // Claiming a former member renames it to "Account (Previous)"; this shows the old name in the member list
+    val showPreviousNames: Boolean = true
+)

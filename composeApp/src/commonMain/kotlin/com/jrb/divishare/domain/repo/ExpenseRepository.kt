@@ -2,16 +2,24 @@ package com.jrb.divishare.domain.repo
 
 import com.jrb.divishare.domain.model.DiviResult
 import com.jrb.divishare.domain.model.Expense
-import com.jrb.divishare.domain.model.ExpenseSplit
-import com.jrb.divishare.domain.model.Settlement
+import com.jrb.divishare.domain.model.ExpenseChanges
+import com.jrb.divishare.domain.model.NewExpense
+import kotlinx.coroutines.flow.Flow
 
 interface ExpenseRepository {
-    // Obtiene el listado de tickets de un grupo
-    suspend fun getExpensesForGroup(groupId: Int): DiviResult<List<Expense>>
 
-    // Guarda un gasto y cómo se divide entre los miembros
-    suspend fun createExpense(expense: Expense, splits: List<ExpenseSplit>): DiviResult<Unit>
+    fun observeExpenses(groupId: String): Flow<List<Expense>>
 
-    // Registra un pago directo para saldar una deuda
-    suspend fun settleDebt(settlement: Settlement): DiviResult<Unit>
+    /** Expenses of every group kept on the device. */
+    fun observeAllExpenses(): Flow<List<Expense>>
+
+    suspend fun getExpense(expenseId: String): Expense?
+
+    suspend fun refreshExpenses(groupId: String): DiviResult<Unit>
+
+    suspend fun createExpense(expense: NewExpense): DiviResult<Unit>
+
+    suspend fun updateExpense(expenseId: String, groupId: String, changes: ExpenseChanges): DiviResult<Unit>
+
+    suspend fun deleteExpense(expenseId: String): DiviResult<Unit>
 }
