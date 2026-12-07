@@ -1,53 +1,123 @@
 package com.jrb.divishare.presentation.component
 
-import com.jrb.divishare.utils.Constants
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.jrb.divishare.presentation.theme.DiviShareTheme
+import com.jrb.divishare.domain.model.DEFAULT_GROUP_ICON
+import com.jrb.divishare.presentation.theme.DiviShareDimens
+import com.jrb.divishare.utils.Constants
+import com.jrb.divishare.utils.nowMillis
+import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.accept
+import divishare.composeapp.generated.resources.cancel
+import divishare.composeapp.generated.resources.ic_project_airplane
+import divishare.composeapp.generated.resources.ic_project_bag
+import divishare.composeapp.generated.resources.ic_project_bandaids
+import divishare.composeapp.generated.resources.ic_project_banner
+import divishare.composeapp.generated.resources.ic_project_beer
+import divishare.composeapp.generated.resources.ic_project_cake
+import divishare.composeapp.generated.resources.ic_project_car
+import divishare.composeapp.generated.resources.ic_project_cloud
+import divishare.composeapp.generated.resources.ic_project_coconut_tree
+import divishare.composeapp.generated.resources.ic_project_cocktail
+import divishare.composeapp.generated.resources.ic_project_confetti
+import divishare.composeapp.generated.resources.ic_project_cross
+import divishare.composeapp.generated.resources.ic_project_gift
+import divishare.composeapp.generated.resources.ic_project_ice_cube
+import divishare.composeapp.generated.resources.ic_project_luggage
+import divishare.composeapp.generated.resources.ic_project_papers
+import divishare.composeapp.generated.resources.ic_project_pie
+import divishare.composeapp.generated.resources.ic_project_pills
+import divishare.composeapp.generated.resources.ic_project_pizza
+import divishare.composeapp.generated.resources.ic_project_sun
+import divishare.composeapp.generated.resources.ic_project_sunglasses
+import divishare.composeapp.generated.resources.ic_project_syringe
+import divishare.composeapp.generated.resources.ic_project_two_people
+import divishare.composeapp.generated.resources.ic_project_water_drop
+import divishare.composeapp.generated.resources.otp_sent_message
+import divishare.composeapp.generated.resources.select_birth_date
+import divishare.composeapp.generated.resources.select_icon_title
+import divishare.composeapp.generated.resources.resend_code
+import divishare.composeapp.generated.resources.verify
+import divishare.composeapp.generated.resources.verify_account
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
-import org.jetbrains.compose.resources.stringResource
-import divishare.composeapp.generated.resources.Res
-import divishare.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
-import androidx.compose.ui.tooling.preview.Preview
+import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Instant
+
+private val DialogMaxWidth = 420.dp
+private val CategoryShape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall)
+
+@Composable
+internal fun DialogCard(
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .padding(DiviShareDimens.SpacingLarge)
+                .widthIn(max = DialogMaxWidth)
+                .fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(DiviShareDimens.SpacingLarge)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                content = content
+            )
+        }
+    }
+}
+
+private fun Long.toDateString(): String {
+    val date = Instant.fromEpochMilliseconds(this).toLocalDateTime(TimeZone.UTC).date
+    val day = date.day.toString().padStart(2, '0')
+    val month = date.month.number.toString().padStart(2, '0')
+    return "$day/$month/${date.year}"
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,54 +126,40 @@ fun DateDialog(
     onDateSelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    if (showDatePicker) {
-        val datePickerState = rememberDatePickerState()
+    if (!showDatePicker) return
 
-        DatePickerDialog(
-            onDismissRequest = onDismiss,
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { millis ->
-
-                            val seconds = millis / 1000
-                            val minutes = seconds / 60
-                            val hours = minutes / 60
-
-
-                            val instant = kotlinx.datetime.Instant.fromEpochMilliseconds(millis)
-                            val localDate = instant.toLocalDateTime(kotlinx.datetime.TimeZone.UTC).date
-
-                            val dayStr = localDate.day.toString().padStart(2, '0')
-                            val monthStr = localDate.month.number.toString().padStart(2, '0')
-                            val yearStr = localDate.year.toString()
-
-                            val dateString = "$dayStr/$monthStr/$yearStr"
-
-                            onDateSelected(dateString)
-                        }
-                        onDismiss()
-                    }
-                ) {
-                    Text(stringResource(Res.string.accept))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(Res.string.cancel))
-                }
-            }
-        ) {
-            DatePicker(
-                state = datePickerState,
-                title = {
-                    Text(
-                        text = stringResource(Res.string.select_birth_date),
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-            )
+    // A birth date cannot be in the future (the server refuses it)
+    val datePickerState = rememberDatePickerState(
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis <= nowMillis()
         }
+    )
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    datePickerState.selectedDateMillis?.let { onDateSelected(it.toDateString()) }
+                    onDismiss()
+                }
+            ) {
+                Text(stringResource(Res.string.accept))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+        }
+    ) {
+        DatePicker(
+            state = datePickerState,
+            title = {
+                Text(
+                    text = stringResource(Res.string.select_birth_date),
+                    modifier = Modifier.padding(DiviShareDimens.SpacingMedium)
+                )
+            }
+        )
     }
 }
 
@@ -115,91 +171,77 @@ fun OtpDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     otpLength: Int = Constants.OTP_LENGTH,
-    isLoading: Boolean = false
+    isLoading: Boolean = false,
+    onResend: (() -> Unit)? = null
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(24.dp)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+    DialogCard(onDismissRequest = onDismiss) {
+        Text(
+            text = stringResource(Res.string.verify_account),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
+
+        Text(
+            text = stringResource(Res.string.otp_sent_message, otpLength),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = email,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.secondary,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(DiviShareDimens.SpacingLarge))
+
+        PinTextField(value = otpValue, onValueChange = onOtpChange, length = otpLength)
+
+        if (onResend != null) {
+            TextButton(onClick = onResend, enabled = !isLoading) { Text(stringResource(Res.string.resend_code)) }
+        }
+
+        Spacer(modifier = Modifier.height(DiviShareDimens.SpacingLarge))
+
+        if (isLoading) {
+            CircularProgressIndicator(modifier = Modifier.size(40.dp))
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall, Alignment.End)
             ) {
-                Text(
-                    text = stringResource(Res.string.verify_account),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = stringResource(Res.string.otp_sent_message, otpLength),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center
-                )
-
-                Text(
-                    text = email,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.secondary,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                PinTextField(
-                    value = otpValue,
-                    onValueChange = onOtpChange,
-                    length = otpLength
-                )
-
-                Spacer(modifier = Modifier.height(32.dp))
-
-                if (isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.size(40.dp))
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(Res.string.cancel))
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = onConfirm,
-                            enabled = otpValue.length == otpLength,
-                            shape = MaterialTheme.shapes.medium
-                        ) {
-                            Text(stringResource(Res.string.verify))
-                        }
-                    }
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+                Button(
+                    onClick = onConfirm,
+                    enabled = otpValue.length == otpLength,
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Text(stringResource(Res.string.verify))
                 }
             }
         }
     }
 }
+
 @Composable
-fun IconPickerDialog(onIconSelected: (String) -> Unit, onDismiss: () -> Unit) {
+fun IconPickerDialog(
+    onIconSelected: (String) -> Unit,
+    onDismiss: () -> Unit,
+    selectedIconKey: String? = null
+) {
+    val scheme = MaterialTheme.colorScheme
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Select Icon",
+                text = stringResource(Res.string.select_icon_title),
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                color = scheme.primary
             )
         },
         confirmButton = {
@@ -209,22 +251,24 @@ fun IconPickerDialog(onIconSelected: (String) -> Unit, onDismiss: () -> Unit) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
                 modifier = Modifier.height(350.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium - 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium - 4.dp)
             ) {
-                items(allProjectCategories) { (type, res) ->
-                    Box(
-                        modifier = Modifier
-                            .size(60.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
-                            .clickable { onIconSelected(type) },
-                        contentAlignment = Alignment.Center
+                items(allProjectCategories, key = { it.first }) { (type, resource) ->
+                    val isSelected = type == selectedIconKey
+                    Surface(
+                        onClick = { onIconSelected(type) },
+                        modifier = Modifier.size(60.dp),
+                        shape = CategoryShape,
+                        color = if (isSelected) scheme.primary else scheme.primaryContainer,
+                        contentColor = if (isSelected) scheme.onPrimary else scheme.onPrimaryContainer
                     ) {
-                        Image(
-                            painter = painterResource(res),
+                        Icon(
+                            painter = painterResource(resource),
                             contentDescription = type,
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier
+                                .padding(DiviShareDimens.SpacingSmall + 4.dp)
+                                .size(36.dp)
                         )
                     }
                 }
@@ -257,50 +301,36 @@ val allProjectCategories = listOf(
     "papers" to Res.drawable.ic_project_papers,
     "water_drop" to Res.drawable.ic_project_water_drop,
     "cloud" to Res.drawable.ic_project_cloud,
-    "general" to Res.drawable.ic_project_two_people
+    DEFAULT_GROUP_ICON to Res.drawable.ic_project_two_people
 )
 
+private val groupIconsByKey: Map<String, DrawableResource> = allProjectCategories.toMap()
 
-
-// =========================================================================
-// PREVIEWS DE DIÁLOGOS
-// =========================================================================
+fun String?.toGroupIcon(): DrawableResource =
+    groupIconsByKey[this] ?: Res.drawable.ic_project_two_people
 
 @Preview(name = "Date Dialog", showBackground = true)
 @Composable
 private fun DateDialogPreview() {
-    DiviShareTheme {
-        DateDialog(
-            showDatePicker = true,
-            onDateSelected = {},
-            onDismiss = {}
-        )
-    }
+    PreviewSurface { DateDialog(showDatePicker = true, onDateSelected = {}, onDismiss = {}) }
 }
 
-
-@Preview(name = "Date Dialog", showBackground = true)
+@Preview(name = "Icon Picker Dialog", showBackground = true)
 @Composable
 private fun IconPickerDialogPreview() {
-    DiviShareTheme {
-        IconPickerDialog(
-            onIconSelected = {},
-            onDismiss = {}
-        )
-    }
+    PreviewSurface { IconPickerDialog(onIconSelected = {}, onDismiss = {}) }
 }
 
 @Preview(name = "OTP Dialog - Normal", showBackground = true)
 @Composable
 private fun OtpDialogPreview() {
-    DiviShareTheme {
+    PreviewSurface {
         OtpDialog(
             email = "hola@divishare.com",
             otpValue = "2414",
             onOtpChange = {},
             onConfirm = {},
-            onDismiss = {},
-            isLoading = false
+            onDismiss = {}
         )
     }
 }
@@ -308,7 +338,7 @@ private fun OtpDialogPreview() {
 @Preview(name = "OTP Dialog - Loading", showBackground = true)
 @Composable
 private fun OtpDialogLoadingPreview() {
-    DiviShareTheme {
+    PreviewSurface {
         OtpDialog(
             email = "hola@divishare.com",
             otpValue = "123456",

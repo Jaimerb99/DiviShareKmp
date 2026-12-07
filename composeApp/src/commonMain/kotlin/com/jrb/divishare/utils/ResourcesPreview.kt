@@ -1,4 +1,4 @@
-package com.jrb.divishare.presentation.debug
+package com.jrb.divishare.utils
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jrb.divishare.presentation.theme.DiviShareTheme
@@ -140,7 +141,7 @@ private fun ResourceDisplayCard(name: String, res: DrawableResource) {
             fontSize = 10.sp,
             color = Color(0xFF5F6368),
             fontWeight = FontWeight.Medium,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center,
             maxLines = 1
         )
     }

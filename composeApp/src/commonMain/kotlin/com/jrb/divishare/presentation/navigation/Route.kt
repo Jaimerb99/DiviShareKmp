@@ -3,26 +3,23 @@ package com.jrb.divishare.presentation.navigation
 import kotlinx.serialization.Serializable
 
 sealed interface Route {
-    // 1. Splash & Onboarding
     @Serializable data object Splash : Route
     @Serializable data object Onboarding : Route
 
-    // 2. Auth
     @Serializable data object Login : Route
     @Serializable data object Register : Route
-    @Serializable data object ForgotPassword : Route
+    // [email] comes filled in when the recovery starts from a signed-in account (changing the password)
+    @Serializable data class ForgotPassword(val email: String = "") : Route
 
-    // 3. Main (Grupos)
     @Serializable data object Home : Route
 
-    // 4. Proyectos (Grupos) y Gastos
-    @Serializable data class ProjectView(val groupId: Int) : Route // Vista de gastos y saldos de un grupo
+    @Serializable data class ProjectView(val groupId: String) : Route
     @Serializable data object NewProject : Route
-    @Serializable data class NewExpense(val groupId: Int) : Route // Para añadir gasto a un grupo
-    @Serializable
-    data class ExpenseView(val groupId: Int, val expenseId: Int? = null) : Route
+    @Serializable data object JoinGroup : Route
+    @Serializable data class ActivityView(val groupId: String) : Route
+    @Serializable data class ExpenseView(val groupId: String, val expenseId: String? = null) : Route
+    @Serializable data object Profile : Route
 
-    // 5. Calculadora y Ajustes
     @Serializable data object Calculator : Route
     @Serializable data object Settings : Route
 }

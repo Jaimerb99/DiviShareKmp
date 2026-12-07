@@ -1,9 +1,7 @@
 package com.jrb.divishare.presentation.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,14 +20,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jrb.divishare.presentation.navigation.ItemBottomNav
 import com.jrb.divishare.presentation.navigation.Route
-import com.jrb.divishare.presentation.theme.DiviShareTheme
+import com.jrb.divishare.presentation.theme.DiviShareDimens
 import org.jetbrains.compose.resources.painterResource
-import androidx.compose.ui.tooling.preview.Preview
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+private fun NavItemIcon(item: ItemBottomNav) {
+    Icon(painter = painterResource(item.icon), contentDescription = stringResource(item.title))
+}
 
 @Composable
 fun BottomBar(
@@ -37,70 +40,33 @@ fun BottomBar(
     currentRoute: Route?,
     onNavigate: (Route) -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
+
     NavigationBar(
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 16.dp)
-            .clip(RoundedCornerShape(24.dp)),
-        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+            // No top margin: the bar sits right under the content to leave it the most room
+            .padding(start = DiviShareDimens.SpacingMedium, end = DiviShareDimens.SpacingMedium, bottom = DiviShareDimens.SpacingSmall)
+            .clip(RoundedCornerShape(DiviShareDimens.CornerRadiusLarge)),
+        containerColor = scheme.primaryContainer,
+        contentColor = scheme.onPrimaryContainer,
         tonalElevation = 0.dp,
         windowInsets = WindowInsets(0.dp)
     ) {
-        list.forEach { navigationItem ->
+        list.forEach { item ->
             NavigationBarItem(
-                selected = navigationItem.route == currentRoute,
-                onClick = { onNavigate(navigationItem.route) },
-                icon = {
-                    Icon(
-                        painter = painterResource(navigationItem.icon),
-                        contentDescription = navigationItem.title
-                    )
-                },
+                selected = item.route == currentRoute,
+                onClick = { onNavigate(item.route) },
+                icon = { NavItemIcon(item) },
                 alwaysShowLabel = false,
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                    indicatorColor = MaterialTheme.colorScheme.primary,
-                    unselectedIconColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f)
+                    selectedIconColor = scheme.onPrimary,
+                    indicatorColor = scheme.primary,
+                    unselectedIconColor = scheme.onPrimaryContainer.copy(alpha = 0.7f)
                 )
             )
         }
     }
 }
-
-
-/*@Composable
-fun BottomBar(
-    list: List<ItemBottomNav>,
-    currentRoute: Route?,
-    onNavigate: (Route) -> Unit
-) {
-    NavigationBar(
-        modifier = Modifier.padding(horizontal = 5.dp).padding(bottom = 5.dp)
-            .clip(RoundedCornerShape(12.dp)),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        tonalElevation = 0.dp
-    ) {
-        list.forEach { navigationItem ->
-            NavigationBarItem(
-                selected = navigationItem.route == currentRoute,
-                onClick = { onNavigate(navigationItem.route) },
-                icon = {
-                    Icon(
-                        painter = painterResource(navigationItem.icon),
-                        contentDescription = navigationItem.title
-                    )
-                },
-                alwaysShowLabel = false,
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                    indicatorColor = MaterialTheme.colorScheme.primary,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
-        }
-    }
-}*/
 
 @Composable
 fun NavigationSideBar(
@@ -108,35 +74,32 @@ fun NavigationSideBar(
     currentRoute: Route?,
     onItemClick: (Route) -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
+
     NavigationRail(
-        modifier = Modifier
-            .padding(5.dp)
-            .clip(RoundedCornerShape(12.dp)),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        containerColor = scheme.surfaceContainer,
+        contentColor = scheme.onSurfaceVariant,
+        windowInsets = WindowInsets(0.dp)
     ) {
-        items.forEach { navigationItem ->
-            val isSelected = navigationItem.route == currentRoute
+        items.forEach { item ->
+            val isSelected = item.route == currentRoute
             NavigationRailItem(
                 selected = isSelected,
-                onClick = { onItemClick(navigationItem.route) },
-                icon = {
-                    Icon(
-                        painter = painterResource(navigationItem.icon),
-                        contentDescription = navigationItem.title
-                    )
-                },
-                modifier = Modifier.padding(vertical = 12.dp).weight(1f),
+                onClick = { onItemClick(item.route) },
+                icon = { NavItemIcon(item) },
+                modifier = Modifier
+                    .padding(vertical = 12.dp)
+                    .weight(1f),
                 colors = NavigationRailItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                    indicatorColor = MaterialTheme.colorScheme.primary,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    selectedIconColor = scheme.onPrimary,
+                    indicatorColor = scheme.primary,
+                    selectedTextColor = scheme.primary,
+                    unselectedIconColor = scheme.onSurfaceVariant,
+                    unselectedTextColor = scheme.onSurfaceVariant
                 ),
                 label = {
                     Text(
-                        text = navigationItem.title,
+                        text = stringResource(item.title),
                         style = if (isSelected) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -147,64 +110,25 @@ fun NavigationSideBar(
     }
 }
 
-// =========================================================================
-// PREVIEWS
-// =========================================================================
-
-@Preview(showBackground = true)
+@Preview(showBackground = true, name = "Navigation components")
 @Composable
 private fun NavigationComponentsPreview() {
-    val navItems = listOf(
-        ItemBottomNav.Home,
-        ItemBottomNav.Calculator,
-        ItemBottomNav.Settings
-    )
+    val navItems = listOf(ItemBottomNav.Home, ItemBottomNav.Calculator, ItemBottomNav.Settings)
 
-    DiviShareTheme {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(32.dp)
-        ) {
-            // Preview de la Barra Inferior (Mobile)
-            Column {
-                Text(
-                    text = "Bottom Bar (Mobile)",
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                BottomBar(
-                    list = navItems,
-                    currentRoute = Route.Home,
-                    onNavigate = {}
-                )
-            }
+    PreviewSurface {
+        Text(text = "Bottom bar", style = MaterialTheme.typography.labelLarge)
+        BottomBar(list = navItems, currentRoute = Route.Home, onNavigate = {})
 
-            // Preview de la Barra Lateral (Tablet/Desktop)
-            Column {
-                Text(
-                    text = "Navigation Side Bar (Expanded)",
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                Row(modifier = Modifier.height(300.dp)) {
-                    NavigationSideBar(
-                        items = navItems,
-                        currentRoute = Route.Calculator,
-                        onItemClick = {}
-                    )
-                    // Simulación del contenido de la pantalla al lado de la barra
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(start = 8.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                    )
-                }
-            }
+        Text(text = "Side bar", style = MaterialTheme.typography.labelLarge)
+        Row(modifier = Modifier.height(300.dp)) {
+            NavigationSideBar(items = navItems, currentRoute = Route.Calculator, onItemClick = {})
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = DiviShareDimens.SpacingSmall)
+                    .clip(RoundedCornerShape(DiviShareDimens.CornerRadiusSmall))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            )
         }
     }
 }

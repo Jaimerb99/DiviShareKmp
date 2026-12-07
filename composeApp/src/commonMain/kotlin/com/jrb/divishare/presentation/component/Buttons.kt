@@ -1,25 +1,56 @@
 package com.jrb.divishare.presentation.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.jrb.divishare.presentation.theme.DiviShareTheme
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
+import com.jrb.divishare.presentation.theme.DiviShareDimens
+
+private val ButtonShape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall)
+
+@Composable
+private fun DiviButton(
+    text: String,
+    onClick: () -> Unit,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val scheme = MaterialTheme.colorScheme
+
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = DiviShareDimens.ButtonHeight),
+        enabled = enabled,
+        shape = ButtonShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = scheme.primary,
+            contentColor = scheme.onPrimary,
+            disabledContainerColor = scheme.surfaceVariant,
+            disabledContentColor = scheme.onSurfaceVariant
+        ),
+        contentPadding = PaddingValues(
+            horizontal = DiviShareDimens.SpacingLarge,
+            vertical = DiviShareDimens.SpacingSmall
+        )
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            fontSize = fontSize
+        )
+    }
+}
 
 @Composable
 fun TextButton(
@@ -27,22 +58,7 @@ fun TextButton(
     text: String,
     onClick: () -> Unit
 ) {
-    Button(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
-        )
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            fontSize = 15.sp,
-            modifier = Modifier.padding(8.dp)
-        )
-    }
+    DiviButton(text = text, onClick = onClick, fontSize = 15.sp, modifier = modifier)
 }
 
 @Composable
@@ -53,60 +69,20 @@ fun TextButtonBox(
     fontSize: Int = 20,
     onClick: () -> Unit
 ) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-            .background(
-                color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(12.dp)
-            )
-            .padding(8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            fontSize = fontSize.sp,
-            color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    DiviButton(text = text, onClick = onClick, fontSize = fontSize.sp, modifier = modifier, enabled = enabled)
 }
 
-// =========================================================================
-// PREVIEWS
-// =========================================================================
-
-@Preview(showBackground = true)
+@Preview(showBackground = true, name = "Buttons")
 @Composable
 private fun ButtonsPreview() {
-    DiviShareTheme {
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.background)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text("TextButton", style = MaterialTheme.typography.labelMedium)
-            TextButton(
-                text = "Primary Button",
-                onClick = {}
-            )
+    PreviewSurface {
+        Text("TextButton", style = MaterialTheme.typography.labelMedium)
+        TextButton(text = "Primary Button", onClick = {})
 
-            Text("TextButtonBox (Enabled)", style = MaterialTheme.typography.labelMedium)
-            TextButtonBox(
-                text = "Continue",
-                enabled = true,
-                onClick = {}
-            )
+        Text("TextButtonBox (enabled)", style = MaterialTheme.typography.labelMedium)
+        TextButtonBox(text = "Continue", onClick = {})
 
-            Text("TextButtonBox (Disabled)", style = MaterialTheme.typography.labelMedium)
-            TextButtonBox(
-                text = "Not ready yet",
-                enabled = false,
-                onClick = {}
-            )
-        }
+        Text("TextButtonBox (disabled)", style = MaterialTheme.typography.labelMedium)
+        TextButtonBox(text = "Not ready yet", enabled = false, onClick = {})
     }
 }

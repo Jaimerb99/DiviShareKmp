@@ -1,53 +1,198 @@
 package com.jrb.divishare.presentation.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.PersonRemove
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.jrb.divishare.domain.model.ContactMatch
 import com.jrb.divishare.domain.model.Profile
-import com.jrb.divishare.presentation.screens.newproject.SelectableProfile
-import com.jrb.divishare.presentation.theme.DiviShareTheme
+import com.jrb.divishare.domain.model.SyncState
+import com.jrb.divishare.presentation.screens.newproject.SelectableContact
 import com.jrb.divishare.presentation.theme.DiviShareDimens
+import com.jrb.divishare.presentation.theme.DiviShareTheme
 import divishare.composeapp.generated.resources.Res
-import divishare.composeapp.generated.resources.*
+import divishare.composeapp.generated.resources.amount_label
+import divishare.composeapp.generated.resources.cancel
+import divishare.composeapp.generated.resources.confirm_desc
+import divishare.composeapp.generated.resources.contact_account_label
+import divishare.composeapp.generated.resources.contact_selected_desc
+import divishare.composeapp.generated.resources.contact_unselected_desc
+import divishare.composeapp.generated.resources.create_new_desc
+import divishare.composeapp.generated.resources.delete_desc
+import divishare.composeapp.generated.resources.expense_name_label
+import divishare.composeapp.generated.resources.ic_add_contact
+import divishare.composeapp.generated.resources.ic_arrow
+import divishare.composeapp.generated.resources.ic_balance_split
+import divishare.composeapp.generated.resources.ic_cancel
+import divishare.composeapp.generated.resources.ic_checkbox_checked
+import divishare.composeapp.generated.resources.ic_checkbox_unchecked
+import divishare.composeapp.generated.resources.ic_delete
+import divishare.composeapp.generated.resources.ic_ok_accept
+import divishare.composeapp.generated.resources.ic_users
+import divishare.composeapp.generated.resources.remove_participant_desc
+import divishare.composeapp.generated.resources.share_equally
+import divishare.composeapp.generated.resources.sync_failed_desc
+import divishare.composeapp.generated.resources.sync_pending_desc
+import divishare.composeapp.generated.resources.view_details_desc
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
-import androidx.compose.ui.tooling.preview.Preview
+import org.jetbrains.compose.resources.stringResource
+
+private val CardShape = RoundedCornerShape(DiviShareDimens.CornerRadius)
+private val SmallShape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall)
+private val NumberFieldShape = RoundedCornerShape(8.dp)
 
 // =========================================================================
-// COMPONENTES DE LA PANTALLA PRINCIPAL (HOME)
+// Shared building blocks
+// =========================================================================
+
+@Composable
+fun TonalPanel(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    ) {
+        Column(modifier = Modifier.padding(DiviShareDimens.SpacingMedium), content = content)
+    }
+}
+
+@Composable
+private fun AvatarPlaceholder(
+    size: Dp,
+    color: Color = LocalContentColor.current.copy(alpha = 0.25f)
+) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .background(color, CircleShape)
+    )
+}
+
+@Composable
+private fun SelectionCheckbox(
+    isSelected: Boolean,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null
+) {
+    Icon(
+        painter = painterResource(
+            if (isSelected) Res.drawable.ic_checkbox_checked else Res.drawable.ic_checkbox_unchecked
+        ),
+        contentDescription = contentDescription,
+        tint = tint,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun NumberField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    editable: Boolean = true,
+    textStyle: TextStyle = MaterialTheme.typography.labelMedium
+) {
+    val scheme = MaterialTheme.colorScheme
+    val textColor = if (editable) scheme.onSurface else scheme.onSurfaceVariant
+
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        readOnly = !editable,
+        singleLine = true,
+        textStyle = textStyle.copy(color = textColor, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+        cursorBrush = SolidColor(textColor),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = modifier
+            .background(
+                color = if (editable) scheme.surface else scheme.onPrimaryContainer.copy(alpha = 0.08f),
+                shape = NumberFieldShape
+            )
+            .padding(vertical = DiviShareDimens.SpacingExtraSmall)
+    )
+}
+
+@Composable
+private fun NumberWithUnit(
+    value: String,
+    onValueChange: (String) -> Unit,
+    fieldWidth: Dp,
+    unit: String,
+    editable: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        NumberField(
+            value = value,
+            onValueChange = onValueChange,
+            editable = editable,
+            modifier = Modifier
+                .width(fieldWidth)
+                .height(28.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(text = unit, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+// =========================================================================
+// Home
 // =========================================================================
 
 @Composable
@@ -56,45 +201,69 @@ fun ProjectItem(
     icon: DrawableResource,
     onProjectClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(DiviShareDimens.CornerRadius))
-            .background(MaterialTheme.colorScheme.primary)
-            .clickable { onProjectClick() }
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+    val scheme = MaterialTheme.colorScheme
+
+    Surface(
+        onClick = onProjectClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardShape,
+        color = scheme.primary,
+        contentColor = scheme.onPrimary
     ) {
-        Box(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.background, RoundedCornerShape(12.dp))
-                .size(55.dp)
+        Row(
+            modifier = Modifier.padding(DiviShareDimens.SpacingMedium),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Image(
-                painter = painterResource(icon),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
+            Surface(
+                modifier = Modifier.size(55.dp),
+                shape = SmallShape,
+                color = scheme.background
+            ) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = scheme.primary,
+                    modifier = Modifier
+                        .padding(DiviShareDimens.SpacingSmall)
+                        .fillMaxSize()
+                )
+            }
+            Text(
+                text = projectName,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier
-                    .padding(8.dp)
-                    .fillMaxSize(),
-                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
+                    .weight(1f)
+                    .padding(horizontal = DiviShareDimens.SpacingMedium)
             )
+            Icon(painter = painterResource(Res.drawable.ic_arrow), contentDescription = null)
         }
+    }
+}
 
+@Composable
+private fun EmptyScreenText(
+    title: String,
+    description: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)
+    ) {
         Text(
-            text = projectName,
-            style = MaterialTheme.typography.titleMedium.copy(
-                color = MaterialTheme.colorScheme.onPrimary,
-                fontWeight = FontWeight.Bold
-            ),
-            modifier = Modifier.weight(1f).padding(horizontal = 16.dp)
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center
         )
-
-        Image(
-            painter = painterResource(Res.drawable.ic_arrow),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary)
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -106,15 +275,13 @@ fun EmptyScreen(
     image: DrawableResource
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isLandscape = maxWidth > maxHeight
-
-        if (isLandscape) {
+        if (maxWidth > maxHeight) {
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 48.dp, vertical = 24.dp),
+                    .padding(horizontal = DiviShareDimens.SpacingExtraLarge, vertical = DiviShareDimens.SpacingLarge),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingLarge)
             ) {
                 Image(
                     painter = painterResource(image),
@@ -124,30 +291,7 @@ fun EmptyScreen(
                         .weight(1f)
                         .fillMaxHeight()
                 )
-
-                Spacer(modifier = Modifier.width(32.dp))
-
-                Column(
-                    modifier = Modifier.weight(1.2f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        ),
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
-                    )
-                }
+                EmptyScreenText(title = title, description = description, modifier = Modifier.weight(1.2f))
             }
         } else {
             Column(
@@ -162,22 +306,10 @@ fun EmptyScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.weight(1.5f))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    ),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(horizontal = 40.dp)
+                EmptyScreenText(
+                    title = title,
+                    description = description,
+                    modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingExtraLarge)
                 )
                 Spacer(modifier = Modifier.weight(2f))
             }
@@ -185,45 +317,8 @@ fun EmptyScreen(
     }
 }
 
-@Composable
-fun HeaderCard(
-    title: String,
-    icon: DrawableResource,
-    backgroundColor: Color,
-    contentColor: Color = MaterialTheme.colorScheme.surfaceVariant
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(80.dp),
-        shape = RoundedCornerShape(DiviShareDimens.CornerRadius),
-        color = backgroundColor
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Spacer(modifier = Modifier.weight(0.5f))
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(45.dp)
-            )
-            Spacer(modifier = Modifier.weight(1.5f))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = contentColor,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.weight(2f))
-        }
-    }
-}
-
 // =========================================================================
-// COMPONENTS
+// New project
 // =========================================================================
 
 @Composable
@@ -233,30 +328,28 @@ fun ParticipantActionBox(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Box(
-        modifier = modifier
-            .height(110.dp)
-            .border(1.5.dp, Color.White, RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
-            .clip(RoundedCornerShape(16.dp))
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
+    val scheme = MaterialTheme.colorScheme
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(110.dp),
+        shape = CardShape,
+        color = scheme.primaryContainer,
+        contentColor = scheme.onPrimaryContainer,
+        border = BorderStroke(1.5.dp, scheme.primary)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(
-                painter = painterResource(icon),
-                contentDescription = null,
-                modifier = Modifier.size(32.dp),
-                colorFilter = ColorFilter.tint(Color.White)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(32.dp))
+            Spacer(modifier = Modifier.height(DiviShareDimens.SpacingSmall))
             Text(
                 text = label,
-                textAlign = TextAlign.Center,
-                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                lineHeight = 16.sp
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -267,110 +360,134 @@ fun ParticipantRowWhite(
     profile: Profile,
     onRemove: (Profile) -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.3f))
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = profile.name,
-            modifier = Modifier.weight(1f),
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = 15.sp
-        )
-        IconButton(
-            onClick = { onRemove(profile) },
-            modifier = Modifier.size(24.dp)
-        ) {
-            Image(
-                imageVector = Icons.Outlined.PersonRemove,
-                contentDescription = "Remove",
-                modifier = Modifier.fillMaxSize(),
-                colorFilter = ColorFilter.tint(Color.White)
-            )
-        }
-    }
-}
-
-@Composable
-fun ContactRow(item: SelectableProfile, onClick: (Profile) -> Unit) {
-    val backgroundColor = if (item.isSelected) Color.White else Color.LightGray.copy(alpha = 0.4f)
-    val borderColor = if (item.isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
-    val textColor = if (item.isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val content = MaterialTheme.colorScheme.onPrimaryContainer
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(backgroundColor)
-            .border(
-                width = 1.5.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(12.dp)
-            )
-            .clickable { onClick(item.profile) }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = DiviShareDimens.SpacingSmall),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
+        InitialAvatar(name = profile.name, colorKey = profile.id, size = 36.dp)
+        Text(
+            text = profile.name,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = content,
             modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(Color.Gray)
+                .weight(1f)
+                .padding(horizontal = 12.dp)
         )
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = item.profile.name,
-                fontWeight = FontWeight.Bold,
-                color = textColor,
-                fontSize = 15.sp
+        IconButton(onClick = { onRemove(profile) }, modifier = Modifier.size(24.dp)) {
+            Icon(
+                imageVector = Icons.Outlined.PersonRemove,
+                contentDescription = stringResource(Res.string.remove_participant_desc),
+                tint = content,
+                modifier = Modifier.fillMaxSize()
             )
-            if (!item.profile.phone.isNullOrEmpty()) {
-                Text(
-                    text = item.profile.phone,
-                    fontSize = 12.sp,
-                    color = if (item.isSelected) textColor.copy(alpha = 0.7f) else Color.Gray
-                )
-            }
         }
+    }
+}
 
-        Image(
-            painter = painterResource(
-                if (item.isSelected) Res.drawable.ic_checkbox_checked
-                else Res.drawable.ic_checkbox_unchecked
-            ),
-            contentDescription = if (item.isSelected) "Selected" else "Unselected",
-            modifier = Modifier.size(24.dp)
+@Composable
+fun ContactRow(item: SelectableContact, onClick: (SelectableContact) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val isSelected = item.isSelected
+    val content = if (isSelected) scheme.onPrimaryContainer else scheme.onSurface
+    val match = item.match
+
+    Surface(
+        onClick = { onClick(item) },
+        modifier = Modifier.fillMaxWidth(),
+        shape = SmallShape,
+        color = if (isSelected) scheme.primaryContainer else scheme.surfaceContainerHigh,
+        contentColor = content,
+        border = if (isSelected) BorderStroke(1.5.dp, scheme.primary) else null
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingMedium, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            InitialAvatar(name = match.accountName, colorKey = match.userId, size = 40.dp)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp)
+            ) {
+                Text(
+                    text = match.contactName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                if (match.accountName != match.contactName) {
+                    Text(
+                        text = stringResource(Res.string.contact_account_label, match.accountName),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = content.copy(alpha = 0.7f)
+                    )
+                }
+            }
+            SelectionCheckbox(
+                isSelected = isSelected,
+                tint = if (isSelected) scheme.primary else scheme.onSurfaceVariant,
+                contentDescription = stringResource(
+                    if (isSelected) Res.string.contact_selected_desc else Res.string.contact_unselected_desc
+                ),
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+// =========================================================================
+// Project
+// =========================================================================
+
+@Composable
+fun ProjectBadge(title: String) {
+    Surface(
+        shape = SmallShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(
+                horizontal = DiviShareDimens.SpacingLarge,
+                vertical = DiviShareDimens.SpacingSmall
+            )
         )
     }
 }
 
-
 @Composable
-fun ProjectBadge(title: String) {
-    Box(
+private fun ExpenseRow(
+    title: String,
+    icon: ImageVector,
+    iconDescription: String,
+    container: Color,
+    content: Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-            .padding(horizontal = 24.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center
+            .fillMaxWidth()
+            .height(56.dp),
+        shape = CardShape,
+        color = container,
+        contentColor = content
     ) {
-        Text(
-            text = title,
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingLarge),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Icon(imageVector = icon, contentDescription = iconDescription, modifier = Modifier.size(24.dp))
+        }
     }
 }
 
@@ -379,65 +496,47 @@ fun ExpenseActionItem(
     title: String,
     onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-            .clickable { onClick() }
-            .padding(horizontal = 24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = title,
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp
-        )
-        Icon(
-            imageVector = Icons.Default.Add,
-            contentDescription = "Create New",
-            tint = Color.White,
-            modifier = Modifier.size(24.dp)
-        )
-    }
+    ExpenseRow(
+        title = title,
+        icon = Icons.Default.Add,
+        iconDescription = stringResource(Res.string.create_new_desc),
+        container = MaterialTheme.colorScheme.secondaryContainer,
+        content = MaterialTheme.colorScheme.onSecondaryContainer,
+        onClick = onClick
+    )
 }
 
 @Composable
 fun ExpenseItem(
     expenseName: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    syncState: SyncState = SyncState.SYNCED
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.8f))
-            .clickable { onClick() }
-            .padding(horizontal = 24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = expenseName,
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp
-        )
-        Icon(
-            imageVector = Icons.Default.ChevronRight,
-            contentDescription = "View Details",
-            tint = Color.White,
-            modifier = Modifier.size(24.dp)
-        )
-    }
+    ExpenseRow(
+        title = expenseName,
+        // An expense the server does not have yet shows it where the arrow would be
+        icon = when (syncState) {
+            SyncState.SYNCED -> Icons.AutoMirrored.Filled.KeyboardArrowRight
+            SyncState.PENDING -> Icons.Default.Sync
+            SyncState.FAILED -> Icons.Default.Warning
+        },
+        iconDescription = stringResource(
+            when (syncState) {
+                SyncState.SYNCED -> Res.string.view_details_desc
+                SyncState.PENDING -> Res.string.sync_pending_desc
+                SyncState.FAILED -> Res.string.sync_failed_desc
+            }
+        ),
+        container = MaterialTheme.colorScheme.primaryContainer,
+        content = MaterialTheme.colorScheme.onPrimaryContainer,
+        onClick = onClick
+    )
 }
 
 @Composable
 fun UsersSectionHeader(title: String, modifier: Modifier = Modifier) {
+    val primary = MaterialTheme.colorScheme.primary
+
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -445,86 +544,93 @@ fun UsersSectionHeader(title: String, modifier: Modifier = Modifier) {
         Icon(
             painter = painterResource(Res.drawable.ic_users),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = primary,
             modifier = Modifier.size(28.dp)
         )
-        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = title,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            fontSize = 20.sp,
-            color = MaterialTheme.colorScheme.primary
+            color = primary,
+            modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingSmall)
         )
-        Spacer(modifier = Modifier.width(12.dp))
         HorizontalDivider(
             modifier = Modifier.weight(1f),
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+            color = primary.copy(alpha = 0.5f)
         )
     }
 }
 
 @Composable
 fun UserCard(profile: Profile) {
-    Column(
+    Surface(
         modifier = Modifier
             .width(120.dp)
-            .height(110.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-            .padding(vertical = 12.dp, horizontal = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .height(110.dp),
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
     ) {
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(CircleShape)
-                .background(Color.LightGray)
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = profile.name.replace(" ", "\n"),
-            color = Color.White,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            lineHeight = 15.sp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
+        Column(
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            AvatarPlaceholder(size = 30.dp)
+            Spacer(modifier = Modifier.height(DiviShareDimens.SpacingSmall))
+            Text(
+                text = profile.name.replace(" ", "\n"),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
+
+// =========================================================================
+// Expense
+// =========================================================================
 
 @Composable
 fun ExpenseNameField(
     value: String,
     onValueChange: (String) -> Unit,
-    placeholder: String = "Expense Name"
+    placeholder: String = stringResource(Res.string.expense_name_label)
 ) {
-    Column {
+    val scheme = MaterialTheme.colorScheme
+
+    Column(verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)) {
         Text(
-            text = "Expense Name",
+            text = stringResource(Res.string.expense_name_label),
+            style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onBackground
+            color = scheme.onBackground
         )
-        Spacer(modifier = Modifier.height(8.dp))
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
-            textStyle = TextStyle(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium),
-            cursorBrush = SolidColor(Color.White),
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                color = scheme.onPrimaryContainer,
+                fontWeight = FontWeight.Medium
+            ),
+            cursorBrush = SolidColor(scheme.onPrimaryContainer),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-                .padding(horizontal = 16.dp),
+                .background(scheme.primaryContainer, SmallShape)
+                .padding(horizontal = DiviShareDimens.SpacingMedium),
             decorationBox = { innerTextField ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) {
-                        Text(text = placeholder, color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
+                        Text(
+                            text = placeholder,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = scheme.onPrimaryContainer.copy(alpha = 0.6f)
+                        )
                     }
                     innerTextField()
                 }
@@ -537,37 +643,43 @@ fun ExpenseNameField(
 fun AmountInputBlock(
     amount: String,
     onAmountChange: (String) -> Unit,
+    currencySymbol: String,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .height(72.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.SpaceBetween
+    Surface(
+        modifier = modifier.height(72.dp),
+        shape = SmallShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
     ) {
-        Text("Amount", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+        Column(
+            modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingMedium, vertical = DiviShareDimens.SpacingSmall),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            BasicTextField(
-                value = amount,
-                onValueChange = onAmountChange,
-                textStyle = TextStyle(color = Color.Black, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier
-                    .width(70.dp)
-                    .height(32.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color.White)
-                    .padding(vertical = 4.dp),
-                singleLine = true
+            Text(
+                text = stringResource(Res.string.amount_label),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("€", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall, Alignment.CenterHorizontally)
+            ) {
+                NumberField(
+                    value = amount,
+                    onValueChange = onAmountChange,
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier
+                        .width(70.dp)
+                        .height(32.dp)
+                )
+                Text(
+                    text = currencySymbol,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
@@ -578,26 +690,31 @@ fun ShareEquallyButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Gris neutro para inactivo
-    val bgColor = if (isActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else Color(0xFF9CA3AF)
+    val scheme = MaterialTheme.colorScheme
 
-    Row(
-        modifier = modifier
-            .height(72.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(bgColor)
-            .clickable { onClick() }
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(72.dp),
+        shape = SmallShape,
+        color = if (isActive) scheme.primaryContainer else scheme.surfaceContainerHighest,
+        contentColor = if (isActive) scheme.onPrimaryContainer else scheme.onSurfaceVariant
     ) {
-        Text("Share\nequally", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, lineHeight = 16.sp)
-        Icon(
-            painter = painterResource(Res.drawable.ic_balance_split),
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(32.dp)
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingMedium),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = stringResource(Res.string.share_equally),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Icon(
+                painter = painterResource(Res.drawable.ic_balance_split),
+                contentDescription = null,
+                modifier = Modifier.size(32.dp)
+            )
+        }
     }
 }
 
@@ -608,79 +725,83 @@ fun ParticipantExpenseRow(
     isShareEquallyActive: Boolean,
     percentage: String,
     amount: String,
+    currencySymbol: String,
     onToggleSelection: () -> Unit,
     onPercentageChange: (String) -> Unit,
     onAmountChange: (String) -> Unit
 ) {
+    val content = MaterialTheme.colorScheme.onPrimaryContainer
     val rowAlpha = if (isSelected) 1f else 0.5f
-    val iconRes = if (isSelected) Res.drawable.ic_checkbox_checked else Res.drawable.ic_checkbox_unchecked
-
-   val fieldsAreEditable = isSelected && !isShareEquallyActive
-
-    val fieldBgColor = if (fieldsAreEditable) Color.White else Color.Black.copy(alpha = 0.15f)
-    val fieldTextColor = if (fieldsAreEditable) Color.Black else Color.DarkGray
+    val fieldsAreEditable = isSelected && !isShareEquallyActive
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
-            .clickable { onToggleSelection() },
+            // Clipped so the ripple follows the rounded panel instead of showing as a square
+            .clip(SmallShape)
+            .clickable(onClick = onToggleSelection)
+            .padding(vertical = DiviShareDimens.SpacingSmall),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp).alpha(rowAlpha),
-            colorFilter = ColorFilter.tint(Color.White)
+        SelectionCheckbox(
+            isSelected = isSelected,
+            tint = content,
+            modifier = Modifier
+                .size(20.dp)
+                .alpha(rowAlpha)
         )
-        Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = name,
-            color = Color.White,
+            style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            fontSize = 13.sp,
-            modifier = Modifier.weight(1f).alpha(rowAlpha),
+            color = content,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp)
+                .alpha(rowAlpha)
         )
-
-        // Bloque del Porcentaje
-        BasicTextField(
+        NumberWithUnit(
             value = percentage,
             onValueChange = onPercentageChange,
-            textStyle = TextStyle(color = fieldTextColor, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            readOnly = !fieldsAreEditable,
-            modifier = Modifier
-                .width(45.dp)
-                .height(28.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(fieldBgColor)
-                .padding(vertical = 4.dp),
-            singleLine = true
+            fieldWidth = 45.dp,
+            unit = "%",
+            editable = fieldsAreEditable,
+            modifier = Modifier.alpha(rowAlpha)
         )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text("%", color = Color.White, fontSize = 13.sp, modifier = Modifier.alpha(rowAlpha))
-
         Spacer(modifier = Modifier.width(12.dp))
-
-        // Bloque del Importe (€)
-        BasicTextField(
+        NumberWithUnit(
             value = amount,
             onValueChange = onAmountChange,
-            textStyle = TextStyle(color = fieldTextColor, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            readOnly = !fieldsAreEditable,
-            modifier = Modifier
-                .width(60.dp)
-                .height(28.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(fieldBgColor)
-                .padding(vertical = 4.dp),
-            singleLine = true
+            fieldWidth = 60.dp,
+            unit = currencySymbol,
+            editable = fieldsAreEditable,
+            modifier = Modifier.alpha(rowAlpha)
         )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text("€", color = Color.White, fontSize = 13.sp, modifier = Modifier.alpha(rowAlpha))
+    }
+}
+
+@Composable
+private fun ExpenseActionButton(
+    icon: DrawableResource,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(64.dp),
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = contentDescription,
+                modifier = Modifier.size(32.dp)
+            )
+        }
     }
 }
 
@@ -694,142 +815,93 @@ fun ExpenseActionButtons(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
-        val buttonModifier = Modifier
-            .size(64.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-
-        Box(modifier = buttonModifier.clickable { onConfirm() }, contentAlignment = Alignment.Center) {
-            Icon(painter = painterResource(Res.drawable.ic_ok_accept), contentDescription = "Confirm", tint = Color.White, modifier = Modifier.size(32.dp))
-        }
-        Box(modifier = buttonModifier.clickable { onCancel() }, contentAlignment = Alignment.Center) {
-            Icon(painter = painterResource(Res.drawable.ic_cancel), contentDescription = "Cancel", tint = Color.White, modifier = Modifier.size(32.dp))
-        }
-        Box(modifier = buttonModifier.clickable { onDelete() }, contentAlignment = Alignment.Center) {
-            Icon(painter = painterResource(Res.drawable.ic_delete), contentDescription = "Delete", tint = Color.White, modifier = Modifier.size(32.dp))
-        }
+        ExpenseActionButton(Res.drawable.ic_ok_accept, stringResource(Res.string.confirm_desc), onConfirm)
+        ExpenseActionButton(Res.drawable.ic_cancel, stringResource(Res.string.cancel), onCancel)
+        ExpenseActionButton(Res.drawable.ic_delete, stringResource(Res.string.delete_desc), onDelete)
     }
 }
 
-
 // =========================================================================
-// PREVIEWS
+// Previews
 // =========================================================================
 
-@Preview(showBackground = true, name = "1. Main Common Components")
+@Preview(showBackground = true, name = "1. Main components")
 @Composable
 private fun CommonComponentsPreview() {
-    DiviShareTheme {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            ParticipantActionBox(label = "Add\nManually", icon = Res.drawable.ic_add_contact, modifier = Modifier.width(150.dp)) {}
-            ContactRow(item = SelectableProfile(Profile(id = "1", name = "Laura García", phone = "+34 600 123 456"), isSelected = true), onClick = {})
+    PreviewSurface {
+        ProjectItem(projectName = "Bar meeting", icon = Res.drawable.ic_add_contact, onProjectClick = {})
+        ParticipantActionBox(label = "Add\nManually", icon = Res.drawable.ic_add_contact, modifier = Modifier.width(150.dp)) {}
+        ContactRow(item = SelectableContact(ContactMatch("1", "Laura García", "Laura", null), isSelected = true), onClick = {})
+        ContactRow(item = SelectableContact(ContactMatch("2", "Pablo Ruiz", "Pablo Ruiz", null), isSelected = false), onClick = {})
+        TonalPanel {
+            ParticipantRowWhite(profile = Profile(id = "3", name = "Madison Smith"), onRemove = {})
         }
     }
 }
 
-@Preview(showBackground = true, name = "2. Project Dashboard")
+@Preview(showBackground = true, name = "2. Project dashboard")
 @Composable
 private fun ProjectDashboardPreview() {
-    DiviShareTheme {
-        Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            ProjectBadge(title = "Bar meeting")
-            ExpenseItem(expenseName = "Drinks", onClick = {})
-            ExpenseItem(expenseName = "Diner", onClick = {})
-            ExpenseActionItem(title = "Create New", onClick = {})
-
-            Spacer(modifier = Modifier.height(16.dp))
-            UsersSectionHeader(title = "Users")
-
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(3) {
-                    UserCard(Profile(id = it.toString(), name = "Madison Smith"))
-                }
-            }
+    PreviewSurface {
+        ProjectBadge(title = "Bar meeting")
+        ExpenseItem(expenseName = "Drinks", onClick = {})
+        ExpenseItem(expenseName = "Dinner", onClick = {})
+        ExpenseActionItem(title = "Create New", onClick = {})
+        UsersSectionHeader(title = "Users")
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(3) { UserCard(Profile(id = it.toString(), name = "Madison Smith")) }
         }
     }
 }
 
-@Preview(showBackground = true, name = "3. Expense - State 1: Empty")
+@Preview(showBackground = true, name = "3. Expense - empty")
 @Composable
 private fun ExpenseEmptyStatePreview() {
-    DiviShareTheme {
-        Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            ExpenseNameField(value = "", onValueChange = {})
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                AmountInputBlock(amount = "", onAmountChange = {}, modifier = Modifier.weight(1f))
-                ShareEquallyButton(isActive = true, onClick = {}, modifier = Modifier.weight(1f))
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-                    .padding(16.dp)
-            ) {
-                ParticipantExpenseRow("Madison (You)", isSelected = true, isShareEquallyActive = true, "", "", {}, {}, {})
-                HorizontalDivider(thickness = 1.dp, color = Color.White.copy(alpha = 0.3f))
-                ParticipantExpenseRow("Alexis P.", isSelected = true, isShareEquallyActive = true, "", "", {}, {}, {})
-                HorizontalDivider(thickness = 1.dp, color = Color.White.copy(alpha = 0.3f))
-                ParticipantExpenseRow("Bea S.", isSelected = true, isShareEquallyActive = true, "", "", {}, {}, {})
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            ExpenseActionButtons(onConfirm = {}, onCancel = {}, onDelete = {})
+    PreviewSurface {
+        ExpenseNameField(value = "", onValueChange = {})
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)) {
+            AmountInputBlock(amount = "", onAmountChange = {}, currencySymbol = "€", modifier = Modifier.weight(1f))
+            ShareEquallyButton(isActive = true, onClick = {}, modifier = Modifier.weight(1f))
         }
+        TonalPanel {
+            ParticipantExpenseRow("Madison (You)", true, true, "", "", "€", {}, {}, {})
+            HorizontalDivider(color = DiviShareTheme.colors.divider)
+            ParticipantExpenseRow("Alexis P.", true, true, "", "", "€", {}, {}, {})
+        }
+        ExpenseActionButtons(onConfirm = {}, onCancel = {}, onDelete = {})
     }
 }
 
-@Preview(showBackground = true, name = "4. Expense - State 2: Shared Equally")
+@Preview(showBackground = true, name = "4. Expense - shared equally")
 @Composable
 private fun ExpenseSharedEquallyPreview() {
-    DiviShareTheme {
-        Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                AmountInputBlock(amount = "10", onAmountChange = {}, modifier = Modifier.weight(1f))
-                ShareEquallyButton(isActive = true, onClick = {}, modifier = Modifier.weight(1f))
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-                    .padding(16.dp)
-            ) {
-                ParticipantExpenseRow("Madison (You)", isSelected = true, isShareEquallyActive = true, "25", "2.50", {}, {}, {})
-                HorizontalDivider(thickness = 1.dp, color = Color.White.copy(alpha = 0.3f))
-                ParticipantExpenseRow("Alexis P.", isSelected = true, isShareEquallyActive = true, "25", "2.50", {}, {}, {})
-            }
+    PreviewSurface {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)) {
+            AmountInputBlock(amount = "10", onAmountChange = {}, currencySymbol = "€", modifier = Modifier.weight(1f))
+            ShareEquallyButton(isActive = true, onClick = {}, modifier = Modifier.weight(1f))
+        }
+        TonalPanel {
+            ParticipantExpenseRow("Madison (You)", true, true, "50", "5.00", "€", {}, {}, {})
+            HorizontalDivider(color = DiviShareTheme.colors.divider)
+            ParticipantExpenseRow("Alexis P.", true, true, "50", "5.00", "€", {}, {}, {})
         }
     }
 }
 
-@Preview(showBackground = true, name = "5. Expense - State 3: Custom Split")
+@Preview(showBackground = true, name = "5. Expense - custom split")
 @Composable
 private fun ExpenseCustomSplitPreview() {
-    DiviShareTheme {
-        Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                AmountInputBlock(amount = "10", onAmountChange = {}, modifier = Modifier.weight(1f))
-                // Share Equally inactivo -> Botón gris oscuro
-                ShareEquallyButton(isActive = false, onClick = {}, modifier = Modifier.weight(1f))
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-                    .padding(16.dp)
-            ) {
-                ParticipantExpenseRow("Madison (You)", isSelected = true, isShareEquallyActive = false, "35", "3.50", {}, {}, {})
-                HorizontalDivider(thickness = 1.dp, color = Color.White.copy(alpha = 0.3f))
-
-                ParticipantExpenseRow("Alexis P.", isSelected = false, isShareEquallyActive = false, "", "", {}, {}, {})
-                HorizontalDivider(thickness = 1.dp, color = Color.White.copy(alpha = 0.3f))
-
-                ParticipantExpenseRow("Bea S.", isSelected = true, isShareEquallyActive = false, "40", "4.00", {}, {}, {})
-            }
+    PreviewSurface {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)) {
+            AmountInputBlock(amount = "10", onAmountChange = {}, currencySymbol = "€", modifier = Modifier.weight(1f))
+            ShareEquallyButton(isActive = false, onClick = {}, modifier = Modifier.weight(1f))
+        }
+        TonalPanel {
+            ParticipantExpenseRow("Madison (You)", true, false, "35", "3.50", "€", {}, {}, {})
+            HorizontalDivider(color = DiviShareTheme.colors.divider)
+            ParticipantExpenseRow("Alexis P.", false, false, "", "", "€", {}, {}, {})
+            HorizontalDivider(color = DiviShareTheme.colors.divider)
+            ParticipantExpenseRow("Bea S.", true, false, "40", "4.00", "€", {}, {}, {})
         }
     }
 }
