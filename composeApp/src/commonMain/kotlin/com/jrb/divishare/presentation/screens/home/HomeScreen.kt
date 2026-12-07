@@ -1,155 +1,289 @@
 package com.jrb.divishare.presentation.screens.home
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.jrb.divishare.platform.PlatformBackHandler
+import com.jrb.divishare.presentation.common.UiText
 import com.jrb.divishare.presentation.component.BottomBar
+import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
+import com.jrb.divishare.presentation.component.FeedbackType
+import com.jrb.divishare.presentation.component.LocalBottomBarInset
 import com.jrb.divishare.presentation.component.NavigationSideBar
+import com.jrb.divishare.presentation.component.SyncStatusBanner
+import com.jrb.divishare.presentation.component.ToolBar
+import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.navigation.ItemBottomNav
 import com.jrb.divishare.presentation.navigation.Route
-import com.jrb.divishare.presentation.screens.home.tabs.CalculatorScreen
-import com.jrb.divishare.presentation.screens.home.tabs.GroupsScreen
-import com.jrb.divishare.presentation.screens.home.tabs.SettingsScreen
-import com.jrb.divishare.presentation.screens.project.ProjectScreen
-import com.jrb.divishare.presentation.component.ToolBar
+import com.jrb.divishare.presentation.screens.activity.ActivityScreen
 import com.jrb.divishare.presentation.screens.expense.ExpenseScreen
+import com.jrb.divishare.presentation.screens.calculator.CalculatorScreen
+import com.jrb.divishare.presentation.screens.home.tabs.GroupsScreen
+import com.jrb.divishare.presentation.screens.settings.SettingsScreen
+import com.jrb.divishare.presentation.screens.profile.ProfileScreen
+import com.jrb.divishare.presentation.screens.project.ProjectScreen
+import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.press_back_again_to_exit
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
+
+private val ExpandedMinWidth = 600.dp
+private val GroupListPaneWidth = 380.dp
+private val NavItems = listOf(ItemBottomNav.Home, ItemBottomNav.Calculator, ItemBottomNav.Settings)
 
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel = koinViewModel(),
-    onNavigateToNewProject: () -> Unit
+    onNavigateToNewProject: () -> Unit,
+    onNavigateToProfile: () -> Unit,
+    onNavigateToLogin: () -> Unit,
+    onNavigateToChangePassword: (email: String) -> Unit
 ) {
-    val state by viewModel.stateStateFlow.collectAsState()
-
-
+    val state by viewModel.stateStateFlow.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
     val innerNavController = rememberNavController()
+    val onIntent = viewModel::sendIntent
+    // Known by the effect collector, which lives outside the layout that measures the width
+    val isExpandedState = remember { mutableStateOf(false) }
 
-    val navBackStackEntry by innerNavController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination?.route
+    val backStackEntry by innerNavController.currentBackStackEntryAsState()
+    val destination = backStackEntry?.destination
+    val isRootScreen = destination?.hasRoute<Route.Home>() ?: true
+    val isDeepScreen = destination?.hasRoute<Route.ExpenseView>() == true ||
+            destination?.hasRoute<Route.ActivityView>() == true
 
-    val isRootScreen = currentDestination?.contains(Route.Home::class.qualifiedName ?: "") == true || currentDestination == null
-    val showBackButton = !isRootScreen
+    // Back on the root screen only exits on a second press shortly after the first
+    var exitArmed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    PlatformBackHandler(enabled = isRootScreen && !exitArmed) {
+        exitArmed = true
+        scope.launch {
+            snackbarHostState.showFeedback(UiText.Resource(Res.string.press_back_again_to_exit), FeedbackType.INFO)
+        }
+    }
+    LaunchedEffect(exitArmed) {
+        if (exitArmed) {
+            delay(BACK_EXIT_WINDOW_MS)
+            exitArmed = false
+            snackbarHostState.currentSnackbarData?.dismiss()
+        }
+    }
 
-    val navItems = listOf(
-        ItemBottomNav.Home,
-        ItemBottomNav.Calculator,
-        ItemBottomNav.Settings
-    )
-
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-    ) {
-        val isExpanded = maxWidth >= 600.dp
-
-        Scaffold(
-            topBar = {
-                ToolBar(
-                    showBackButton = showBackButton,
-                    onBackClick = { innerNavController.popBackStack() }, // Volver atrás en el historial
-                    onAddNewProject = { onNavigateToNewProject() },
-                    onProfileClick = { viewModel.sendIntent(HomeUiIntent.ChangeTab(Route.Settings)) }
-                )
-            },
-            bottomBar = {
-                if (!isExpanded) {
-                    val currentTabVisual = when {
-                        state.currentTab is Route.Calculator -> Route.Calculator
-                        state.currentTab is Route.Settings -> Route.Settings
-                        else -> Route.Home
-                    }
-
-                    BottomBar(
-                        list = navItems,
-                        currentRoute = currentTabVisual,
-                        onNavigate = { route ->
-                            viewModel.sendIntent(HomeUiIntent.ChangeTab(route))
-                            if (route != Route.Home) {
-                                innerNavController.popBackStack(Route.Home, false)
-                            }
-                        }
-                    )
+    LaunchedEffect(Unit) {
+        viewModel.effectFlow.collect { effect ->
+            when (effect) {
+                // Only one group is open at a time: choosing another replaces the previous one
+                is HomeUiEffect.NavigateToProject -> innerNavController.navigate(Route.ProjectView(effect.groupId)) {
+                    popUpTo<Route.Home>()
                 }
-            },
-            containerColor = MaterialTheme.colorScheme.background
-        ) { paddingValues ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-            ) {
-                if (isExpanded) {
-                    NavigationSideBar(
-                        items = navItems,
-                        currentRoute = state.currentTab,
-                        onItemClick = { route -> viewModel.sendIntent(HomeUiIntent.ChangeTab(route)) }
-                    )
-                }
-
-                Box(modifier = Modifier.weight(1f)) {
-                    when (state.currentTab) {
-                        is Route.Calculator -> CalculatorScreen()
-                        is Route.Settings -> SettingsScreen()
-                        else -> {
-                            NavHost(
-                                navController = innerNavController,
-                                startDestination = Route.Home,
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                composable<Route.Home> {
-                                    LaunchedEffect(Unit) {
-                                        viewModel.sendIntent(HomeUiIntent.LoadGroups)
-                                    }
-
-                                    GroupsScreen(
-                                        state = state,
-                                        onIntent = { intent ->
-                                            when(intent) {
-                                                is HomeUiIntent.ClickGroup -> innerNavController.navigate(Route.ProjectView(intent.groupId))
-                                                else -> viewModel.sendIntent(intent)
-                                            }
-                                        },
-                                        isExpanded = isExpanded
-                                    )
-                                }
-
-                                composable<Route.ProjectView> { backStackEntry ->
-                                    val route = backStackEntry.toRoute<Route.ProjectView>()
-                                    ProjectScreen(
-                                        projectId = route.groupId,
-                                        onNavigateToNewExpense = { groupId ->
-                                            innerNavController.navigate(Route.ExpenseView(groupId = groupId))
-                                        },
-                                        onNavigateToExpenseDetail = { expenseId ->
-                                            innerNavController.navigate(Route.ExpenseView(groupId = route.groupId, expenseId = expenseId))
-                                        }
-                                    )
-                                }
-
-                                composable<Route.ExpenseView> { backStackEntry ->
-                                    val route = backStackEntry.toRoute<Route.ExpenseView>()
-                                    ExpenseScreen(
-                                        groupId = route.groupId,
-                                        expenseId = route.expenseId,
-                                        onBack = { innerNavController.popBackStack() }
-                                    )
-                                }
-                            }
-                        }
-                    }
+                is HomeUiEffect.NavigateToNewProject -> onNavigateToNewProject()
+                // Wide screens open the profile next to the groups; narrow ones give it the whole screen
+                is HomeUiEffect.NavigateToProfile ->
+                    if (isExpandedState.value) innerNavController.navigate(Route.Profile) { popUpTo<Route.Home>() }
+                    else onNavigateToProfile()
+                is HomeUiEffect.NavigateToLogin -> onNavigateToLogin()
+                // showFeedback suspends until dismissed, so it must not block the collector
+                is HomeUiEffect.ShowError -> launch {
+                    snackbarHostState.showFeedback(effect.message, FeedbackType.ERROR)
                 }
             }
         }
     }
+
+    // Surface provides the content color, so texts without an explicit color follow the theme (dark mode)
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
+    ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isExpanded = maxWidth >= ExpandedMinWidth
+        SideEffect { isExpandedState.value = isExpanded }
+        val isOnGroupsTab = state.currentTab == Route.Home
+
+        val changeTab: (Route) -> Unit = { route ->
+            onIntent(HomeUiIntent.ChangeTab(route))
+            innerNavController.popBackStack(Route.Home, false)
+        }
+
+        val toolbar: @Composable () -> Unit = {
+            ToolBar(
+                // With the list always visible, only the screens opened from a group need a way back
+                showBackButton = isOnGroupsTab && (if (isExpanded) isDeepScreen else !isRootScreen),
+                onBackClick = { innerNavController.popBackStack() },
+                onAddNewProject = { onIntent(HomeUiIntent.ClickAddProject) },
+                onProfileClick = { onIntent(HomeUiIntent.ClickProfile) },
+                profile = state.profile,
+                ownAvatar = state.ownAvatar
+            )
+        }
+        val content: @Composable () -> Unit = {
+            Column(modifier = Modifier.fillMaxSize()) {
+                SyncStatusBanner(
+                    status = state.syncStatus,
+                    onRetry = { onIntent(HomeUiIntent.RetrySync) },
+                    onDiscard = { onIntent(HomeUiIntent.DiscardFailedSync) }
+                )
+                Box(modifier = Modifier.weight(1f)) {
+                    HomeTabContent(
+                        state = state,
+                        isExpanded = isExpanded,
+                        isRootScreen = isRootScreen,
+                        navController = innerNavController,
+                        onNavigateToLogin = onNavigateToLogin,
+                        onNavigateToChangePassword = onNavigateToChangePassword,
+                        onIntent = onIntent
+                    )
+                }
+            }
+        }
+
+        if (isExpanded) {
+            // The navigation bar goes from the top to the bottom edge; the toolbar only spans the content
+            Row(modifier = Modifier.fillMaxSize()) {
+                NavigationSideBar(items = NavItems, currentRoute = state.currentTab, onItemClick = changeTab)
+                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    Box(modifier = Modifier.statusBarsPadding()) { toolbar() }
+                    Box(modifier = Modifier.weight(1f)) { content() }
+                }
+            }
+            FeedbackSnackbarHost(snackbarHostState)
+        } else {
+            Scaffold(
+                modifier = Modifier.statusBarsPadding(),
+                topBar = toolbar,
+                bottomBar = { BottomBar(list = NavItems, currentRoute = state.currentTab, onNavigate = changeTab) },
+                containerColor = MaterialTheme.colorScheme.background
+            ) { paddingValues ->
+                // The content goes down to the bottom edge, behind the floating bar, so it shows up to the bar's rounded corners
+                Box(modifier = Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding())) {
+                    CompositionLocalProvider(LocalBottomBarInset provides paddingValues.calculateBottomPadding()) { content() }
+                    FeedbackSnackbarHost(snackbarHostState)
+                }
+            }
+        }
+    }
+    }
 }
+
+@Composable
+private fun HomeTabContent(
+    state: HomeUiState,
+    isExpanded: Boolean,
+    isRootScreen: Boolean,
+    navController: NavHostController,
+    onNavigateToLogin: () -> Unit,
+    onNavigateToChangePassword: (email: String) -> Unit,
+    onIntent: (HomeUiIntent) -> Unit
+) {
+    when (state.currentTab) {
+        is Route.Calculator -> CalculatorScreen()
+        is Route.Settings -> SettingsScreen(onNavigateToChangePassword = onNavigateToChangePassword)
+        else -> Row(modifier = Modifier.fillMaxSize()) {
+            // With a group open on a wide screen the list moves to the left; otherwise the list takes the whole width
+            if (isExpanded && !isRootScreen) {
+                Box(modifier = Modifier.width(GroupListPaneWidth).fillMaxHeight()) {
+                    GroupsScreen(state = state, onIntent = onIntent)
+                }
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                HomeNavHost(
+                    navController = navController,
+                    state = state,
+                    onNavigateToLogin = onNavigateToLogin,
+                    onNavigateToChangePassword = onNavigateToChangePassword,
+                    onIntent = onIntent
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeNavHost(
+    navController: NavHostController,
+    state: HomeUiState,
+    onNavigateToLogin: () -> Unit,
+    onNavigateToChangePassword: (email: String) -> Unit,
+    onIntent: (HomeUiIntent) -> Unit
+) {
+    NavHost(
+        navController = navController,
+        startDestination = Route.Home,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        composable<Route.Home> {
+            // Brings the cache up to date every time the list is shown again
+            LaunchedEffect(Unit) { onIntent(HomeUiIntent.LoadGroups) }
+            GroupsScreen(state = state, onIntent = onIntent)
+        }
+
+        composable<Route.ProjectView> { entry ->
+            val route = entry.toRoute<Route.ProjectView>()
+            ProjectScreen(
+                projectId = route.groupId,
+                onNavigateToNewExpense = { groupId -> navController.navigate(Route.ExpenseView(groupId = groupId)) },
+                onNavigateToExpenseDetail = { expenseId ->
+                    navController.navigate(Route.ExpenseView(groupId = route.groupId, expenseId = expenseId))
+                },
+                onNavigateToActivity = { groupId -> navController.navigate(Route.ActivityView(groupId)) },
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable<Route.Profile> {
+            ProfileScreen(
+                // The way back is the home toolbar's, so the screen does not draw a second arrow
+                showBackButton = false,
+                onBack = { navController.popBackStack() },
+                onNavigateToLogin = onNavigateToLogin,
+                onNavigateToRecoverPassword = onNavigateToChangePassword
+            )
+        }
+
+        composable<Route.ActivityView> { entry ->
+            ActivityScreen(groupId = entry.toRoute<Route.ActivityView>().groupId)
+        }
+
+        composable<Route.ExpenseView> { entry ->
+            val route = entry.toRoute<Route.ExpenseView>()
+            ExpenseScreen(
+                groupId = route.groupId,
+                expenseId = route.expenseId,
+                onBack = { navController.popBackStack() }
+            )
+        }
+    }
+}
+
+private const val BACK_EXIT_WINDOW_MS = 2000L

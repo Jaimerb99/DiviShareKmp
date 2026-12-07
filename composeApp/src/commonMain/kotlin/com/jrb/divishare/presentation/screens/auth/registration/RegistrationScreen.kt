@@ -1,34 +1,62 @@
 package com.jrb.divishare.presentation.screens.auth.registration
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.jrb.divishare.presentation.component.*
-import com.jrb.divishare.presentation.theme.DiviShareTheme
-import com.jrb.divishare.presentation.theme.DiviShareDimens
-import divishare.composeapp.generated.resources.*
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import org.koin.compose.viewmodel.koinViewModel
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jrb.divishare.presentation.component.AdaptiveScreen
+import com.jrb.divishare.presentation.component.BackToolbar
+import com.jrb.divishare.presentation.component.DateBox
+import com.jrb.divishare.presentation.component.DateDialog
+import com.jrb.divishare.presentation.component.EmailTextField
+import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
+import com.jrb.divishare.presentation.component.FeedbackType
+import com.jrb.divishare.presentation.component.Labeled
+import com.jrb.divishare.presentation.component.CustomAlertDialog
+import com.jrb.divishare.presentation.component.NameTextField
+import com.jrb.divishare.presentation.component.OtpDialog
+import com.jrb.divishare.presentation.component.PasswordRequirements
+import com.jrb.divishare.presentation.component.PasswordTextField
+import com.jrb.divishare.domain.model.countryOf
+import com.jrb.divishare.presentation.component.PhoneTextField
+import com.jrb.divishare.presentation.component.TextButtonBox
+import com.jrb.divishare.presentation.component.showFeedback
+import com.jrb.divishare.presentation.theme.DiviShareDimens
+import com.jrb.divishare.presentation.theme.DiviShareTheme
+import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.birthday_label
+import divishare.composeapp.generated.resources.confirm_password_label
+import divishare.composeapp.generated.resources.create_account
+import divishare.composeapp.generated.resources.email
+import divishare.composeapp.generated.resources.name_label
+import divishare.composeapp.generated.resources.offline_signup_message
+import divishare.composeapp.generated.resources.offline_signup_title
+import divishare.composeapp.generated.resources.name_placeholder
+import divishare.composeapp.generated.resources.password
+import divishare.composeapp.generated.resources.phone_label
+import divishare.composeapp.generated.resources.sign_up_button
+import divishare.composeapp.generated.resources.terms_agreement_bold
+import divishare.composeapp.generated.resources.terms_agreement_part1
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun RegistrationScreen(
@@ -36,141 +64,153 @@ fun RegistrationScreen(
     onBack: () -> Unit,
     onNavigateToHome: () -> Unit
 ) {
-    val state by viewModel.stateStateFlow.collectAsState()
+    val state by viewModel.stateStateFlow.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
         viewModel.effectFlow.collect { effect ->
             when (effect) {
                 is RegistrationUiEffect.NavigateToHome -> onNavigateToHome()
-                is RegistrationUiEffect.ShowError -> this@LaunchedEffect.launch {
-                    snackbarHostState.showFeedback(
-                        effect.message,
-                        FeedbackType.ERROR
-                    )
+                // showFeedback suspends until dismissed, so it must not block the collector
+                is RegistrationUiEffect.ShowError -> launch {
+                    snackbarHostState.showFeedback(effect.message, FeedbackType.ERROR)
+                }
+                is RegistrationUiEffect.ShowMessage -> launch {
+                    snackbarHostState.showFeedback(effect.message, FeedbackType.SUCCESS)
                 }
             }
         }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        RegistrationContent(state = state, onIntent = { viewModel.sendIntent(it) }, onBack = onBack)
+        RegistrationContent(state = state, onIntent = viewModel::sendIntent, onBack = onBack)
         FeedbackSnackbarHost(snackbarHostState)
     }
 
-    if (state.isDatePickerVisible) {
-        DateDialog(showDatePicker = true, onDateSelected = { viewModel.sendIntent(RegistrationUiIntent.DateSelected(it)) }, onDismiss = { viewModel.sendIntent(RegistrationUiIntent.DismissDatePicker) })
+    if (state.showOfflinePrompt) {
+        CustomAlertDialog(
+            title = stringResource(Res.string.offline_signup_title),
+            description = stringResource(Res.string.offline_signup_message),
+            onDismiss = { viewModel.sendIntent(RegistrationUiIntent.DismissOffline) },
+            onConfirm = { viewModel.sendIntent(RegistrationUiIntent.ConfirmOffline) },
+            onCancel = { viewModel.sendIntent(RegistrationUiIntent.DismissOffline) }
+        )
     }
+
+    if (state.showVerification) {
+        OtpDialog(
+            email = state.email.trim(),
+            otpValue = state.pin,
+            onOtpChange = { viewModel.sendIntent(RegistrationUiIntent.PinChanged(it)) },
+            onConfirm = { viewModel.sendIntent(RegistrationUiIntent.SubmitPin) },
+            onDismiss = { viewModel.sendIntent(RegistrationUiIntent.DismissVerification) },
+            onResend = { viewModel.sendIntent(RegistrationUiIntent.ResendCode) },
+            isLoading = state.isLoading
+        )
+    }
+
+    DateDialog(
+        showDatePicker = state.isDatePickerVisible,
+        onDateSelected = { viewModel.sendIntent(RegistrationUiIntent.DateSelected(it)) },
+        onDismiss = { viewModel.sendIntent(RegistrationUiIntent.DismissDatePicker) }
+    )
 }
 
 @Composable
-fun RegistrationContent(state: RegistrationUiState, onIntent: (RegistrationUiIntent) -> Unit, onBack: () -> Unit) {
-    val scrollState = rememberScrollState()
-    val focusManager = LocalFocusManager.current
+private fun RegistrationContent(
+    state: RegistrationUiState,
+    onIntent: (RegistrationUiIntent) -> Unit,
+    onBack: () -> Unit
+) {
+    val termsIntro = stringResource(Res.string.terms_agreement_part1)
+    val termsLink = stringResource(Res.string.terms_agreement_bold)
 
-    Scaffold(
-        modifier = Modifier
-            .background(color = MaterialTheme.colorScheme.background)
-            .pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) },
+    AdaptiveScreen(
         topBar = { BackToolbar(title = stringResource(Res.string.create_account), onBack = onBack) }
-    ) { paddingValues ->
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize().padding(paddingValues).imePadding()
-        ) {
-            if (maxWidth >= 800.dp) {
-                Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = 40.dp, vertical = 20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Labeled(stringResource(Res.string.name_label)) { NameTextField( value = state.name, onValueChange =  { onIntent(RegistrationUiIntent.NameChanged(it)) }, placeholder =  stringResource(Res.string.name_placeholder)) }
-                            Labeled(stringResource(Res.string.phone_label)) { PhoneTextField(state.phonePrefix, state.phoneNumber, { onIntent(RegistrationUiIntent.PhonePrefixChanged(it)) }, { onIntent(RegistrationUiIntent.PhoneNumberChanged(it)) }) }
-                            Labeled(stringResource(Res.string.password)) { PasswordTextField(state.password, { onIntent(RegistrationUiIntent.PasswordChanged(it)) }) }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Labeled(stringResource(Res.string.email)) { EmailTextField(state.email, { onIntent(RegistrationUiIntent.EmailChanged(it)) }) }
-                            Labeled(stringResource(Res.string.birthday_label)) { DateBox(state.birthDate, { onIntent(RegistrationUiIntent.ClickDateBox) }) }
-                            Labeled(stringResource(Res.string.confirm_password_label)) { PasswordTextField(state.confirmPassword, { onIntent(RegistrationUiIntent.ConfirmPasswordChanged(it)) }) }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(40.dp))
-
-                    Text(
-                        text = buildAnnotatedString {
-                            append(stringResource(Res.string.terms_agreement_part1))
-                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) { append(stringResource(Res.string.terms_agreement_bold)) }
-                        },
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(24.dp))
-                    TextButtonBox(modifier = Modifier.width(200.dp).height(DiviShareDimens.ButtonHeight), text = stringResource(Res.string.sign_up_button), enabled = state.isRegisterButtonEnabled, onClick = { onIntent(RegistrationUiIntent.SubmitRegistration) })
-                }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = DiviShareDimens.ScreenPadding).verticalScroll(scrollState),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Spacer(modifier = Modifier.height(DiviShareDimens.SpacingLarge))
-                    Labeled(stringResource(Res.string.name_label)) { NameTextField( value = state.name, onValueChange =  { onIntent(RegistrationUiIntent.NameChanged(it)) }, placeholder =  stringResource(Res.string.name_placeholder)) }
-                    Labeled(stringResource(Res.string.email)) { EmailTextField(state.email, { onIntent(RegistrationUiIntent.EmailChanged(it)) }) }
-                    Labeled(stringResource(Res.string.phone_label)) { PhoneTextField(state.phonePrefix, state.phoneNumber, { onIntent(RegistrationUiIntent.PhonePrefixChanged(it)) }, { onIntent(RegistrationUiIntent.PhoneNumberChanged(it)) }) }
-                    Labeled(stringResource(Res.string.birthday_label)) { DateBox(state.birthDate, { onIntent(RegistrationUiIntent.ClickDateBox) }) }
-                    Labeled(stringResource(Res.string.password)) { PasswordTextField(state.password, { onIntent(RegistrationUiIntent.PasswordChanged(it)) }) }
-                    Labeled(stringResource(Res.string.confirm_password_label)) { PasswordTextField(state.confirmPassword, { onIntent(RegistrationUiIntent.ConfirmPasswordChanged(it)) }) }
-                    Spacer(modifier = Modifier.height(DiviShareDimens.SpacingExtraLarge))
-                    Text(
-                        text = buildAnnotatedString {
-                            append(stringResource(Res.string.terms_agreement_part1))
-                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) { append(stringResource(Res.string.terms_agreement_bold)) }
-                        },
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = DiviShareDimens.SpacingLarge)
-                    )
-                    Spacer(modifier = Modifier.height(DiviShareDimens.SpacingLarge))
-                    TextButtonBox(modifier = Modifier.width(180.dp).height(DiviShareDimens.ButtonHeight), text = stringResource(Res.string.sign_up_button), enabled = state.isRegisterButtonEnabled, onClick = { onIntent(RegistrationUiIntent.SubmitRegistration) })
-                    Spacer(modifier = Modifier.height(DiviShareDimens.SpacingExtraLarge))
-                }
-            }
+    ) {
+        Labeled(label = stringResource(Res.string.name_label)) {
+            NameTextField(
+                value = state.name,
+                onValueChange = { onIntent(RegistrationUiIntent.NameChanged(it)) },
+                placeholder = stringResource(Res.string.name_placeholder)
+            )
         }
-    }
-}
-// --- PREVIEWS ---
-@Preview(showBackground = true, name = "Portrait")
-@Composable
-private fun RegistrationScreenPreview() {
-    DiviShareTheme {
-        RegistrationContent(
-            state = RegistrationUiState(
-                name = "Ana Rodríguez",
-                email = "Ana@example.com",
-                phonePrefix = "+34",
-                phoneNumber = "600 000 000",
-                birthDate = "1995-05-20",
-                isRegisterButtonEnabled = true
-            ),
-            onIntent = {},
-            onBack = {}
+        Labeled(label = stringResource(Res.string.email)) {
+            EmailTextField(value = state.email, onValueChange = { onIntent(RegistrationUiIntent.EmailChanged(it)) })
+        }
+        Labeled(label = stringResource(Res.string.phone_label)) {
+            PhoneTextField(
+                country = countryOf(state.phoneCountryIso),
+                phoneValue = state.phoneNumber,
+                onCountryChange = { onIntent(RegistrationUiIntent.PhoneCountryChanged(it.isoCode)) },
+                onPhoneNumberChange = { onIntent(RegistrationUiIntent.PhoneNumberChanged(it)) }
+            )
+        }
+        Labeled(label = stringResource(Res.string.birthday_label)) {
+            DateBox(dateText = state.birthDate, onClick = { onIntent(RegistrationUiIntent.ClickDateBox) })
+        }
+        Labeled(label = stringResource(Res.string.password)) {
+            PasswordTextField(
+                value = state.password,
+                onValueChange = { onIntent(RegistrationUiIntent.PasswordChanged(it)) }
+            )
+        }
+        PasswordRequirements(password = state.password)
+        Labeled(label = stringResource(Res.string.confirm_password_label)) {
+            PasswordTextField(
+                value = state.confirmPassword,
+                onValueChange = { onIntent(RegistrationUiIntent.ConfirmPasswordChanged(it)) }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
+
+        Text(
+            text = buildAnnotatedString {
+                append(termsIntro)
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(termsLink) }
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
         )
+
+        Spacer(modifier = Modifier.height(DiviShareDimens.SpacingLarge))
+
+        TextButtonBox(
+            modifier = Modifier.width(180.dp),
+            text = stringResource(Res.string.sign_up_button),
+            enabled = state.isRegisterButtonEnabled && !state.isLoading,
+            onClick = { onIntent(RegistrationUiIntent.SubmitRegistration) }
+        )
+
+        Spacer(modifier = Modifier.height(DiviShareDimens.SpacingLarge))
     }
 }
 
-@Preview(showBackground = true, widthDp = 800, heightDp = 400, name = "Landscape / Desktop")
+private val PreviewState = RegistrationUiState(
+    name = "Ana Rodríguez",
+    email = "ana@example.com",
+    phoneNumber = "600000000",
+    birthDate = "20/05/1995",
+    isRegisterButtonEnabled = true
+)
+
 @Composable
-private fun RegistrationScreenLandscapePreview() {
-    DiviShareTheme {
-        RegistrationContent(
-            state = RegistrationUiState(
-                name = "Ana Rodríguez",
-                email = "Ana@example.com",
-                phonePrefix = "+34",
-                phoneNumber = "600 000 000",
-                birthDate = "1995-05-20",
-                isRegisterButtonEnabled = true
-            ),
-            onIntent = {},
-            onBack = {}
-        )
+private fun RegistrationPreviewContent(darkTheme: Boolean = false) {
+    DiviShareTheme(darkTheme = darkTheme) {
+        RegistrationContent(state = PreviewState, onIntent = {}, onBack = {})
     }
 }
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 780, name = "Compact")
+@Composable
+private fun RegistrationCompactPreview() = RegistrationPreviewContent()
+
+@Preview(showBackground = true, widthDp = 900, heightDp = 700, name = "Expanded")
+@Composable
+private fun RegistrationExpandedPreview() = RegistrationPreviewContent()
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 780, name = "Compact dark")
+@Composable
+private fun RegistrationDarkPreview() = RegistrationPreviewContent(darkTheme = true)

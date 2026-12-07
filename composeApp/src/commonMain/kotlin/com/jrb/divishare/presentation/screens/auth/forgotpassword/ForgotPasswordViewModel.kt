@@ -9,6 +9,7 @@ import com.jrb.divishare.presentation.common.UiText
 import com.jrb.divishare.presentation.common.toUiText
 import com.jrb.divishare.utils.Constants
 import com.jrb.divishare.utils.isValidEmail
+import com.jrb.divishare.utils.isStrongPassword
 import kotlinx.coroutines.launch
 
 class ForgotPasswordViewModel(
@@ -20,25 +21,15 @@ class ForgotPasswordViewModel(
 
     override fun reduce(intent: ForgotPasswordUiIntent) {
         when (intent) {
-            is ForgotPasswordUiIntent.EmailChanged -> {
-                updateState {
-                    copy(
-                        email = intent.email,
-                        isEmailButtonEnabled = isValidEmail(intent.email)
-                    )
-                }
+            is ForgotPasswordUiIntent.EmailChanged -> updateState {
+                copy(email = intent.email, isEmailButtonEnabled = isValidEmail(intent.email))
             }
-            is ForgotPasswordUiIntent.PinChanged -> {
-                updateState { copy(pin = intent.pin) }
-                validateResetForm()
+            is ForgotPasswordUiIntent.PinChanged -> updateState { copy(pin = intent.pin).validateReset() }
+            is ForgotPasswordUiIntent.PasswordChanged -> updateState {
+                copy(newPassword = intent.password).validateReset()
             }
-            is ForgotPasswordUiIntent.PasswordChanged -> {
-                updateState { copy(newPassword = intent.password) }
-                validateResetForm()
-            }
-            is ForgotPasswordUiIntent.ConfirmPasswordChanged -> {
-                updateState { copy(confirmPassword = intent.password) }
-                validateResetForm()
+            is ForgotPasswordUiIntent.ConfirmPasswordChanged -> updateState {
+                copy(confirmPassword = intent.password).validateReset()
             }
             is ForgotPasswordUiIntent.SubmitEmail -> sendEmail()
             is ForgotPasswordUiIntent.SubmitReset -> performPasswordReset()
@@ -47,12 +38,11 @@ class ForgotPasswordViewModel(
         }
     }
 
-    private fun validateResetForm() {
-        val isValid = currentState.pin.length == Constants.OTP_LENGTH &&
-                currentState.newPassword.length >= 6 &&
-                currentState.newPassword == currentState.confirmPassword
-        updateState { copy(isResetButtonEnabled = isValid) }
-    }
+    private fun ForgotPasswordUiState.validateReset() = copy(
+        isResetButtonEnabled = pin.length == Constants.OTP_LENGTH &&
+                isStrongPassword(newPassword) &&
+                newPassword == confirmPassword
+    )
 
     private fun handleBackPress() {
         if (currentState.step == ForgotPasswordStep.RESET_PASSWORD) {
@@ -65,8 +55,8 @@ class ForgotPasswordViewModel(
     private fun sendEmail() {
         viewModelScope.launch {
             updateState { copy(isLoading = true) }
-            val result = sendRecoveryEmailUseCase(currentState.email)
-            when (result) {
+
+            when (val result = sendRecoveryEmailUseCase(currentState.email)) {
                 is DiviResult.Success -> {
                     updateState {
                         copy(
@@ -74,7 +64,8 @@ class ForgotPasswordViewModel(
                             step = ForgotPasswordStep.RESET_PASSWORD,
                             pin = "",
                             newPassword = "",
-                            confirmPassword = ""
+                            confirmPassword = "",
+                            isResetButtonEnabled = false
                         )
                     }
                     sendEffect(ForgotPasswordUiEffect.ShowMessage(UiText.Dynamic(result.data)))
@@ -98,8 +89,8 @@ class ForgotPasswordViewModel(
             )
 
             when (result) {
-                is DiviResult.Success -> {
-                    updateState { copy(isLoading = false, resetSuccessMessage = UiText.Dynamic(result.data)) }
+                is DiviResult.Success -> updateState {
+                    copy(isLoading = false, resetSuccessMessage = UiText.Dynamic(result.data))
                 }
                 is DiviResult.Error -> {
                     updateState { copy(isLoading = false) }

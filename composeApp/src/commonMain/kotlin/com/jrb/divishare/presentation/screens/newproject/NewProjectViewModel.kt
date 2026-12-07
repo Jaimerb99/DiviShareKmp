@@ -1,153 +1,168 @@
 package com.jrb.divishare.presentation.screens.newproject
 
 import androidx.lifecycle.viewModelScope
+import com.jrb.divishare.domain.model.ContactMatch
 import com.jrb.divishare.domain.model.DiviResult
+import com.jrb.divishare.domain.model.NewMember
 import com.jrb.divishare.domain.model.Profile
-import com.jrb.divishare.domain.repo.GroupRepository
-import com.jrb.divishare.domain.repo.UserRepository
-import com.jrb.divishare.domain.usecase.auth.GetUserIdUseCase
+import com.jrb.divishare.domain.repo.ContactsRepository
+import com.jrb.divishare.domain.repo.SettingsRepository
+import com.jrb.divishare.domain.usecase.groups.CreateGroupUseCase
 import com.jrb.divishare.presentation.common.BaseViewModel
+import com.jrb.divishare.presentation.common.EmailSearch
+import com.jrb.divishare.presentation.common.lookUpContacts
+import com.jrb.divishare.presentation.common.searchByEmail
+import com.jrb.divishare.presentation.common.toUiText
+import com.jrb.divishare.utils.GROUP_NAME_MAX_LENGTH
+import com.jrb.divishare.utils.generateUuid
+import com.jrb.divishare.utils.isValidEmail
+import com.jrb.divishare.utils.isValidPersonName
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
+
+// Participants added by name have no account, so their id only lives until the group is created
+private const val MANUAL_PARTICIPANT_PREFIX = "manual_"
 
 class NewProjectViewModel(
-    private val groupRepository: GroupRepository,
-    private val getUserIdUseCase: GetUserIdUseCase,
-    private val userRepository: UserRepository // <-- NUEVA INYECCIÓN
+    private val createGroupUseCase: CreateGroupUseCase,
+    private val contactsRepository: ContactsRepository,
+    private val settingsRepository: SettingsRepository
 ) : BaseViewModel<NewProjectUiState, NewProjectUiIntent, NewProjectUiEffect>() {
 
     override val initialState = NewProjectUiState()
 
-    init {
-        // Al arrancar, podemos dejar la lista vacía hasta que le den a sincronizar
-        // Opcionalmente podrías llamar a fetchProfiles() aquí mismo
-    }
-
     override fun reduce(intent: NewProjectUiIntent) {
         when (intent) {
-            is NewProjectUiIntent.TitleChanged -> updateState { copy(title = intent.title).validate() }
+            is NewProjectUiIntent.TitleChanged ->
+                updateState { copy(title = intent.title.take(GROUP_NAME_MAX_LENGTH)).validate() }
             is NewProjectUiIntent.TypeChanged -> updateState { copy(projectType = intent.type, showIconPicker = false) }
             is NewProjectUiIntent.ClickIconPicker -> updateState { copy(showIconPicker = true) }
             is NewProjectUiIntent.DismissSheets -> updateState {
                 copy(showManualAddSheet = false, showContactsSheet = false, showIconPicker = false)
             }
-            is NewProjectUiIntent.ManualNameChanged -> updateState { copy(manualName = intent.name) }
+            is NewProjectUiIntent.ManualNameChanged -> updateState {
+                copy(manualName = intent.name, isManualNameInvalid = intent.name.isNotBlank() && !isValidPersonName(intent.name.trim()))
+            }
+            is NewProjectUiIntent.ManualEmailChanged ->
+                updateState { copy(manualEmail = intent.email, emailSearch = EmailSearch.Idle) }
+            is NewProjectUiIntent.SearchByEmail -> searchByEmail()
             is NewProjectUiIntent.SubmitManualAdd -> addManual()
             is NewProjectUiIntent.ToggleContactSelection -> toggleContact(intent.id)
             is NewProjectUiIntent.RemoveParticipant -> removeParticipant(intent.id)
             is NewProjectUiIntent.SearchQueryChanged -> updateState { copy(searchQuery = intent.query) }
             is NewProjectUiIntent.ClickBack -> sendEffect(NewProjectUiEffect.NavigateBack)
             is NewProjectUiIntent.ClickCreate -> createProject()
-            is NewProjectUiIntent.ClickAddManually -> updateState { copy(showManualAddSheet = true) }
-            is NewProjectUiIntent.ClickAddFromContacts -> openContactsSheet()
-            is NewProjectUiIntent.ClickSyncContacts -> handleSyncContacts()
+            is NewProjectUiIntent.ClickJoinWithCode -> sendEffect(NewProjectUiEffect.NavigateToJoinGroup)
+            is NewProjectUiIntent.ClickAddManually ->
+                updateState { copy(showManualAddSheet = true, manualEmail = "", emailSearch = EmailSearch.Idle) }
+            is NewProjectUiIntent.ClickAddFromContacts -> updateState { copy(showContactsSheet = true) }
+            is NewProjectUiIntent.ClickSyncContacts -> {
+                updateState { copy(contactsStatus = ContactsStatus.LOADING) }
+                sendEffect(NewProjectUiEffect.RequestContactsPermission)
+            }
+            is NewProjectUiIntent.ContactsPermissionResult ->
+                if (intent.granted) findContacts() else updateState { copy(contactsStatus = ContactsStatus.DENIED) }
         }
     }
 
     private fun createProject() {
-        val title = currentState.title
-        if (title.isBlank()) return
+        val title = currentState.title.trim()
+        if (title.isBlank() || currentState.isLoading) return
 
         viewModelScope.launch {
             updateState { copy(isLoading = true) }
 
-            val userId = getUserIdUseCase()
-            if (userId == null) {
-                updateState { copy(isLoading = false) }
-                return@launch
-            }
-
-            val inviteCode = "DS-${(1000..9999).random()}"
-
-            val result = groupRepository.createGroup(
+            val result = createGroupUseCase(
                 name = title,
-                currency = "EUR",
-                type = currentState.projectType,
-                inviteCode = inviteCode,
-                creatorUserId = userId,
-                participants = currentState.participants
+                currency = settingsRepository.observeSettings().first().defaultCurrency,
+                icon = currentState.projectType,
+                otherMembers = currentState.participants.map { it.toNewMember() }
             )
 
+            updateState { copy(isLoading = false) }
             when (result) {
-                is DiviResult.Success -> {
-                    // TODO: Aquí en el futuro deberíamos registrar a los demás participants en Supabase
-                    sendEffect(NewProjectUiEffect.NavigateToProject(result.data.id))
-                }
-                is DiviResult.Error -> {
-                    updateState { copy(isLoading = false) }
-                }
+                is DiviResult.Success -> sendEffect(NewProjectUiEffect.NavigateToProject(result.data))
+                is DiviResult.Error -> sendEffect(NewProjectUiEffect.ShowError(result.error.toUiText()))
             }
         }
     }
 
-    private fun openContactsSheet() {
-        val participantIds = currentState.participants.map { it.id }.toSet()
-        val syncedContacts = currentState.availableContacts.map {
-            it.copy(isSelected = participantIds.contains(it.profile.id))
-        }
-        updateState { copy(showContactsSheet = true, availableContacts = syncedContacts) }
-    }
-
-    private fun handleSyncContacts() {
+    private fun findContacts() {
         viewModelScope.launch {
-            updateState { copy(isSyncingContacts = true) }
-
-            val currentUserId = getUserIdUseCase()
-
-            when (val result = userRepository.getAllProfiles()) {
-                is DiviResult.Success -> {
-                    val realProfiles = result.data.filter { it.id != currentUserId }
-
-                    val participantIds = currentState.participants.map { it.id }.toSet()
-
-                    val finalList = realProfiles.map {
-                        SelectableProfile(
-                            profile = it,
-                            isSelected = participantIds.contains(it.id)
-                        )
-                    }
-
-                    updateState { copy(availableContacts = finalList, isSyncingContacts = false) }
-                }
-                is DiviResult.Error -> {
-                    // En caso de error, quitamos el loading
-                    updateState { copy(isSyncingContacts = false) }
-                }
+            updateState { copy(contactsStatus = ContactsStatus.LOADING, contactsError = null) }
+            val lookup = contactsRepository.lookUpContacts(currentState.participants.map { it.id }.toSet())
+            updateState {
+                copy(
+                    contactsStatus = lookup.status,
+                    availableContacts = lookup.contacts,
+                    contactsError = lookup.error,
+                    skippedLocalNumbers = lookup.skippedLocalNumbers
+                )
             }
         }
     }
 
-    private fun addManual() {
-        if (currentState.manualName.isBlank()) return
-        val timestamp = Clock.System.now().toEpochMilliseconds()
-        val profile = Profile(id = "manual_$timestamp", name = currentState.manualName)
-        updateState {
-            copy(participants = participants + profile, showManualAddSheet = false, manualName = "").validate()
+    private fun searchByEmail() {
+        if (currentState.emailSearch == EmailSearch.Searching || !isValidEmail(currentState.manualEmail)) return
+        updateState { copy(emailSearch = EmailSearch.Searching) }
+        viewModelScope.launch {
+            val result = contactsRepository.searchByEmail(currentState.manualEmail)
+            updateState { copy(emailSearch = result) }
         }
     }
 
-    private fun toggleContact(id: String) {
-        val newList = currentState.availableContacts.map {
-            if (it.profile.id == id) it.copy(isSelected = !it.isSelected) else it
+    // An account found by email is added as that person; otherwise the name typed is added as someone without an account
+    private fun addManual() {
+        val found = (currentState.emailSearch as? EmailSearch.Found)?.match
+        val name = currentState.manualName.trim()
+        val profile = when {
+            found != null -> found.toProfile()
+            isValidPersonName(name) -> Profile(id = MANUAL_PARTICIPANT_PREFIX + generateUuid(), name = name)
+            else -> return
         }
+        updateState {
+            copy(
+                participants = if (participants.any { it.id == profile.id }) participants else participants + profile,
+                showManualAddSheet = false,
+                manualName = "",
+                isManualNameInvalid = false,
+                manualEmail = "",
+                emailSearch = EmailSearch.Idle
+            ).validate()
+        }
+    }
 
-        val unselectedContactIds = newList.filter { !it.isSelected }.map { it.profile.id }.toSet()
-        val selectedContacts = newList.filter { it.isSelected }.map { it.profile }
-        val keptParticipants = currentState.participants.filter { it.id !in unselectedContactIds }
-        val keptParticipantIds = keptParticipants.map { it.id }.toSet()
-        val newParticipantsToAdd = selectedContacts.filter { it.id !in keptParticipantIds }
+    private fun toggleContact(userId: String) {
+        val contacts = currentState.availableContacts.map {
+            if (it.match.userId == userId) it.copy(isSelected = !it.isSelected) else it
+        }
+        val toggled = contacts.first { it.match.userId == userId }
 
         updateState {
-            copy(availableContacts = newList, participants = keptParticipants + newParticipantsToAdd).validate()
+            val others = participants.filter { it.id != userId }
+            copy(
+                availableContacts = contacts,
+                participants = if (toggled.isSelected) others + toggled.match.toProfile() else others
+            ).validate()
         }
     }
 
     private fun removeParticipant(id: String) {
         updateState {
-            copy(participants = participants.filter { it.id != id }).validate()
+            copy(
+                participants = participants.filter { it.id != id },
+                availableContacts = availableContacts.map { if (it.match.userId == id) it.copy(isSelected = false) else it }
+            ).validate()
         }
     }
 
-    private fun NewProjectUiState.validate() =
-        copy(isCreateButtonEnabled = title.isNotBlank() && participants.isNotEmpty())
+    private fun ContactMatch.toProfile() = Profile(id = userId, name = accountName, avatarUrl = avatarUrl)
+
+    private fun Profile.toNewMember(): NewMember = NewMember(
+        userId = id.takeUnless { it.startsWith(MANUAL_PARTICIPANT_PREFIX) },
+        name = name
+    )
+
+    // The creator is added by the server, so a group can start with nobody else and be filled with an invitation code
+    private fun NewProjectUiState.validate() = copy(isCreateButtonEnabled = title.isNotBlank())
 }

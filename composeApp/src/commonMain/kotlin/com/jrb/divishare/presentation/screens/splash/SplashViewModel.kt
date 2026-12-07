@@ -6,6 +6,9 @@ import com.jrb.divishare.domain.usecase.InitialDestination
 import com.jrb.divishare.presentation.common.BaseViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
+
+private const val SPLASH_DELAY_MS = 1500L
 
 class SplashViewModel(
     private val getInitialDestinationUseCase: GetInitialDestinationUseCase
@@ -21,14 +24,14 @@ class SplashViewModel(
 
     private fun checkDestination() {
         viewModelScope.launch {
-            delay(1500)
+            delay(SPLASH_DELAY_MS.milliseconds)
 
-            val destination = getInitialDestinationUseCase()
-
-            when (destination) {
-                InitialDestination.LOGIN -> sendEffect(SplashUiEffect.NavigateToLogin)
-                InitialDestination.HOME -> sendEffect(SplashUiEffect.NavigateToHome)
-            }
+            sendEffect(
+                when (getInitialDestinationUseCase()) {
+                    InitialDestination.LOGIN -> SplashUiEffect.NavigateToLogin
+                    InitialDestination.HOME -> SplashUiEffect.NavigateToHome
+                }
+            )
         }
     }
 }

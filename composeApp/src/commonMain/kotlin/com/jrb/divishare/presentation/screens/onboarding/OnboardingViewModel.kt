@@ -3,9 +3,23 @@ package com.jrb.divishare.presentation.screens.onboarding
 import androidx.lifecycle.viewModelScope
 import com.jrb.divishare.domain.usecase.auth.CompleteOnboardingUseCase
 import com.jrb.divishare.presentation.common.BaseViewModel
-import divishare.composeapp.generated.resources.*
+import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.onboarding1
+import divishare.composeapp.generated.resources.onboarding2
+import divishare.composeapp.generated.resources.onboarding3
+import divishare.composeapp.generated.resources.onboarding_desc_1
+import divishare.composeapp.generated.resources.onboarding_desc_2
+import divishare.composeapp.generated.resources.onboarding_desc_3
+import divishare.composeapp.generated.resources.onboarding_title_1
+import divishare.composeapp.generated.resources.onboarding_title_2
+import divishare.composeapp.generated.resources.onboarding_title_3
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
+
+private val OnboardingPages = listOf(
+    OnboardingPage(Res.string.onboarding_title_1, Res.string.onboarding_desc_1, Res.drawable.onboarding1),
+    OnboardingPage(Res.string.onboarding_title_2, Res.string.onboarding_desc_2, Res.drawable.onboarding2),
+    OnboardingPage(Res.string.onboarding_title_3, Res.string.onboarding_desc_3, Res.drawable.onboarding3)
+)
 
 class OnboardingViewModel(
     private val completeOnboardingUseCase: CompleteOnboardingUseCase
@@ -15,30 +29,20 @@ class OnboardingViewModel(
 
     override fun reduce(intent: OnboardingUiIntent) {
         when (intent) {
-            is OnboardingUiIntent.LoadPages -> loadPages()
+            is OnboardingUiIntent.LoadPages -> updateState { copy(pages = OnboardingPages) }
             is OnboardingUiIntent.ClickNext -> handleNext()
             is OnboardingUiIntent.ClickSkip -> finishOnboarding()
-        }
-    }
-
-    private fun loadPages() {
-        viewModelScope.launch {
-            val pages = listOf(
-                OnboardingPage(getString(Res.string.onboarding_title_1), getString(Res.string.onboarding_desc_1), Res.drawable.logini_image),
-                OnboardingPage(getString(Res.string.onboarding_title_2), getString(Res.string.onboarding_desc_2), Res.drawable.logini_image),
-                OnboardingPage(getString(Res.string.onboarding_title_3), getString(Res.string.onboarding_desc_3), Res.drawable.logini_image)
-            )
-            updateState { copy(pages = pages) }
+            is OnboardingUiIntent.PageChanged -> updateState { copy(currentPage = intent.page) }
         }
     }
 
     private fun handleNext() {
         val isLastPage = currentState.currentPage >= currentState.pages.size - 1
 
-        if (!isLastPage) {
-            updateState { copy(currentPage = currentPage + 1) }
-        } else {
+        if (isLastPage) {
             finishOnboarding()
+        } else {
+            updateState { copy(currentPage = currentPage + 1) }
         }
     }
 

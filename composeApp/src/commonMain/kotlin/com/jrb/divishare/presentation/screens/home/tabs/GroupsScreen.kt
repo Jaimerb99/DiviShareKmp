@@ -1,88 +1,93 @@
 package com.jrb.divishare.presentation.screens.home.tabs
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jrb.divishare.presentation.component.EmptyScreen
+import com.jrb.divishare.presentation.component.GroupItemSkeleton
+import com.jrb.divishare.presentation.component.LocalBottomBarInset
+import com.jrb.divishare.presentation.component.ProjectItem
+import com.jrb.divishare.presentation.model.toGroupIcon
 import com.jrb.divishare.presentation.screens.home.HomeUiIntent
 import com.jrb.divishare.presentation.screens.home.HomeUiState
-import com.jrb.divishare.presentation.component.EmptyScreen
-import com.jrb.divishare.presentation.component.ProjectItem
-import divishare.composeapp.generated.resources.*
+import com.jrb.divishare.presentation.theme.DiviShareDimens
+import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.no_results_ilustration
+import divishare.composeapp.generated.resources.no_shared_expenses_desc
+import divishare.composeapp.generated.resources.no_shared_expenses_title
 import org.jetbrains.compose.resources.stringResource
+
+private val GroupCardMinWidth = 320.dp
+private const val SKELETON_COUNT = 5
 
 @Composable
 fun GroupsScreen(
     state: HomeUiState,
-    onIntent: (HomeUiIntent) -> Unit,
-    isExpanded: Boolean
+    onIntent: (HomeUiIntent) -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize()
-    ) {
-        Box(modifier = Modifier.weight(1f)) {
-            if (state.isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            } else if (state.groups.isEmpty()) {
-                EmptyScreen(
-                    title = stringResource(Res.string.no_shared_expenses_title),
-                    description = stringResource(Res.string.no_shared_expenses_desc),
-                    image = Res.drawable.no_results_ilustration
-                )
-            } else {
-                if (isExpanded) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(state.groups) { group ->
-                            ProjectItem(
-                                projectName = group.name,
-                                icon = group.icon,
-                                onProjectClick = { onIntent(HomeUiIntent.ClickGroup(group.id)) }
-                            )
-                        }
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(state.groups) { group ->
-                            ProjectItem(
-                                projectName = group.name,
-                                icon = group.icon,
-                                onProjectClick = { onIntent(HomeUiIntent.ClickGroup(group.id)) }
-                            )
-                        }
+    Column(modifier = Modifier.fillMaxSize()) {
+        when {
+            state.isLoading && state.groups.isEmpty() -> GroupGrid {
+                items(SKELETON_COUNT) { GroupItemSkeleton() }
+            }
+
+            state.groups.isEmpty() -> EmptyScreen(
+                title = stringResource(Res.string.no_shared_expenses_title),
+                description = stringResource(Res.string.no_shared_expenses_desc),
+                image = Res.drawable.no_results_ilustration
+            )
+
+            else -> {
+                GroupGrid(modifier = Modifier.weight(1f)) {
+                    items(state.groups, key = { it.id }) { group ->
+                        ProjectItem(
+                            projectName = group.name,
+                            icon = group.icon.toGroupIcon(),
+                            onProjectClick = { onIntent(HomeUiIntent.ClickGroup(group.id)) }
+                        )
                     }
                 }
+                Text(
+                    text = stringResource(Res.string.no_shared_expenses_desc),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 40.dp, vertical = 20.dp)
+                )
             }
         }
-
-        if (state.groups.isNotEmpty()) {
-            Text(
-                text = stringResource(Res.string.no_shared_expenses_desc),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 40.dp, vertical = 20.dp),
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
-            )
-        }
     }
+}
+
+// One column on phones, more as the width allows
+@Composable
+private fun GroupGrid(
+    modifier: Modifier = Modifier,
+    content: LazyGridScope.() -> Unit
+) {
+    val bottomInset = LocalBottomBarInset.current
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(GroupCardMinWidth),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 20.dp + bottomInset),
+        horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium),
+        verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium),
+        content = content
+    )
 }
