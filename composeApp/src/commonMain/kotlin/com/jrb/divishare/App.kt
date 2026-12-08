@@ -1,19 +1,32 @@
 package com.jrb.divishare
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.jrb.divishare.data.sync.LiveUpdateClient
+import com.jrb.divishare.domain.model.ThemeMode
+import com.jrb.divishare.domain.repo.SettingsRepository
 import com.jrb.divishare.presentation.component.ProvideRootImeHeight
 import com.jrb.divishare.presentation.navigation.AppNavigation
 import com.jrb.divishare.presentation.theme.DiviShareTheme
+import com.jrb.divishare.presentation.theme.themeVariantOf
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.koin.compose.koinInject
 
 @Composable
-fun App() {
-    DiviShareTheme {
+fun App(settingsRepository: SettingsRepository = koinInject()) {
+    val themeModeFlow = remember(settingsRepository) {
+        settingsRepository.observeSettings().map { it.themeMode }.distinctUntilChanged()
+    }
+    val themeMode by themeModeFlow.collectAsState(initial = ThemeMode.SYSTEM)
+    DiviShareTheme(variant = themeVariantOf(themeMode, systemIsDark = isSystemInDarkTheme())) {
         KeepUpToDate()
         ProvideRootImeHeight { AppNavigation() }
     }

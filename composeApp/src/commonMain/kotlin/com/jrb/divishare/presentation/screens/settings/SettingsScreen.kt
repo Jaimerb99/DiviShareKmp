@@ -5,10 +5,20 @@ import divishare.composeapp.generated.resources.settings_sync_indicator
 import divishare.composeapp.generated.resources.settings_continue
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.draw.clip
+import com.jrb.divishare.presentation.theme.paletteOf
+import com.jrb.divishare.presentation.theme.themeVariantOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jrb.divishare.domain.model.ThemeMode
 import com.jrb.divishare.presentation.component.CurrencyChip
 import com.jrb.divishare.presentation.component.CurrencyPickerSheet
 import com.jrb.divishare.presentation.component.CustomAlertDialog
@@ -50,7 +61,14 @@ import divishare.composeapp.generated.resources.settings_currency_hint
 import divishare.composeapp.generated.resources.settings_preferences
 import divishare.composeapp.generated.resources.settings_previous_names
 import divishare.composeapp.generated.resources.settings_previous_names_hint
+import divishare.composeapp.generated.resources.settings_theme
 import divishare.composeapp.generated.resources.settings_title
+import divishare.composeapp.generated.resources.theme_dark
+import divishare.composeapp.generated.resources.theme_dracula
+import divishare.composeapp.generated.resources.theme_paper
+import divishare.composeapp.generated.resources.theme_light
+import divishare.composeapp.generated.resources.theme_system
+import org.jetbrains.compose.resources.StringResource
 import divishare.composeapp.generated.resources.settings_version
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -121,6 +139,8 @@ private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent)
                 ) {
                     CurrencyChip(currency = state.settings.defaultCurrency, onClick = { onIntent(SettingsUiIntent.ClickCurrency) })
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                ThemeModeRow(selected = state.settings.themeMode, onSelect = { onIntent(SettingsUiIntent.ThemeModeSelected(it)) })
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SettingsRow(
                     title = stringResource(Res.string.settings_previous_names),
@@ -215,6 +235,82 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
         }
     }
 }
+
+private val SwatchWidth = 72.dp
+private val SwatchHeight = 48.dp
+private val SwatchDotSize = 14.dp
+private val SwatchBarHeight = 6.dp
+
+private fun ThemeMode.label(): StringResource = when (this) {
+    ThemeMode.SYSTEM -> Res.string.theme_system
+    ThemeMode.LIGHT -> Res.string.theme_light
+    ThemeMode.DARK -> Res.string.theme_dark
+    ThemeMode.DRACULA -> Res.string.theme_dracula
+    ThemeMode.PAPER -> Res.string.theme_paper
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+// Following the system, the opposite of the system, and the themes that do not depend on it
+@Composable
+private fun ThemeModeRow(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    val systemIsDark = isSystemInDarkTheme()
+    val opposite = if (systemIsDark) ThemeMode.LIGHT else ThemeMode.DARK
+    // A fixed choice equal to the system one looks the same as following it
+    val shown = if (selected == ThemeMode.SYSTEM || selected == (if (systemIsDark) ThemeMode.DARK else ThemeMode.LIGHT)) ThemeMode.SYSTEM else selected
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(DiviShareDimens.SpacingMedium),
+        verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
+    ) {
+        Text(text = stringResource(Res.string.settings_theme), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium),
+            verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)
+        ) {
+            listOf(ThemeMode.SYSTEM, opposite, ThemeMode.DRACULA, ThemeMode.PAPER).forEach { mode ->
+                ThemeSwatch(
+                    label = stringResource(mode.label()),
+                    palette = paletteOf(themeVariantOf(mode, systemIsDark)),
+                    selected = mode == shown,
+                    onClick = { onSelect(mode) }
+                )
+            }
+        }
+    }
+}
+
+// A miniature of the theme: its background with the accent and two surfaces, pressable
+@Composable
+private fun ThemeSwatch(label: String, palette: ColorScheme, selected: Boolean, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingExtraSmall)) {
+        Surface(
+            onClick = onClick,
+            modifier = Modifier.size(width = SwatchWidth, height = SwatchHeight),
+            shape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall),
+            color = palette.background,
+            border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+        ) {
+            Row(
+                modifier = Modifier.padding(DiviShareDimens.SpacingSmall),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingExtraSmall)
+            ) {
+                Box(modifier = Modifier.size(SwatchDotSize).clip(CircleShape).background(palette.primary))
+                Column(verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingExtraSmall)) {
+                    Box(modifier = Modifier.fillMaxWidth().height(SwatchBarHeight).clip(CircleShape).background(palette.surfaceVariant))
+                    Box(modifier = Modifier.fillMaxWidth(SWATCH_SHORT_BAR).height(SwatchBarHeight).clip(CircleShape).background(palette.tertiary))
+                }
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+        )
+    }
+}
+
+private const val SWATCH_SHORT_BAR = 0.6f
 
 @Composable
 private fun SettingsRow(

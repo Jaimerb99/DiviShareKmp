@@ -16,6 +16,7 @@ class PreferencesLocalDataSource(
     private val defaultCurrencyKey = stringPreferencesKey("DEFAULT_CURRENCY")
     private val showPreviousNamesKey = booleanPreferencesKey("SHOW_PREVIOUS_NAMES")
     private val showSyncIndicatorKey = booleanPreferencesKey("SHOW_SYNC_INDICATOR")
+    private val themeModeKey = stringPreferencesKey("THEME_MODE")
     private val ratesKey = stringPreferencesKey("EXCHANGE_RATES")
 
     suspend fun getHasSeenOnboarding(): Boolean {
@@ -42,6 +43,12 @@ class PreferencesLocalDataSource(
 
     suspend fun setShowSyncIndicator(show: Boolean) {
         dataStore.edit { it[showSyncIndicatorKey] = show }
+    }
+
+    fun observeThemeMode(): Flow<String?> = dataStore.data.map { it[themeModeKey] }
+
+    suspend fun setThemeMode(mode: String) {
+        dataStore.edit { it[themeModeKey] = mode }
     }
 
     /** Last exchange rates received, as JSON: the calculator keeps working offline with them. */

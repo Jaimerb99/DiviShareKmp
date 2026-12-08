@@ -294,4 +294,13 @@
     <string name="remove_member_message">%1$s perderá el acceso al grupo. Lo que pagó y debe seguirá en los registros.</string>
     <string name="remove_member_confirm">Eliminar</string>
     <string name="error_expense_partly_settled">Hay quien ya ha pagado este gasto y quien no. Se podrá eliminar cuando esté pagado por completo.</string>
+    <string name="settings_theme">Apariencia</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="invite_copy_code">Copiar código</string>
+    <string name="invite_code_copied">Código copiado</string>
+    <string name="date_picker_no_selection">Ninguna fecha seleccionada</string>
+    <string name="theme_dracula">Drácula</string>
+    <string name="theme_paper">Papel</string>
 </resources>
