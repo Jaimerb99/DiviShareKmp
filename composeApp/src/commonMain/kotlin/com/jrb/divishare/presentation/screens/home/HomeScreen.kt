@@ -262,7 +262,10 @@ private fun HomeTabContent(
 ) {
     when (state.currentTab) {
         is Route.Calculator -> CalculatorScreen()
-        is Route.Settings -> SettingsScreen(onNavigateToChangePassword = onNavigateToChangePassword)
+        is Route.Settings -> SettingsScreen(
+            onNavigateToChangePassword = onNavigateToChangePassword,
+            onNavigateToLogin = onNavigateToLogin
+        )
         else -> Row(modifier = Modifier.fillMaxSize()) {
             // With a group open on a wide screen the list moves to the left; otherwise the list takes the whole width
             if (isExpanded && !isRootScreen) {

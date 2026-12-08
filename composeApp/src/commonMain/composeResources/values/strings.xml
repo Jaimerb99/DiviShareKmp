@@ -303,4 +303,8 @@
     <string name="date_picker_no_selection">No date selected</string>
     <string name="theme_dracula">Dracula</string>
     <string name="theme_paper">Paper</string>
+    <string name="settings_delete_account">Delete account</string>
+    <string name="settings_delete_account_hint">Removes your account from the server. Your groups keep what you paid and owe</string>
+    <string name="settings_delete_account_action">Delete</string>
+    <string name="settings_delete_account_confirm">Your account will be deleted and you will be signed out. The groups you were in keep your name and what you paid and owe, but nobody can sign in as you again. This cannot be undone. Continue?</string>
 </resources>

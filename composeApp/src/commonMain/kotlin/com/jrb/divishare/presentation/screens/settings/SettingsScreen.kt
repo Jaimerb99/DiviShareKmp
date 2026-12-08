@@ -3,6 +3,7 @@ package com.jrb.divishare.presentation.screens.settings
 import divishare.composeapp.generated.resources.settings_sync_indicator_hint
 import divishare.composeapp.generated.resources.settings_sync_indicator
 import divishare.composeapp.generated.resources.settings_continue
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.BorderStroke
@@ -41,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,6 +59,10 @@ import divishare.composeapp.generated.resources.settings_change_password
 import divishare.composeapp.generated.resources.settings_change_password_confirm
 import divishare.composeapp.generated.resources.settings_change_password_hint
 import divishare.composeapp.generated.resources.settings_currency
+import divishare.composeapp.generated.resources.settings_delete_account
+import divishare.composeapp.generated.resources.settings_delete_account_action
+import divishare.composeapp.generated.resources.settings_delete_account_confirm
+import divishare.composeapp.generated.resources.settings_delete_account_hint
 import divishare.composeapp.generated.resources.settings_currency_hint
 import divishare.composeapp.generated.resources.settings_preferences
 import divishare.composeapp.generated.resources.settings_previous_names
@@ -87,7 +93,8 @@ private const val APP_VERSION = "1.0"
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = koinViewModel(),
-    onNavigateToChangePassword: (email: String) -> Unit
+    onNavigateToChangePassword: (email: String) -> Unit,
+    onNavigateToLogin: () -> Unit
 ) {
     val state by viewModel.stateStateFlow.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -96,6 +103,7 @@ fun SettingsScreen(
         viewModel.effectFlow.collect { effect ->
             when (effect) {
                 is SettingsUiEffect.NavigateToChangePassword -> onNavigateToChangePassword(effect.email)
+                is SettingsUiEffect.NavigateToLogin -> onNavigateToLogin()
                 // showFeedback suspends until dismissed, so it must not block the collector
                 is SettingsUiEffect.ShowError -> launch { snackbarHostState.showFeedback(effect.message, FeedbackType.ERROR) }
             }
@@ -171,6 +179,13 @@ private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent)
                     hint = stringResource(Res.string.settings_change_password_hint),
                     onClick = { onIntent(SettingsUiIntent.ClickChangePassword) }
                 )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                SettingsRow(
+                    title = stringResource(Res.string.settings_delete_account),
+                    hint = stringResource(Res.string.settings_delete_account_hint),
+                    titleColor = MaterialTheme.colorScheme.error,
+                    onClick = { onIntent(SettingsUiIntent.ClickDeleteAccount) }
+                )
             }
 
             Spacer(modifier = Modifier.height(DiviShareDimens.SpacingSmall))
@@ -212,6 +227,19 @@ private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent)
             onDismiss = { onIntent(SettingsUiIntent.DismissPasswordConfirmation) },
             onConfirm = { onIntent(SettingsUiIntent.ConfirmChangePassword) },
             onCancel = { onIntent(SettingsUiIntent.DismissPasswordConfirmation) }
+        )
+    }
+
+    if (state.showDeleteAccountConfirmation) {
+        CustomAlertDialog(
+            title = stringResource(Res.string.settings_delete_account),
+            icon = Icons.Default.DeleteForever,
+            confirmText = stringResource(Res.string.settings_delete_account_action),
+            description = stringResource(Res.string.settings_delete_account_confirm),
+            destructive = true,
+            onDismiss = { onIntent(SettingsUiIntent.DismissDeleteAccount) },
+            onConfirm = { onIntent(SettingsUiIntent.ConfirmDeleteAccount) },
+            onCancel = { onIntent(SettingsUiIntent.DismissDeleteAccount) }
         )
     }
 }
@@ -317,6 +345,7 @@ private fun SettingsRow(
     title: String,
     hint: String,
     onClick: () -> Unit,
+    titleColor: Color = Color.Unspecified,
     trailing: @Composable (() -> Unit)? = null
 ) {
     Row(
@@ -328,7 +357,7 @@ private fun SettingsRow(
         horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(text = title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = titleColor)
             Text(text = hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         trailing?.invoke()

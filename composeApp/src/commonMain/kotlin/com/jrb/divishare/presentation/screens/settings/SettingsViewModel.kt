@@ -2,6 +2,7 @@ package com.jrb.divishare.presentation.screens.settings
 
 import androidx.lifecycle.viewModelScope
 import com.jrb.divishare.domain.model.DiviError
+import com.jrb.divishare.domain.model.DiviResult
 import com.jrb.divishare.domain.model.FallbackCurrencies
 import com.jrb.divishare.domain.repo.CurrencyRepository
 import com.jrb.divishare.domain.repo.SettingsRepository
@@ -17,7 +18,7 @@ import kotlinx.coroutines.launch
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     currencyRepository: CurrencyRepository,
-    userRepository: UserRepository,
+    private val userRepository: UserRepository,
     private val logoutUseCase: LogoutUseCase
 ) : BaseViewModel<SettingsUiState, SettingsUiIntent, SettingsUiEffect>() {
 
@@ -65,6 +66,29 @@ class SettingsViewModel(
                 }
             is SettingsUiIntent.DismissPasswordConfirmation -> updateState { copy(showPasswordConfirmation = false) }
             is SettingsUiIntent.ConfirmChangePassword -> changePassword()
+            // A local account has nothing on the server to delete: it is simply not offered the option
+            is SettingsUiIntent.ClickDeleteAccount ->
+                if (currentState.isLocalAccount) {
+                    sendEffect(SettingsUiEffect.ShowError(DiviError.AccountNotActivated.toUiText()))
+                } else {
+                    updateState { copy(showDeleteAccountConfirmation = true) }
+                }
+            is SettingsUiIntent.DismissDeleteAccount -> updateState { copy(showDeleteAccountConfirmation = false) }
+            is SettingsUiIntent.ConfirmDeleteAccount -> deleteAccount()
+        }
+    }
+
+    private fun deleteAccount() {
+        if (currentState.isDeletingAccount) return
+        updateState { copy(showDeleteAccountConfirmation = false, isDeletingAccount = true) }
+        viewModelScope.launch {
+            when (val result = userRepository.deleteAccount()) {
+                is DiviResult.Success -> sendEffect(SettingsUiEffect.NavigateToLogin)
+                is DiviResult.Error -> {
+                    updateState { copy(isDeletingAccount = false) }
+                    sendEffect(SettingsUiEffect.ShowError(result.error.toUiText()))
+                }
+            }
         }
     }
 

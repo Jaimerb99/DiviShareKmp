@@ -303,4 +303,8 @@
     <string name="date_picker_no_selection">Ninguna fecha seleccionada</string>
     <string name="theme_dracula">Drácula</string>
     <string name="theme_paper">Papel</string>
+    <string name="settings_delete_account">Eliminar cuenta</string>
+    <string name="settings_delete_account_hint">Borra tu cuenta del servidor. Los grupos conservan lo que pagaste y debes</string>
+    <string name="settings_delete_account_action">Eliminar</string>
+    <string name="settings_delete_account_confirm">Tu cuenta se eliminará y se cerrará la sesión. Los grupos en los que estabas conservan tu nombre y lo que pagaste y debes, pero nadie podrá entrar como tú. No se puede deshacer. ¿Continuar?</string>
 </resources>
