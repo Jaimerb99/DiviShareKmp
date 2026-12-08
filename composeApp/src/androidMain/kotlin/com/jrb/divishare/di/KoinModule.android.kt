@@ -3,12 +3,19 @@ package com.jrb.divishare.di
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.jrb.divishare.data.datasource.local.preferences.DATA_STORE_FILE_NAME
+import com.jrb.divishare.contacts.AndroidContactsReader
 import com.jrb.divishare.data.datasource.local.preferences.createDataStore
+import com.jrb.divishare.data.sync.BackgroundSync
+import com.jrb.divishare.domain.repo.ContactsReader
+import com.jrb.divishare.sync.WorkManagerBackgroundSync
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
 val dbModuleAndroid = module {
 
+    single<ContactsReader> { AndroidContactsReader(androidContext()) }
+
+    single<BackgroundSync> { WorkManagerBackgroundSync(androidContext()) }
 
     single<DataStore<Preferences>> {
         createDataStore(

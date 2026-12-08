@@ -1,6 +1,7 @@
 package com.jrb.divishare.presentation.screens.auth.login
 
 import com.jrb.divishare.presentation.common.BaseContract
+import com.jrb.divishare.presentation.common.UiText
 
 data class LoginUiState(
     val email: String = "",
@@ -22,7 +23,8 @@ sealed class LoginUiIntent : BaseContract.UiIntent {
 sealed class LoginUiEffect : BaseContract.UiEffect {
     data object NavigateToOnboarding : LoginUiEffect()
     data object NavigateToHome : LoginUiEffect()
-    data object NavigateToForgotPassword : LoginUiEffect()
+    // Carries what was typed in the email field, so the recovery does not ask for it again
+    data class NavigateToForgotPassword(val email: String) : LoginUiEffect()
     data object NavigateToRegister : LoginUiEffect()
-    data class ShowError(val message: String) : LoginUiEffect()
+    data class ShowError(val message: UiText) : LoginUiEffect()
 }

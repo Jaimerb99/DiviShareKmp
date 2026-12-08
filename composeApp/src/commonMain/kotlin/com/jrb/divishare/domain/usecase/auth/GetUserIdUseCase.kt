@@ -1,15 +1,12 @@
 package com.jrb.divishare.domain.usecase.auth
 
-import com.jrb.divishare.data.datasource.local.preferences.PreferencesLocalDataSource
+import com.jrb.divishare.data.datasource.local.preferences.SessionLocalDataSource
 
 class GetUserIdUseCase(
-    private val preferences: PreferencesLocalDataSource
+    private val session: SessionLocalDataSource
 ) {
-    /**
-     * Recupera el ID del usuario persistido tras el login/registro.
-     * Retorna null si no hay un usuario autenticado.
-     */
+    /** Returns the id of the authenticated user, or null when there is no active session. */
     suspend operator fun invoke(): String? {
-        return preferences.getUserId()
+        return session.getUserId()
     }
 }

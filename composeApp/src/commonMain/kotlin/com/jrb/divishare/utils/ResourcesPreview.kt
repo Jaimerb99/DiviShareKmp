@@ -1,4 +1,4 @@
-package com.jrb.divishare.presentation.debug
+package com.jrb.divishare.utils
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jrb.divishare.presentation.theme.DiviShareTheme
@@ -104,7 +105,9 @@ fun FullResourceLibraryPreview() {
                     "Login Image" to Res.drawable.logini_image,
                     "Onboarding 1" to Res.drawable.onboarding1,
                     "Onboarding 2" to Res.drawable.onboarding2,
-                    "Onboarding 3" to Res.drawable.onboarding3
+                    "Onboarding 3" to Res.drawable.onboarding3,
+                    "Onboarding 4" to Res.drawable.onboarding4,
+                    "Onboarding 5" to Res.drawable.onboarding5
                 )
 
                 items(allResources) { (name, res) ->
@@ -140,7 +143,7 @@ private fun ResourceDisplayCard(name: String, res: DrawableResource) {
             fontSize = 10.sp,
             color = Color(0xFF5F6368),
             fontWeight = FontWeight.Medium,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center,
             maxLines = 1
         )
     }

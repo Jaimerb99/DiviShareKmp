@@ -1,6 +1,7 @@
 package com.jrb.divishare.presentation.screens.auth.forgotpassword
 
 import com.jrb.divishare.presentation.common.BaseContract
+import com.jrb.divishare.presentation.common.UiText
 
 enum class ForgotPasswordStep {
     EMAIL,
@@ -15,7 +16,13 @@ data class ForgotPasswordUiState(
     val confirmPassword: String = "",
     val isLoading: Boolean = false,
     val isEmailButtonEnabled: Boolean = false,
-    val isResetButtonEnabled: Boolean = false
+    // The new password is only asked once the server accepted the code
+    val isPinVerified: Boolean = false,
+    // Counts the wrong codes so that the row of digits can shake once for each
+    val pinErrorCount: Int = 0,
+    // Set by an attempt with a password that does not meet the rules
+    val showPasswordErrors: Boolean = false,
+    val resetSuccessMessage: UiText? = null
 ) : BaseContract.UiState
 
 sealed class ForgotPasswordUiIntent : BaseContract.UiIntent {
@@ -25,11 +32,13 @@ sealed class ForgotPasswordUiIntent : BaseContract.UiIntent {
     data class ConfirmPasswordChanged(val password: String) : ForgotPasswordUiIntent()
     data object SubmitEmail : ForgotPasswordUiIntent()
     data object SubmitReset : ForgotPasswordUiIntent()
+    data object DismissResetSuccess : ForgotPasswordUiIntent()
     data object ClickBack : ForgotPasswordUiIntent()
 }
 
 sealed class ForgotPasswordUiEffect : BaseContract.UiEffect {
-    data class ShowError(val message: String) : ForgotPasswordUiEffect()
+    data class ShowError(val message: UiText) : ForgotPasswordUiEffect()
+    data class ShowMessage(val message: UiText) : ForgotPasswordUiEffect()
     data object NavigateBack : ForgotPasswordUiEffect()
     data object NavigateToLogin : ForgotPasswordUiEffect()
 }

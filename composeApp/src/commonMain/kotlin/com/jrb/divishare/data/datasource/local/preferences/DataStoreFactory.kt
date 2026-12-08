@@ -1,4 +1,4 @@
-package com.jrb.divishare.data.datasource.local.preferences // O el paquete que prefieras
+package com.jrb.divishare.data.datasource.local.preferences
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 
@@ -12,8 +13,10 @@ class PreferencesLocalDataSource(
     private val dataStore: DataStore<Preferences>
 ) {
     private val hasSeenOnboardingKey = booleanPreferencesKey("HAS_SEEN_ONBOARDING")
-    private val accessTokenKey = stringPreferencesKey("ACCESS_TOKEN")
-    private val userIdKey = stringPreferencesKey("USER_ID")
+    private val defaultCurrencyKey = stringPreferencesKey("DEFAULT_CURRENCY")
+    private val showPreviousNamesKey = booleanPreferencesKey("SHOW_PREVIOUS_NAMES")
+    private val showSyncIndicatorKey = booleanPreferencesKey("SHOW_SYNC_INDICATOR")
+    private val ratesKey = stringPreferencesKey("EXCHANGE_RATES")
 
     suspend fun getHasSeenOnboarding(): Boolean {
         return dataStore.data.map { it[hasSeenOnboardingKey] ?: false }.firstOrNull() ?: false
@@ -23,37 +26,29 @@ class PreferencesLocalDataSource(
         dataStore.edit { it[hasSeenOnboardingKey] = hasSeen }
     }
 
-    // --- Métodos para el USER ID ---
-    suspend fun getUserId(): String? {
-        return dataStore.data.map { it[userIdKey] }.firstOrNull()
+    fun observeDefaultCurrency(): Flow<String?> = dataStore.data.map { it[defaultCurrencyKey] }
+
+    suspend fun setDefaultCurrency(currency: String) {
+        dataStore.edit { it[defaultCurrencyKey] = currency }
     }
 
-    suspend fun setUserId(userId: String?) {
-        dataStore.edit { preferences ->
-            if (userId != null) {
-                preferences[userIdKey] = userId
-            } else {
-                preferences.remove(userIdKey)
-            }
-        }
+    fun observeShowPreviousNames(): Flow<Boolean?> = dataStore.data.map { it[showPreviousNamesKey] }
+
+    suspend fun setShowPreviousNames(show: Boolean) {
+        dataStore.edit { it[showPreviousNamesKey] = show }
     }
 
-    suspend fun getAccessToken(): String? {
-        return dataStore.data.map { it[accessTokenKey] }.firstOrNull()
+    fun observeShowSyncIndicator(): Flow<Boolean?> = dataStore.data.map { it[showSyncIndicatorKey] }
+
+    suspend fun setShowSyncIndicator(show: Boolean) {
+        dataStore.edit { it[showSyncIndicatorKey] = show }
     }
 
-    suspend fun setAccessToken(token: String?) {
-        dataStore.edit { preferences ->
-            if (token != null) {
-                preferences[accessTokenKey] = token
-            } else {
-                preferences.remove(accessTokenKey)
-            }
-        }
-    }
+    /** Last exchange rates received, as JSON: the calculator keeps working offline with them. */
+    fun observeRates(): Flow<String?> = dataStore.data.map { it[ratesKey] }
 
-    suspend fun isUserLoggedIn(): Boolean {
-        return getAccessToken() != null && getUserId() != null
+    suspend fun saveRates(json: String) {
+        dataStore.edit { it[ratesKey] = json }
     }
 
     suspend fun clearPreferences() {

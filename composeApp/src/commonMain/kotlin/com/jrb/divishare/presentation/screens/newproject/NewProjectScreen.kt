@@ -2,48 +2,69 @@ package com.jrb.divishare.presentation.screens.newproject
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.*
-import com.jrb.divishare.domain.model.*
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.jrb.divishare.domain.model.DEFAULT_GROUP_ICON
+import com.jrb.divishare.domain.model.Profile
 import com.jrb.divishare.presentation.component.*
+import com.jrb.divishare.presentation.model.toGroupIcon
+import com.jrb.divishare.presentation.screens.joingroup.JoinGroupSheet
 import com.jrb.divishare.presentation.theme.DiviShareTheme
 import divishare.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
 fun NewProjectScreen(
     viewModel: NewProjectViewModel = koinViewModel(),
     onBack: () -> Unit,
-    onNavigateToProject: (Int) -> Unit
+    onNavigateToProject: (String) -> Unit
 ) {
-    val state by viewModel.stateStateFlow.collectAsState()
+    val state by viewModel.stateStateFlow.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val requestContactsPermission = rememberContactsPermissionRequester { granted ->
+        viewModel.sendIntent(NewProjectUiIntent.ContactsPermissionResult(granted))
+    }
 
     LaunchedEffect(Unit) {
         viewModel.effectFlow.collect { effect ->
             when (effect) {
                 is NewProjectUiEffect.NavigateBack -> onBack()
                 is NewProjectUiEffect.NavigateToProject -> onNavigateToProject(effect.projectId)
+                is NewProjectUiEffect.RequestContactsPermission -> requestContactsPermission()
+                // showFeedback suspends until dismissed, so it must not block the collector
+                is NewProjectUiEffect.ShowError -> launch {
+                    snackbarHostState.showFeedback(effect.message, FeedbackType.ERROR)
+                }
             }
         }
     }
 
-    NewProjectContent(
-        state = state,
-        onIntent = { viewModel.sendIntent(it) }
-    )
+    Box(modifier = Modifier.fillMaxSize()) {
+        NewProjectContent(
+            state = state,
+            onIntent = viewModel::sendIntent
+        )
+        if (state.showJoinSheet) {
+            JoinGroupSheet(
+                onDismiss = { viewModel.sendIntent(NewProjectUiIntent.DismissSheets) },
+                onJoined = onNavigateToProject
+            )
+        }
+        FeedbackSnackbarHost(snackbarHostState)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,17 +79,30 @@ fun NewProjectContent(
         topBar = {
             BackToolbar(
                 title = stringResource(Res.string.new_project_appbar),
-                onBack = { onIntent(NewProjectUiIntent.ClickBack) }
+                onBack = { onIntent(NewProjectUiIntent.ClickBack) },
+                respectStatusBar = true
             )
         }
     ) { padding ->
-        BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(padding)) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
             val isDesktop = maxWidth >= 800.dp
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(if (isDesktop) Modifier.widthIn(max = 500.dp).align(Alignment.TopCenter) else Modifier)
+                    .then(
+                        if (isDesktop) {
+                            Modifier
+                                .widthIn(max = 500.dp)
+                                .align(Alignment.TopCenter)
+                        } else {
+                            Modifier
+                        }
+                    )
                     .padding(24.dp)
             ) {
                 Column(
@@ -94,15 +128,14 @@ fun NewProjectContent(
                                 onClick = { onIntent(NewProjectUiIntent.ClickIconPicker) },
                                 modifier = Modifier.size(56.dp),
                                 shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    val currentIcon = Group(id = 0, name = "", type = state.projectType).icon
-                                    Image(
-                                        painter = painterResource(currentIcon),
+                                    Icon(
+                                        painter = painterResource(state.projectType.toGroupIcon()),
                                         contentDescription = null,
-                                        modifier = Modifier.size(32.dp),
-                                        colorFilter = ColorFilter.tint(Color.White)
+                                        modifier = Modifier.size(32.dp)
                                     )
                                 }
                             }
@@ -164,17 +197,27 @@ fun NewProjectContent(
                 }
 
                 TextButtonBox(
-                    modifier = Modifier.align(Alignment.CenterHorizontally).width(200.dp).height(48.dp),
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .width(200.dp)
+                        .height(48.dp),
                     text = stringResource(Res.string.create_btn),
                     enabled = state.isCreateButtonEnabled && !state.isLoading,
                     onClick = { onIntent(NewProjectUiIntent.ClickCreate) }
                 )
+
+                TextButton(
+                    onClick = { onIntent(NewProjectUiIntent.ClickJoinWithCode) },
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text(stringResource(Res.string.have_invitation_code))
+                }
             }
         }
 
-
         if (state.showIconPicker) {
             IconPickerDialog(
+                selectedIconKey = state.projectType,
                 onIconSelected = {
                     onIntent(NewProjectUiIntent.TypeChanged(it))
                     onIntent(NewProjectUiIntent.DismissSheets)
@@ -186,7 +229,12 @@ fun NewProjectContent(
         if (state.showManualAddSheet) {
             AddManualParticipantSheet(
                 manualName = state.manualName,
+                isNameInvalid = state.isManualNameInvalid,
                 onNameChange = { onIntent(NewProjectUiIntent.ManualNameChanged(it)) },
+                email = state.manualEmail,
+                emailSearch = state.emailSearch,
+                onEmailChange = { onIntent(NewProjectUiIntent.ManualEmailChanged(it)) },
+                onSearchEmail = { onIntent(NewProjectUiIntent.SearchByEmail) },
                 onAddClick = { onIntent(NewProjectUiIntent.SubmitManualAdd) },
                 onDismiss = { onIntent(NewProjectUiIntent.DismissSheets) }
             )
@@ -194,13 +242,18 @@ fun NewProjectContent(
 
         if (state.showContactsSheet) {
             AddFromContactsSheet(
+                status = state.contactsStatus,
+                error = state.contactsError,
+                skippedLocalNumbers = state.skippedLocalNumbers,
                 searchQuery = state.searchQuery,
                 onSearchQueryChange = { onIntent(NewProjectUiIntent.SearchQueryChanged(it)) },
-                isSyncingContacts = state.isSyncingContacts,
-                onSyncContactsClick = { onIntent(NewProjectUiIntent.ClickSyncContacts) },
+                onSearchContactsClick = { onIntent(NewProjectUiIntent.ClickSyncContacts) },
                 availableContacts = state.availableContacts,
                 onContactToggle = { onIntent(NewProjectUiIntent.ToggleContactSelection(it)) },
-                //onAddSelectedClick = { onIntent(NewProjectUiIntent.SubmitSelectedContacts) },
+                onAddManually = {
+                    onIntent(NewProjectUiIntent.DismissSheets)
+                    onIntent(NewProjectUiIntent.ClickAddManually)
+                },
                 onDismiss = { onIntent(NewProjectUiIntent.DismissSheets) }
             )
         }
@@ -235,7 +288,10 @@ fun NewProjectPreview() {
 fun NewProjectEmptyPreview() {
     DiviShareTheme {
         NewProjectContent(
-            state = NewProjectUiState(title = ""),
+            state = NewProjectUiState(
+                title = "",
+                projectType = DEFAULT_GROUP_ICON
+            ),
             onIntent = {}
         )
     }

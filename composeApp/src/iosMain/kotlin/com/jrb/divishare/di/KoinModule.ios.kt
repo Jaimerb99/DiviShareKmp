@@ -3,7 +3,11 @@ package com.jrb.divishare.di
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.jrb.divishare.data.datasource.local.preferences.DATA_STORE_FILE_NAME
+import com.jrb.divishare.contacts.IosContactsReader
 import com.jrb.divishare.data.datasource.local.preferences.createDataStore
+import com.jrb.divishare.data.sync.BackgroundSync
+import com.jrb.divishare.domain.repo.ContactsReader
+import com.jrb.divishare.sync.BgTaskBackgroundSync
 import kotlinx.cinterop.ExperimentalForeignApi
 import org.koin.dsl.module
 import platform.Foundation.NSDocumentDirectory
@@ -14,6 +18,8 @@ import platform.Foundation.NSUserDomainMask
 @OptIn(ExperimentalForeignApi::class)
 val dbModuleiOS = module {
 
+    single<ContactsReader> { IosContactsReader() }
+    single<BackgroundSync> { BgTaskBackgroundSync() }
     single<DataStore<Preferences>> {
         createDataStore(
             producePath = {

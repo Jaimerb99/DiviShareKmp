@@ -1,217 +1,216 @@
 package com.jrb.divishare.data.repo
 
-import com.jrb.divishare.data.remote.SupabaseClient
-import com.jrb.divishare.domain.model.AuthResponse
+import com.jrb.divishare.data.remote.dto.VerifyPinRequestDto
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
+import com.jrb.divishare.data.datasource.local.db.dao.GroupDao
+import com.jrb.divishare.data.datasource.local.preferences.Session
+import com.jrb.divishare.data.datasource.local.preferences.SessionLocalDataSource
+import com.jrb.divishare.data.mapper.toDomain
+import com.jrb.divishare.data.remote.BearerTokenCache
+import com.jrb.divishare.data.remote.datasource.AuthRemoteDataSource
+import com.jrb.divishare.data.remote.dto.AuthResponseDto
+import com.jrb.divishare.data.remote.dto.LoginRequestDto
+import com.jrb.divishare.data.remote.dto.LogoutRequestDto
+import com.jrb.divishare.data.remote.dto.RecoverPasswordRequestDto
+import com.jrb.divishare.data.remote.dto.ConfirmRegistrationRequestDto
+import com.jrb.divishare.data.remote.dto.RegisterRequestDto
+import com.jrb.divishare.data.remote.dto.ResetPasswordRequestDto
+import com.jrb.divishare.data.remote.apiJson
+import com.jrb.divishare.data.remote.dto.UpdateProfileRequestDto
+import com.jrb.divishare.data.remote.dto.UploadAvatarRequestDto
+import com.jrb.divishare.data.remote.dto.UserDto
+import com.jrb.divishare.data.remote.safeApiCall
 import com.jrb.divishare.domain.model.DiviError
 import com.jrb.divishare.domain.model.DiviResult
-import com.jrb.divishare.domain.model.LoginRequest
 import com.jrb.divishare.domain.model.Profile
+import com.jrb.divishare.domain.model.ProfileChanges
+import com.jrb.divishare.domain.model.map
+import com.jrb.divishare.data.sync.Outbox
 import com.jrb.divishare.domain.repo.UserRepository
-import io.ktor.client.call.body
-import io.ktor.client.request.get
-import io.ktor.client.request.patch
-import io.ktor.client.request.parameter
-import io.ktor.client.request.post
-import io.ktor.client.request.put
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import com.jrb.divishare.utils.generateUuid
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
-// Clases auxiliares para enviar el JSON de registro exacto que pide Supabase
-@Serializable
-private data class SignUpRequest(
-    val email: String,
-    val password: String,
-    val data: UserMetaData
-)
+class UserRepositoryImpl(
+    private val authRemoteDataSource: AuthRemoteDataSource,
+    private val sessionLocalDataSource: SessionLocalDataSource,
+    private val bearerTokenCache: BearerTokenCache,
+    private val groupDao: GroupDao,
+    private val uploader: LocalDataUploader,
+    private val outbox: Outbox
+) : UserRepository {
 
-@Serializable
-private data class UserMetaData(
-    @SerialName("full_name") val fullName: String,
-    @SerialName("avatar_url") val avatarUrl: String = ""
-)
-
-// Clase auxiliar para el Soft Delete (Dar de baja)
-@Serializable
-private data class DeactivateUserRequest(
-    @SerialName("is_active") val isActive: Boolean = false
-)
-@Serializable
-private data class VerifyOtpRequest(
-    val email: String,
-    val token: String,
-    val type: String
-)
-
-
-@Serializable
-private data class RecoverPasswordRequest(val email: String)
-
-@Serializable
-private data class UpdatePasswordRequest(val password: String)
-
-class UserRepositoryImpl : UserRepository {
-
-    private val client = SupabaseClient.httpClient
-    private val projectId = "aipokcjzeehtprwouylk"
-
-    override suspend fun signUpWithEmail(email: String, password: String, fullName: String): DiviResult<String> {
-        return try {
-            val requestBody = SignUpRequest(
-                email = email,
-                password = password,
-                data = UserMetaData(fullName = fullName)
-            )
-
-            val response = client.post("https://$projectId.supabase.co/auth/v1/signup") {
-                setBody(requestBody)
-            }
-
-           val responseText = response.bodyAsText()
-
-           val json = Json.parseToJsonElement(responseText).jsonObject
-
-           val userId = json["user"]?.jsonObject?.get("id")?.jsonPrimitive?.content
-                ?: json["id"]?.jsonPrimitive?.content
-                ?: throw Exception("No se encontró el ID. Respuesta: $responseText")
-
-            DiviResult.Success(userId)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            DiviResult.Error(DiviError.NetworkError)
-        }
-    }
-
-    // Dar de baja (Soft Delete)
-    override suspend fun deactivateUser(userId: String): DiviResult<Unit> {
-        return try {
-            client.patch("profiles") {
-                parameter("id", "eq.$userId")
-                setBody(DeactivateUserRequest(isActive = false))
-            }
-
-            DiviResult.Success(Unit)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            DiviResult.Error(DiviError.NetworkError)
-        }
-    }
-
-    override suspend fun sendRecoveryEmail(email: String): DiviResult<Unit> {
-        return try {
-            client.post("https://$projectId.supabase.co/auth/v1/recover") {
-                setBody(RecoverPasswordRequest(email))
-            }
-            DiviResult.Success(Unit)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            DiviResult.Error(DiviError.NetworkError)
-        }
-    }
-
-    override suspend fun updatePassword(newPassword: String, token: String): DiviResult<Unit> {
-        return try {
-            // Hacemos un PUT a la ruta /user para actualizar sus datos
-            // Usamos un client.request manual para poder inyectarle el Token específico de esta operación
-            client.put("https://$projectId.supabase.co/auth/v1/user") {
-                // Sobreescribimos el Authorization solo para esta llamada usando el token que le pasamos
-                headers.remove("Authorization")
-                headers.append("Authorization", "Bearer $token")
-                setBody(UpdatePasswordRequest(newPassword))
-            }
-            DiviResult.Success(Unit)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            DiviResult.Error(DiviError.NetworkError)
-        }
-    }
+    override suspend fun signUpWithEmail(
+        email: String,
+        password: String,
+        fullName: String,
+        phone: String?,
+        birthDate: String?
+    ): DiviResult<Unit> =
+        safeApiCall {
+            authRemoteDataSource.requestRegistrationCode(RegisterRequestDto(email = email, name = fullName, password = password, phone = phone, birthDate = birthDate))
+        }.map { }
 
     override suspend fun loginWithEmail(email: String, password: String): DiviResult<String> {
-        return try {
-            // 1. Hacemos el login normal en Supabase Auth
-            val requestBody = LoginRequest(email = email, password = password)
-            val response: AuthResponse = client.post("https://$projectId.supabase.co/auth/v1/token") {
-                parameter("grant_type", "password")
-                setBody(requestBody)
-            }.body()
+        val deviceId = sessionLocalDataSource.getOrCreateDeviceId()
+        val result = safeApiCall {
+            authRemoteDataSource.login(LoginRequestDto(email = email, password = password, deviceId = deviceId))
+        }
 
-            val userId = response.user.id
-            val accessToken = response.accessToken
-
-            // 2. REACTIVACIÓN AUTOMÁTICA (Soft Undelete)
-            // Actualizamos el perfil para asegurar que is_active = true.
-            // Si ya estaba true, no pasa nada. Si estaba false, se reactiva.
-            client.patch("profiles") {
-                // Importante: Para poder hacer este patch justo al loguear,
-                // pasamos el token recién obtenido
-                headers.remove("Authorization")
-                headers.append("Authorization", "Bearer $accessToken")
-
-                parameter("id", "eq.$userId")
-                setBody(mapOf("is_active" to true))
+        return when (result) {
+            is DiviResult.Error -> result
+            is DiviResult.Success -> {
+                // Signing in ends the local mode: what was done on the device is kept aside to be uploaded
+                if (sessionLocalDataSource.isLocalAccount()) uploader.keepForUpload()
+                persistSession(email, result.data)
             }
-
-            DiviResult.Success(userId)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            DiviResult.Error(DiviError.NetworkError)
         }
     }
 
-    override suspend fun verifyRecoveryOtp(email: String, pin: String): DiviResult<String> {
-        return try {
-            val requestBody = VerifyOtpRequest(email = email, token = pin, type = "recovery")
+    override suspend fun logout() {
+        // Best effort: the local session is cleared even when the server cannot be reached
+        if (!sessionLocalDataSource.isLocalAccount()) {
+            val deviceId = sessionLocalDataSource.getOrCreateDeviceId()
+            safeApiCall { authRemoteDataSource.logout(LogoutRequestDto(deviceId)) }
+        }
+        clearLocalSession()
+    }
 
-            val response: AuthResponse = client.post("https://$projectId.supabase.co/auth/v1/verify") {
-                setBody(requestBody)
-            }.body()
+    private suspend fun clearLocalSession() {
+        sessionLocalDataSource.clearSession()
+        bearerTokenCache.clear()
+        // The cache belongs to the account: expenses and settlements go with the groups (cascade)
+        groupDao.deleteAll()
+    }
 
-            DiviResult.Success(response.accessToken)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            DiviResult.Error(DiviError.NetworkError)
+    override suspend fun deleteAccount(): DiviResult<Unit> =
+        sessionLocalDataSource.activatedOnly {
+            safeApiCall { authRemoteDataSource.deleteAccount() }
+                .map { }
+                .also {
+                    if (it is DiviResult.Success) {
+                        outbox.clear()
+                        clearLocalSession()
+                    }
+                }
+        }
+
+    override suspend fun confirmRegistration(email: String, pin: String): DiviResult<String> =
+        safeApiCall { authRemoteDataSource.register(ConfirmRegistrationRequestDto(email = email, pin = pin)) }
+            .map { it.message }
+
+    override suspend fun createLocalAccount(name: String, email: String) {
+        val userId = generateUuid()
+        sessionLocalDataSource.saveLocalAccount(userId, email)
+        cacheProfile(UserDto(id = userId, email = email, name = name))
+    }
+
+    override fun observeIsLocalAccount(): Flow<Boolean> = sessionLocalDataSource.observeLocalAccount()
+
+    override fun observeIsSignedIn(): Flow<Boolean> = sessionLocalDataSource.observeSignedIn()
+
+    override suspend fun sendRecoveryEmail(email: String): DiviResult<String> =
+        safeApiCall { authRemoteDataSource.recoverPassword(RecoverPasswordRequestDto(email)) }
+            .map { it.message }
+
+    override suspend fun verifyRecoveryPin(email: String, pin: String): DiviResult<String> =
+        safeApiCall { authRemoteDataSource.verifyPin(VerifyPinRequestDto(email = email, pin = pin)) }.map { it.message }
+
+    override suspend fun resetPassword(email: String, pin: String, newPassword: String): DiviResult<String> =
+        safeApiCall {
+            authRemoteDataSource.resetPassword(ResetPasswordRequestDto(email = email, pin = pin, newPassword = newPassword))
+        }.map { it.message }
+
+    override suspend fun getMyProfile(): DiviResult<Profile> {
+        if (sessionLocalDataSource.isLocalAccount()) {
+            return cachedProfile()?.let { DiviResult.Success(it.toDomain()) } ?: DiviResult.Error(DiviError.Unknown)
+        }
+        return safeApiCall { authRemoteDataSource.getMe().also { cacheProfile(it) } }.map { it.toDomain() }
+    }
+
+    override fun observeProfile(): Flow<Profile?> =
+        sessionLocalDataSource.observeProfile().map { json ->
+            json?.let { runCatching { apiJson.decodeFromString(UserDto.serializer(), it) }.getOrNull() }?.toDomain()
+        }
+
+    @OptIn(ExperimentalEncodingApi::class)
+    override fun observeOwnAvatar(): Flow<ByteArray?> =
+        sessionLocalDataSource.observeAvatar().map { encoded -> encoded?.let { runCatching { Base64.decode(it) }.getOrNull() } }
+
+    @OptIn(ExperimentalEncodingApi::class)
+    override suspend fun saveOwnAvatar(jpeg: ByteArray) {
+        sessionLocalDataSource.saveAvatar(Base64.encode(jpeg))
+    }
+
+    override suspend fun updateProfile(changes: ProfileChanges): DiviResult<Profile> {
+        if (sessionLocalDataSource.isLocalAccount()) {
+            val cached = cachedProfile() ?: return DiviResult.Error(DiviError.Unknown)
+            val updated = cached.copy(
+                name = changes.name,
+                phone = changes.phone,
+                birthDate = changes.birthDate,
+                gender = changes.gender?.name
+            )
+            cacheProfile(updated)
+            return DiviResult.Success(updated.toDomain())
+        }
+        return safeApiCall {
+            authRemoteDataSource.updateMe(
+                UpdateProfileRequestDto(
+                    name = changes.name,
+                    phone = changes.phone,
+                    birthDate = changes.birthDate,
+                    gender = changes.gender?.name
+                )
+            ).also { cacheProfile(it) }
+        }.map { it.toDomain() }
+    }
+
+    override suspend fun keepAvatarForUpload(base64Image: String) {
+        sessionLocalDataSource.savePendingAvatar(base64Image)
+    }
+
+    override fun observeAvatarPending(): Flow<Boolean> = sessionLocalDataSource.observeHasPendingAvatar()
+
+    override suspend fun uploadPendingAvatar(): DiviResult<Unit> = sessionLocalDataSource.activatedOnly {
+        val pending = sessionLocalDataSource.getPendingAvatar() ?: return@activatedOnly DiviResult.Success(Unit)
+        val result = safeApiCall { authRemoteDataSource.uploadAvatar(UploadAvatarRequestDto(pending)) }
+        when (result) {
+            is DiviResult.Error -> result
+            is DiviResult.Success -> result.data.imageUrl?.let { url ->
+                cacheAvatarUrl(url)
+                sessionLocalDataSource.clearPendingAvatar()
+                DiviResult.Success(Unit)
+            } ?: DiviResult.Error(DiviError.Unknown)
         }
     }
 
-    override suspend fun verifySignUpOtp(email: String, pin: String): DiviResult<String> {
-        return try {
-            // Pasamos el type="signup" dentro del Body
-            val requestBody = VerifyOtpRequest(email = email, token = pin, type = "signup")
-
-            val response = client.post("https://$projectId.supabase.co/auth/v1/verify") {
-                setBody(requestBody)
-            }
-
-            val responseText = response.bodyAsText()
-
-            val json = Json.parseToJsonElement(responseText).jsonObject
-
-            val userId = json["user"]?.jsonObject?.get("id")?.jsonPrimitive?.content
-                ?: json["id"]?.jsonPrimitive?.content
-                ?: throw Exception("Fallo en verificación. Respuesta de Supabase: $responseText")
-
-            DiviResult.Success(userId)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            DiviResult.Error(DiviError.NetworkError)
-        }
+    private suspend fun cacheProfile(profile: UserDto) {
+        sessionLocalDataSource.saveProfile(apiJson.encodeToString(UserDto.serializer(), profile))
     }
 
-    override suspend fun getAllProfiles(): DiviResult<List<Profile>> {
-        return try {
-            // Nos traemos todos los perfiles activos de la base de datos
-            val response: List<Profile> = client.get("profiles") {
-                parameter("is_active", "eq.true")
-            }.body()
+    private suspend fun cachedProfile(): UserDto? = sessionLocalDataSource.observeProfile().first()
+        ?.let { runCatching { apiJson.decodeFromString(UserDto.serializer(), it) }.getOrNull() }
 
-            DiviResult.Success(response)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            DiviResult.Error(DiviError.NetworkError)
+    private suspend fun cacheAvatarUrl(url: String) {
+        val cached = cachedProfile() ?: return
+        cacheProfile(cached.copy(avatarUrl = url))
+    }
+
+    private suspend fun persistSession(email: String, response: AuthResponseDto): DiviResult<String> {
+        val userId = response.userId
+        val accessToken = response.token
+        val refreshToken = response.refreshToken
+        if (userId == null || accessToken == null || refreshToken == null) {
+            return DiviResult.Error(DiviError.Unknown)
         }
+
+        sessionLocalDataSource.saveSession(Session(userId, email, accessToken, refreshToken))
+        bearerTokenCache.clear()
+        // Changes kept when someone else signed out are only sent by that person; these are of nobody now
+        outbox.discardOfOthers(userId)
+        return DiviResult.Success(userId)
     }
 }

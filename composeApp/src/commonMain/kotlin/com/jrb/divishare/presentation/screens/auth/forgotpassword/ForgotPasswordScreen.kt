@@ -3,196 +3,346 @@ package com.jrb.divishare.presentation.screens.auth.forgotpassword
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jrb.divishare.presentation.common.asString
+import com.jrb.divishare.presentation.component.AdaptiveLayout
+import com.jrb.divishare.presentation.component.AdaptiveScreen
+import com.jrb.divishare.presentation.component.BackToolbar
 import com.jrb.divishare.presentation.component.EmailTextField
+import com.jrb.divishare.presentation.component.FeedbackDialog
+import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
+import com.jrb.divishare.presentation.component.FeedbackType
 import com.jrb.divishare.presentation.component.Labeled
+import com.jrb.divishare.presentation.component.PasswordRequirements
 import com.jrb.divishare.presentation.component.PasswordTextField
 import com.jrb.divishare.presentation.component.PinTextField
 import com.jrb.divishare.presentation.component.TextButtonBox
+import com.jrb.divishare.presentation.component.WindowWidthClass
+import com.jrb.divishare.presentation.component.clearFocusOnTap
+import com.jrb.divishare.presentation.component.showFeedback
+import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.presentation.theme.DiviShareTheme
-import com.jrb.divishare.presentation.component.BackToolbar
 import com.jrb.divishare.utils.Constants
+import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.change_password_instruction
+import divishare.composeapp.generated.resources.change_password_title
+import divishare.composeapp.generated.resources.confirm_password_label
+import divishare.composeapp.generated.resources.enter_email_label
+import divishare.composeapp.generated.resources.forgot_password_appbar
+import divishare.composeapp.generated.resources.ic_empty_inbox
+import divishare.composeapp.generated.resources.next_button
+import divishare.composeapp.generated.resources.ok
+import divishare.composeapp.generated.resources.password
+import divishare.composeapp.generated.resources.password_reset_success_title
+import divishare.composeapp.generated.resources.recovery_pin_label
+import divishare.composeapp.generated.resources.reset_password_button
+import divishare.composeapp.generated.resources.reset_password_instruction
+import divishare.composeapp.generated.resources.reset_password_title
+import divishare.composeapp.generated.resources.set_password_appbar
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import divishare.composeapp.generated.resources.*
-
 import org.koin.compose.viewmodel.koinViewModel
-import androidx.compose.ui.tooling.preview.Preview
+
+private val PanelRadius = 32.dp
+private val PanelPadding = 24.dp
 
 @Composable
 fun ForgotPasswordScreen(
     viewModel: ForgotPasswordViewModel = koinViewModel(),
+    initialEmail: String = "",
     onBack: () -> Unit,
     onNavigateToLogin: () -> Unit
 ) {
-    val state by viewModel.stateStateFlow.collectAsState()
+    val state by viewModel.stateStateFlow.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
+        if (initialEmail.isNotBlank()) viewModel.sendIntent(ForgotPasswordUiIntent.EmailChanged(initialEmail))
         viewModel.effectFlow.collect { effect ->
             when (effect) {
                 is ForgotPasswordUiEffect.NavigateBack -> onBack()
                 is ForgotPasswordUiEffect.NavigateToLogin -> onNavigateToLogin()
-                is ForgotPasswordUiEffect.ShowError -> { /* Mostrar Snackbar */ }
-            }
-        }
-    }
-
-    ForgotPasswordContent(state = state, onIntent = { viewModel.sendIntent(it) })
-}
-
-@Composable
-private fun ForgotPasswordContent(state: ForgotPasswordUiState, onIntent: (ForgotPasswordUiIntent) -> Unit) {
-    val focusManager = LocalFocusManager.current
-
-    val titleKey = if (state.step == ForgotPasswordStep.EMAIL) {
-        stringResource(Res.string.forgot_password_appbar)
-    } else {
-        stringResource(Res.string.set_password_appbar)
-    }
-
-    Scaffold(
-        modifier = Modifier.background(color = MaterialTheme.colorScheme.background).pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) },
-        topBar = { Box(modifier = Modifier.padding(top = 10.dp)) { BackToolbar(title = titleKey, onBack = { onIntent(ForgotPasswordUiIntent.ClickBack) }) } }
-    ) { padding ->
-        Crossfade(
-            targetState = state.step, label = "StepTransition",
-            modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).imePadding()
-        ) { step ->
-            when (step) {
-                ForgotPasswordStep.EMAIL -> EmailStepContent(state, onIntent)
-                ForgotPasswordStep.RESET_PASSWORD -> ResetStepContent(state, onIntent)
-            }
-        }
-    }
-}
-
-@Composable
-private fun EmailStepContent(state: ForgotPasswordUiState, onIntent: (ForgotPasswordUiIntent) -> Unit) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (maxWidth >= 800.dp) {
-            // Desktop design
-            Row(modifier = Modifier.fillMaxSize().padding(32.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f).padding(end = 32.dp)) {
-                    Text(stringResource(Res.string.reset_password_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(stringResource(Res.string.reset_password_instruction), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp), color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
-                    Spacer(modifier = Modifier.height(40.dp))
-                    Image(painter = painterResource(resource = Res.drawable.ic_empty_inbox), contentDescription = null, modifier = Modifier.fillMaxWidth(0.8f), contentScale = ContentScale.Fit)
+                // showFeedback suspends until dismissed, so it must not block the collector
+                is ForgotPasswordUiEffect.ShowError -> launch {
+                    snackbarHostState.showFeedback(effect.message, FeedbackType.ERROR)
                 }
-                Column(
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(32.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)).padding(32.dp)
-                ) {
-                    Labeled(label = stringResource(Res.string.enter_email_label), textColor = Color.White) { EmailTextField(value = state.email, onValueChange = { onIntent(ForgotPasswordUiIntent.EmailChanged(it)) }, inverted = true) }
-                    Spacer(modifier = Modifier.height(32.dp))
-                    TextButtonBox(modifier = Modifier.align(Alignment.CenterHorizontally).width(180.dp).height(48.dp), text = stringResource(Res.string.next_button), enabled = state.isEmailButtonEnabled && !state.isLoading, onClick = { onIntent(ForgotPasswordUiIntent.SubmitEmail) })
-                }
-            }
-        } else {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 16.dp).weight(1f)) {
-                    Text(stringResource(Res.string.reset_password_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(stringResource(Res.string.reset_password_instruction), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp), color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
-                }
-                Column(Modifier.fillMaxWidth().weight(2.5f).clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)).padding(24.dp)) {
-                    Labeled(label = stringResource(Res.string.enter_email_label), textColor = Color.White) { EmailTextField(state.email, { onIntent(ForgotPasswordUiIntent.EmailChanged(it)) }, inverted = true) }
-                    Spacer(modifier = Modifier.height(24.dp))
-                    TextButtonBox(modifier = Modifier.align(Alignment.CenterHorizontally).width(180.dp).height(48.dp), text = stringResource(Res.string.next_button), enabled = state.isEmailButtonEnabled && !state.isLoading, onClick = { onIntent(ForgotPasswordUiIntent.SubmitEmail) })
-                    Spacer(modifier = Modifier.weight(1f))
-                    Image(painter = painterResource(resource = Res.drawable.ic_empty_inbox), contentDescription = null, modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.Fit)
+                is ForgotPasswordUiEffect.ShowMessage -> launch {
+                    snackbarHostState.showFeedback(effect.message, FeedbackType.SUCCESS)
                 }
             }
         }
     }
-}
 
-@Composable
-private fun ResetStepContent(state: ForgotPasswordUiState, onIntent: (ForgotPasswordUiIntent) -> Unit) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (maxWidth >= 800.dp) {
-            Row(modifier = Modifier.fillMaxSize().padding(32.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f).padding(end = 32.dp)) {
-                    Text(stringResource(Res.string.change_password_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(Res.string.change_password_instruction, Constants.OTP_LENGTH),
-                        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Labeled(stringResource(Res.string.recovery_pin_label)) { PinTextField(state.pin, { onIntent(ForgotPasswordUiIntent.PinChanged(it)) }, false, Constants.OTP_LENGTH) }
-                    Labeled(stringResource(Res.string.password)) { PasswordTextField(state.newPassword, { onIntent(ForgotPasswordUiIntent.PasswordChanged(it)) }, false) }
-                    Labeled(stringResource(Res.string.confirm_password_label)) { PasswordTextField(state.confirmPassword, { onIntent(ForgotPasswordUiIntent.ConfirmPasswordChanged(it)) }, false) }
-                    Spacer(modifier = Modifier.height(32.dp))
-                    TextButtonBox(modifier = Modifier.align(Alignment.CenterHorizontally).width(200.dp).height(48.dp), text = stringResource(Res.string.reset_password_button), enabled = state.isResetButtonEnabled && !state.isLoading, onClick = { onIntent(ForgotPasswordUiIntent.SubmitReset) })
-                }
-            }
-        } else {
-            Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 16.dp)) {
-                Text(stringResource(Res.string.change_password_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(stringResource(Res.string.change_password_instruction, Constants.OTP_LENGTH), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp), color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
-                Spacer(modifier = Modifier.height(32.dp))
-                Labeled(stringResource(Res.string.recovery_pin_label)) { PinTextField(state.pin, { onIntent(ForgotPasswordUiIntent.PinChanged(it)) }, false, Constants.OTP_LENGTH) }
-                Labeled(stringResource(Res.string.password)) { PasswordTextField(state.newPassword, { onIntent(ForgotPasswordUiIntent.PasswordChanged(it)) }, false) }
-                Labeled(stringResource(Res.string.confirm_password_label)) { PasswordTextField(state.confirmPassword, { onIntent(ForgotPasswordUiIntent.ConfirmPasswordChanged(it)) }, false) }
-                Spacer(modifier = Modifier.height(32.dp))
-                TextButtonBox(modifier = Modifier.align(Alignment.CenterHorizontally).width(200.dp).height(48.dp), text = stringResource(Res.string.reset_password_button), enabled = state.isResetButtonEnabled && !state.isLoading, onClick = { onIntent(ForgotPasswordUiIntent.SubmitReset) })
-            }
-        }
+    Box(modifier = Modifier.fillMaxSize()) {
+        ForgotPasswordContent(state = state, onIntent = viewModel::sendIntent)
+        FeedbackSnackbarHost(snackbarHostState)
     }
-}
 
-@Preview(name = "Step 1: Email - Landscape", widthDp = 800, heightDp = 400)
-@Composable
-private fun PreviewStep1Landscape() {
-    DiviShareTheme { ForgotPasswordContent(state = ForgotPasswordUiState(step = ForgotPasswordStep.EMAIL, email = ""), onIntent = {}) }
-}
-
-@Preview(name = "Step 2: Reset - Landscape", widthDp = 800, heightDp = 400)
-@Composable
-private fun PreviewStep2Landscape() {
-    DiviShareTheme { ForgotPasswordContent(state = ForgotPasswordUiState(step = ForgotPasswordStep.RESET_PASSWORD, pin = ""), onIntent = {}) }
-}
-
-@Preview(name = "Step 1: Email")
-@Composable
-private fun PreviewStep1() {
-    DiviShareTheme {
-        ForgotPasswordContent(
-            state = ForgotPasswordUiState(step = ForgotPasswordStep.EMAIL, email = ""),
-            onIntent = {}
+    state.resetSuccessMessage?.let { message ->
+        FeedbackDialog(
+            title = stringResource(Res.string.password_reset_success_title),
+            message = message.asString(),
+            confirmText = stringResource(Res.string.ok),
+            onConfirm = { viewModel.sendIntent(ForgotPasswordUiIntent.DismissResetSuccess) }
         )
     }
 }
 
-@Preview(name = "Step 2: Reset")
 @Composable
-private fun PreviewStep2() {
-    DiviShareTheme {
-        ForgotPasswordContent(
-            state = ForgotPasswordUiState(step = ForgotPasswordStep.RESET_PASSWORD, pin = ""),
-            onIntent = {}
+private fun ForgotPasswordContent(
+    state: ForgotPasswordUiState,
+    onIntent: (ForgotPasswordUiIntent) -> Unit
+) {
+    Crossfade(targetState = state.step) { step ->
+        when (step) {
+            ForgotPasswordStep.EMAIL -> EmailStep(state, onIntent)
+            ForgotPasswordStep.RESET_PASSWORD -> ResetStep(state, onIntent)
+        }
+    }
+}
+
+@Composable
+private fun StepHeader(title: String, instruction: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Text(
+            text = instruction,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
+
+@Composable
+private fun InboxImage(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(Res.drawable.ic_empty_inbox),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun EmailForm(state: ForgotPasswordUiState, onIntent: (ForgotPasswordUiIntent) -> Unit) {
+    Labeled(
+        label = stringResource(Res.string.enter_email_label),
+        textColor = MaterialTheme.colorScheme.onPrimary
+    ) {
+        EmailTextField(
+            value = state.email,
+            onValueChange = { onIntent(ForgotPasswordUiIntent.EmailChanged(it)) },
+            inverted = true
+        )
+    }
+
+    Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
+
+    TextButtonBox(
+        modifier = Modifier.width(180.dp),
+        text = stringResource(Res.string.next_button),
+        enabled = state.isEmailButtonEnabled && !state.isLoading,
+        onClick = { onIntent(ForgotPasswordUiIntent.SubmitEmail) }
+    )
+}
+
+@Composable
+private fun EmailPanel(
+    shape: RoundedCornerShape,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+            .padding(PanelPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        content = content
+    )
+}
+
+@Composable
+private fun EmailStep(state: ForgotPasswordUiState, onIntent: (ForgotPasswordUiIntent) -> Unit) {
+    val title = stringResource(Res.string.reset_password_title)
+    val instruction = stringResource(Res.string.reset_password_instruction)
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                )
+                .clearFocusOnTap()
+        ) {
+            BackToolbar(
+                title = stringResource(Res.string.forgot_password_appbar),
+                onBack = { onIntent(ForgotPasswordUiIntent.ClickBack) }
+            )
+
+            AdaptiveLayout(Modifier.weight(1f).fillMaxWidth()) { widthClass ->
+                if (widthClass == WindowWidthClass.Expanded) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                            .padding(DiviShareDimens.SpacingExtraLarge),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingExtraLarge)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            StepHeader(title, instruction)
+                            Spacer(modifier = Modifier.height(DiviShareDimens.SpacingExtraLarge))
+                            InboxImage(Modifier.fillMaxWidth(0.8f))
+                        }
+                        EmailPanel(
+                            shape = RoundedCornerShape(PanelRadius),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            EmailForm(state, onIntent)
+                        }
+                    }
+                } else {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = DiviShareDimens.ScreenPadding)
+                                .padding(top = DiviShareDimens.SpacingMedium)
+                        ) {
+                            StepHeader(title, instruction)
+                        }
+                        EmailPanel(
+                            shape = RoundedCornerShape(topStart = PanelRadius, topEnd = PanelRadius),
+                            modifier = Modifier.fillMaxWidth().weight(2.5f)
+                        ) {
+                            EmailForm(state, onIntent)
+                            Spacer(modifier = Modifier.weight(1f))
+                            InboxImage(Modifier.fillMaxWidth().widthIn(max = 320.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResetStep(state: ForgotPasswordUiState, onIntent: (ForgotPasswordUiIntent) -> Unit) {
+    AdaptiveScreen(
+        topBar = {
+            BackToolbar(
+                title = stringResource(Res.string.set_password_appbar),
+                onBack = { onIntent(ForgotPasswordUiIntent.ClickBack) }
+            )
+        },
+        hero = {
+            StepHeader(
+                title = stringResource(Res.string.change_password_title),
+                instruction = stringResource(Res.string.change_password_instruction, Constants.OTP_LENGTH)
+            )
+        }
+    ) {
+        Labeled(label = stringResource(Res.string.recovery_pin_label)) {
+            PinTextField(
+                value = state.pin,
+                onValueChange = { onIntent(ForgotPasswordUiIntent.PinChanged(it)) },
+                shakeTrigger = state.pinErrorCount
+            )
+        }
+        if (state.isPinVerified) {
+            Labeled(label = stringResource(Res.string.password)) {
+                PasswordTextField(
+                    value = state.newPassword,
+                    onValueChange = { onIntent(ForgotPasswordUiIntent.PasswordChanged(it)) }
+                )
+            }
+            PasswordRequirements(password = state.newPassword, showErrors = state.showPasswordErrors)
+            Labeled(label = stringResource(Res.string.confirm_password_label)) {
+                PasswordTextField(
+                    value = state.confirmPassword,
+                    onValueChange = { onIntent(ForgotPasswordUiIntent.ConfirmPasswordChanged(it)) }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
+
+        TextButtonBox(
+            modifier = Modifier.width(200.dp),
+            text = stringResource(Res.string.reset_password_button),
+            enabled = state.isPinVerified && !state.isLoading,
+            onClick = { onIntent(ForgotPasswordUiIntent.SubmitReset) }
+        )
+    }
+}
+
+@Composable
+private fun ForgotPasswordPreviewContent(step: ForgotPasswordStep, darkTheme: Boolean = false) {
+    DiviShareTheme(darkTheme = darkTheme) {
+        ForgotPasswordContent(state = ForgotPasswordUiState(step = step), onIntent = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 740, name = "Email - Compact")
+@Composable
+private fun EmailCompactPreview() = ForgotPasswordPreviewContent(ForgotPasswordStep.EMAIL)
+
+@Preview(showBackground = true, widthDp = 900, heightDp = 600, name = "Email - Expanded")
+@Composable
+private fun EmailExpandedPreview() = ForgotPasswordPreviewContent(ForgotPasswordStep.EMAIL)
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 740, name = "Email - Compact dark")
+@Composable
+private fun EmailDarkPreview() = ForgotPasswordPreviewContent(ForgotPasswordStep.EMAIL, darkTheme = true)
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 740, name = "Reset - Compact")
+@Composable
+private fun ResetCompactPreview() = ForgotPasswordPreviewContent(ForgotPasswordStep.RESET_PASSWORD)
+
+@Preview(showBackground = true, widthDp = 900, heightDp = 600, name = "Reset - Expanded")
+@Composable
+private fun ResetExpandedPreview() = ForgotPasswordPreviewContent(ForgotPasswordStep.RESET_PASSWORD)

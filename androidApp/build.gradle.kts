@@ -1,8 +1,15 @@
+import java.util.Properties
+
 plugins {
     // No kotlin-android plugin: Kotlin support is built into AGP 9
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+}
+
+// Release signing comes from keystore.properties (see BUILDING.md); the file is never committed
+val keystoreProperties = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {
@@ -13,8 +20,19 @@ android {
         applicationId = "com.jrb.divishare"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        // Raise them per build with -PappVersionCode=2 -PappVersionName=1.1
+        versionCode = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 1
+        versionName = (project.findProperty("appVersionName") as String?) ?: "1.0"
+    }
+    signingConfigs {
+        if (keystoreProperties.isNotEmpty()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
     }
     packaging {
         resources {
@@ -24,6 +42,8 @@ android {
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
+            // Without a keystore the release APK is signed with the debug key, so it can still be installed to test
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

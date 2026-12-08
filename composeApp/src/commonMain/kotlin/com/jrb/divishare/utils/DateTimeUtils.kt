@@ -48,3 +48,18 @@ fun formatMillisWithTimeNow(): String {
 
     return "$hour:$minute $amPm $day-$month-$year" // 00:00 AM 00-Jan-0000
 }
+
+fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
+
+// The date dialog gives "dd/MM/yyyy"; the server stores ISO "yyyy-MM-dd"
+fun displayDateToIso(display: String): String? {
+    val parts = display.split("/")
+    if (parts.size != 3 || parts[2].length != 4) return null
+    return "${parts[2]}-${parts[1]}-${parts[0]}"
+}
+
+fun isoDateToDisplay(iso: String?): String {
+    val parts = iso?.split("-") ?: return ""
+    if (parts.size != 3) return ""
+    return "${parts[2]}/${parts[1]}/${parts[0]}"
+}
