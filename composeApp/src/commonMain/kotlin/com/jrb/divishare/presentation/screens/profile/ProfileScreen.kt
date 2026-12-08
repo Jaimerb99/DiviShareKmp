@@ -4,6 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -13,8 +19,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,7 +65,8 @@ import com.jrb.divishare.domain.model.countryOf
 import com.jrb.divishare.platform.ImagePicker
 import com.jrb.divishare.platform.rememberImagePicker
 import com.jrb.divishare.presentation.component.ApproximateAmount
-import com.jrb.divishare.presentation.component.BackToolbar
+import com.jrb.divishare.presentation.component.FloatingBackButton
+import com.jrb.divishare.presentation.component.FloatingBackSize
 import com.jrb.divishare.presentation.component.DateBox
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudUpload
@@ -88,6 +95,7 @@ import com.jrb.divishare.utils.thumbnailUrl
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.birthday_label
 import divishare.composeapp.generated.resources.cancel
+import divishare.composeapp.generated.resources.email
 import divishare.composeapp.generated.resources.gender_female
 import divishare.composeapp.generated.resources.gender_label
 import divishare.composeapp.generated.resources.gender_male
@@ -127,6 +135,7 @@ private val CameraBadgeSize = 34.dp
 private val ContentMaxWidth = 560.dp
 private val HeaderActionHeight = 36.dp
 private val HeaderTopPadding = 12.dp
+private val EditIconSize = 16.dp
 private const val AVATAR_THUMBNAIL_PX = 256
 private const val SECONDARY_TEXT_ALPHA = 0.75f
 
@@ -169,12 +178,8 @@ private fun ProfileContent(
     showBackButton: Boolean,
     onIntent: (ProfileUiIntent) -> Unit
 ) {
-    Scaffold(
-        // The screen is understood without a title; the bar only exists to give the way back
-        topBar = {
-            if (showBackButton) BackToolbar(onBack = { onIntent(ProfileUiIntent.ClickBack) })
-        }
-    ) { padding ->
+    // The screen is understood without a title: the way back floats over the content, which scrolls up to the status bar
+    Scaffold { padding ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (state.isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
@@ -189,7 +194,7 @@ private fun ProfileContent(
                     .verticalScroll(rememberScrollState())
                     .padding(
                         start = DiviShareDimens.ScreenPadding,
-                        top = DiviShareDimens.SpacingMedium,
+                        top = if (showBackButton) FloatingBackSize + DiviShareDimens.SpacingSmall else DiviShareDimens.SpacingMedium,
                         end = DiviShareDimens.ScreenPadding,
                         bottom = DiviShareDimens.SpacingMedium + LocalBottomBarInset.current
                     ),
@@ -205,6 +210,13 @@ private fun ProfileContent(
                     AboutCard(state = state)
                     DestructiveButton(text = stringResource(Res.string.profile_logout), onClick = { onIntent(ProfileUiIntent.ClickLogout) })
                 }
+            }
+
+            if (showBackButton) {
+                FloatingBackButton(
+                    onBack = { onIntent(ProfileUiIntent.ClickBack) },
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = DiviShareDimens.SpacingSmall, top = DiviShareDimens.SpacingExtraSmall)
+                )
             }
         }
     }
@@ -289,9 +301,8 @@ private fun ActivationDialogs(state: ProfileUiState, onIntent: (ProfileUiIntent)
 @Composable
 private fun ProfileHeader(state: ProfileUiState, onIntent: (ProfileUiIntent) -> Unit) {
     val profile = state.profile
-    val country = countryOf(state.countryIso)
-    // What is left of the action row's height once the picture reaches its middle
-    val belowActions = (AvatarSize / 2 - HeaderTopPadding - HeaderActionHeight).coerceAtLeast(0.dp) + DiviShareDimens.SpacingMedium
+    // The lower half of the picture overlaps the card, so the name starts below it
+    val belowPicture = (AvatarSize / 2 - HeaderTopPadding).coerceAtLeast(0.dp) + DiviShareDimens.SpacingMedium
 
     Box(modifier = Modifier.fillMaxWidth().padding(top = AvatarSize / 2)) {
         Surface(
@@ -304,16 +315,7 @@ private fun ProfileHeader(state: ProfileUiState, onIntent: (ProfileUiIntent) -> 
                 modifier = Modifier.padding(start = DiviShareDimens.SpacingMedium, end = DiviShareDimens.SpacingMedium, top = HeaderTopPadding, bottom = DiviShareDimens.SpacingLarge),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(modifier = Modifier.fillMaxWidth().heightIn(min = HeaderActionHeight), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        if (state.phone.isNotBlank()) PhonePill(text = "${country.flag} ${country.dialPrefix}")
-                    }
-                    Spacer(modifier = Modifier.width(AvatarSize))
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                        if (!state.isEditing) EditButton(onClick = { onIntent(ProfileUiIntent.ClickEdit) })
-                    }
-                }
-                Spacer(modifier = Modifier.height(belowActions))
+                Spacer(modifier = Modifier.height(belowPicture))
                 Text(
                     text = state.name.ifBlank { profile?.name.orEmpty() },
                     style = MaterialTheme.typography.headlineSmall,
@@ -322,13 +324,10 @@ private fun ProfileHeader(state: ProfileUiState, onIntent: (ProfileUiIntent) -> 
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = profile?.email.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = SECONDARY_TEXT_ALPHA),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (!state.isEditing) {
+                    Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
+                    EditButton(onClick = { onIntent(ProfileUiIntent.ClickEdit) })
+                }
             }
         }
         PhotoPicker(
@@ -336,23 +335,6 @@ private fun ProfileHeader(state: ProfileUiState, onIntent: (ProfileUiIntent) -> 
             modifier = Modifier.align(Alignment.TopCenter).offset(y = -AvatarSize / 2),
             onClick = { onIntent(ProfileUiIntent.ClickPhoto) },
             onRetryUpload = { onIntent(ProfileUiIntent.RetryPhotoUpload) }
-        )
-    }
-}
-
-@Composable
-private fun PhonePill(text: String) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingMedium, vertical = DiviShareDimens.SpacingSmall)
         )
     }
 }
@@ -369,6 +351,8 @@ private fun EditButton(onClick: () -> Unit) {
             contentColor = MaterialTheme.colorScheme.primaryContainer
         )
     ) {
+        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(EditIconSize))
+        Spacer(modifier = Modifier.width(DiviShareDimens.SpacingExtraSmall))
         Text(text = stringResource(Res.string.profile_edit), style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
@@ -515,9 +499,11 @@ private fun AboutCard(state: ProfileUiState) {
     val notSet = stringResource(Res.string.profile_not_set)
     val country = countryOf(state.countryIso)
     SectionCard(title = stringResource(Res.string.profile_about)) {
+        InfoRow(label = stringResource(Res.string.email), value = state.profile?.email.orEmpty().ifBlank { notSet })
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         InfoRow(
             label = stringResource(Res.string.phone_label),
-            value = state.phone.takeIf { it.isNotBlank() }?.let { "${country.dialPrefix} $it" } ?: notSet
+            value = state.phone.takeIf { it.isNotBlank() }?.let { "${country.flag} ${country.dialPrefix} $it" } ?: notSet
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         InfoRow(label = stringResource(Res.string.birthday_label), value = state.birthDate.ifBlank { notSet })
@@ -563,6 +549,7 @@ private fun EditSection(state: ProfileUiState, onIntent: (ProfileUiIntent) -> Un
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProfileForm(state: ProfileUiState, onIntent: (ProfileUiIntent) -> Unit) {
     Labeled(label = stringResource(Res.string.name_label)) {
@@ -586,8 +573,11 @@ private fun ProfileForm(state: ProfileUiState, onIntent: (ProfileUiIntent) -> Un
         DateBox(dateText = state.birthDate, onClick = { onIntent(ProfileUiIntent.ClickDate) })
     }
     Labeled(label = stringResource(Res.string.gender_label)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)) {
-            items(Gender.entries) { gender ->
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall),
+            verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
+        ) {
+            Gender.entries.forEach { gender ->
                 FilterChip(
                     selected = state.gender == gender,
                     onClick = { onIntent(ProfileUiIntent.GenderSelected(gender)) },
@@ -617,16 +607,17 @@ private fun Gender.label(): StringResource = when (this) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PhotoSourceSheet(
+internal fun PhotoSourceSheet(
     canTakePhoto: Boolean,
     onTakePhoto: () -> Unit,
     onChooseFromGallery: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    title: String = stringResource(Res.string.photo_sheet_title)
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.padding(bottom = DiviShareDimens.SpacingLarge)) {
             Text(
-                text = stringResource(Res.string.photo_sheet_title),
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = DiviShareDimens.ScreenPadding, vertical = DiviShareDimens.SpacingSmall)

@@ -1,5 +1,8 @@
 package com.jrb.divishare.presentation.component
 
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -150,7 +153,9 @@ fun LoginToolbar() {
 @Composable
 fun BackToolbar(
     onBack: () -> Unit,
-    title: String = ""
+    title: String = "",
+    // For screens whose container does not already keep the content out of the status bar
+    respectStatusBar: Boolean = false
 ) {
     CenterAlignedTopAppBar(
         title = { Text(text = title, style = MaterialTheme.typography.titleLarge) },
@@ -162,7 +167,7 @@ fun BackToolbar(
                 )
             }
         },
-        windowInsets = WindowInsets(0.dp),
+        windowInsets = if (respectStatusBar) WindowInsets.statusBars else WindowInsets(0.dp),
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
             titleContentColor = MaterialTheme.colorScheme.primary,
@@ -170,3 +175,26 @@ fun BackToolbar(
         )
     )
 }
+
+/** A round way back that floats over a screen, so the content can scroll up to the status bar behind it. */
+@Composable
+fun FloatingBackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onBack,
+        modifier = modifier.size(FloatingBackSize),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = FLOATING_BACK_ALPHA),
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        shadowElevation = 2.dp
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(Res.string.back_desc)
+            )
+        }
+    }
+}
+
+val FloatingBackSize = 44.dp
+private const val FLOATING_BACK_ALPHA = 0.9f

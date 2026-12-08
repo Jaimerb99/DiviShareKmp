@@ -22,6 +22,7 @@ class JoinGroupViewModel(
             is JoinGroupUiIntent.ClickCheckCode -> checkCode()
             is JoinGroupUiIntent.SelectMember -> updateState { copy(claimMemberId = intent.memberId) }
             is JoinGroupUiIntent.ClickJoin -> join()
+            is JoinGroupUiIntent.Reset -> updateState { JoinGroupUiState() }
             is JoinGroupUiIntent.ClickBack ->
                 if (currentState.preview != null) updateState { copy(preview = null, claimMemberId = null) }
                 else sendEffect(JoinGroupUiEffect.NavigateBack)

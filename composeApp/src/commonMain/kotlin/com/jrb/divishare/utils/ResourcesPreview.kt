@@ -105,7 +105,9 @@ fun FullResourceLibraryPreview() {
                     "Login Image" to Res.drawable.logini_image,
                     "Onboarding 1" to Res.drawable.onboarding1,
                     "Onboarding 2" to Res.drawable.onboarding2,
-                    "Onboarding 3" to Res.drawable.onboarding3
+                    "Onboarding 3" to Res.drawable.onboarding3,
+                    "Onboarding 4" to Res.drawable.onboarding4,
+                    "Onboarding 5" to Res.drawable.onboarding5
                 )
 
                 items(allResources) { (name, res) ->

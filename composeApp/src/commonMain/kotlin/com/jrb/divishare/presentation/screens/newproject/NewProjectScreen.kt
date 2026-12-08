@@ -19,6 +19,7 @@ import com.jrb.divishare.domain.model.DEFAULT_GROUP_ICON
 import com.jrb.divishare.domain.model.Profile
 import com.jrb.divishare.presentation.component.*
 import com.jrb.divishare.presentation.model.toGroupIcon
+import com.jrb.divishare.presentation.screens.joingroup.JoinGroupSheet
 import com.jrb.divishare.presentation.theme.DiviShareTheme
 import divishare.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.painterResource
@@ -29,8 +30,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun NewProjectScreen(
     viewModel: NewProjectViewModel = koinViewModel(),
     onBack: () -> Unit,
-    onNavigateToProject: (String) -> Unit,
-    onNavigateToJoinGroup: () -> Unit
+    onNavigateToProject: (String) -> Unit
 ) {
     val state by viewModel.stateStateFlow.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -43,7 +43,6 @@ fun NewProjectScreen(
             when (effect) {
                 is NewProjectUiEffect.NavigateBack -> onBack()
                 is NewProjectUiEffect.NavigateToProject -> onNavigateToProject(effect.projectId)
-                is NewProjectUiEffect.NavigateToJoinGroup -> onNavigateToJoinGroup()
                 is NewProjectUiEffect.RequestContactsPermission -> requestContactsPermission()
                 // showFeedback suspends until dismissed, so it must not block the collector
                 is NewProjectUiEffect.ShowError -> launch {
@@ -58,6 +57,12 @@ fun NewProjectScreen(
             state = state,
             onIntent = viewModel::sendIntent
         )
+        if (state.showJoinSheet) {
+            JoinGroupSheet(
+                onDismiss = { viewModel.sendIntent(NewProjectUiIntent.DismissSheets) },
+                onJoined = onNavigateToProject
+            )
+        }
         FeedbackSnackbarHost(snackbarHostState)
     }
 }
@@ -74,7 +79,8 @@ fun NewProjectContent(
         topBar = {
             BackToolbar(
                 title = stringResource(Res.string.new_project_appbar),
-                onBack = { onIntent(NewProjectUiIntent.ClickBack) }
+                onBack = { onIntent(NewProjectUiIntent.ClickBack) },
+                respectStatusBar = true
             )
         }
     ) { padding ->
@@ -244,6 +250,10 @@ fun NewProjectContent(
                 onSearchContactsClick = { onIntent(NewProjectUiIntent.ClickSyncContacts) },
                 availableContacts = state.availableContacts,
                 onContactToggle = { onIntent(NewProjectUiIntent.ToggleContactSelection(it)) },
+                onAddManually = {
+                    onIntent(NewProjectUiIntent.DismissSheets)
+                    onIntent(NewProjectUiIntent.ClickAddManually)
+                },
                 onDismiss = { onIntent(NewProjectUiIntent.DismissSheets) }
             )
         }

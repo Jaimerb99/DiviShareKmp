@@ -38,7 +38,7 @@ class NewProjectViewModel(
             is NewProjectUiIntent.TypeChanged -> updateState { copy(projectType = intent.type, showIconPicker = false) }
             is NewProjectUiIntent.ClickIconPicker -> updateState { copy(showIconPicker = true) }
             is NewProjectUiIntent.DismissSheets -> updateState {
-                copy(showManualAddSheet = false, showContactsSheet = false, showIconPicker = false)
+                copy(showManualAddSheet = false, showContactsSheet = false, showIconPicker = false, showJoinSheet = false)
             }
             is NewProjectUiIntent.ManualNameChanged -> updateState {
                 copy(manualName = intent.name, isManualNameInvalid = intent.name.isNotBlank() && !isValidPersonName(intent.name.trim()))
@@ -52,7 +52,7 @@ class NewProjectViewModel(
             is NewProjectUiIntent.SearchQueryChanged -> updateState { copy(searchQuery = intent.query) }
             is NewProjectUiIntent.ClickBack -> sendEffect(NewProjectUiEffect.NavigateBack)
             is NewProjectUiIntent.ClickCreate -> createProject()
-            is NewProjectUiIntent.ClickJoinWithCode -> sendEffect(NewProjectUiEffect.NavigateToJoinGroup)
+            is NewProjectUiIntent.ClickJoinWithCode -> updateState { copy(showJoinSheet = true) }
             is NewProjectUiIntent.ClickAddManually ->
                 updateState { copy(showManualAddSheet = true, manualEmail = "", emailSearch = EmailSearch.Idle) }
             is NewProjectUiIntent.ClickAddFromContacts -> updateState { copy(showContactsSheet = true) }

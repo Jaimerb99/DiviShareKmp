@@ -16,7 +16,6 @@ import com.jrb.divishare.presentation.screens.auth.forgotpassword.ForgotPassword
 import com.jrb.divishare.presentation.screens.auth.login.LoginScreen
 import com.jrb.divishare.presentation.screens.auth.registration.RegistrationScreen
 import com.jrb.divishare.presentation.screens.home.HomeScreen
-import com.jrb.divishare.presentation.screens.joingroup.JoinGroupScreen
 import com.jrb.divishare.presentation.screens.newproject.NewProjectScreen
 import com.jrb.divishare.presentation.screens.profile.ProfileScreen
 import com.jrb.divishare.presentation.screens.onboarding.OnboardingScreen
@@ -117,23 +116,16 @@ fun AppNavigation(
         composable<Route.NewProject> {
             NewProjectScreen(
                 onBack = { navController.popBackStack() },
-                onNavigateToProject = { _ -> navController.popBackStack(Route.Home, false) },
-                onNavigateToJoinGroup = { navController.navigate(Route.JoinGroup) }
+                onNavigateToProject = { _ -> navController.popBackStack(Route.Home, false) }
             )
         }
 
-        composable<Route.JoinGroup> {
-            JoinGroupScreen(
-                onBack = { navController.popBackStack() },
-                onNavigateToHome = { navController.popBackStack(Route.Home, false) }
-            )
-        }
     }
 }
 
 // The screens that need a session; the rest (splash, onboarding and the sign-in flow) must not be thrown to the login
 private fun NavHostController.isInsideSignedInArea(): Boolean {
     val destination = currentDestination ?: return false
-    return listOf(Route.Home::class, Route.Profile::class, Route.NewProject::class, Route.JoinGroup::class)
+    return listOf(Route.Home::class, Route.Profile::class, Route.NewProject::class)
         .any { destination.hasRoute(it) }
 }

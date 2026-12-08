@@ -1,6 +1,12 @@
 package com.jrb.divishare.presentation.screens.joingroup
 
 import androidx.compose.foundation.layout.Arrangement
+import com.jrb.divishare.presentation.component.sheetImePadding
+import com.jrb.divishare.presentation.component.CloseKeyboardOnBack
+import com.jrb.divishare.platform.PlatformBackHandler
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jrb.divishare.domain.model.ClaimableMember
 import com.jrb.divishare.domain.model.InvitationPreview
-import com.jrb.divishare.presentation.component.BackToolbar
 import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
 import com.jrb.divishare.presentation.component.FeedbackType
 import com.jrb.divishare.presentation.component.Labeled
@@ -60,11 +65,13 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+/** Joining with an invitation code happens over the screen it was asked from, so nothing is left behind to come back to. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun JoinGroupScreen(
+fun JoinGroupSheet(
     viewModel: JoinGroupViewModel = koinViewModel(),
-    onBack: () -> Unit,
-    onNavigateToHome: () -> Unit
+    onDismiss: () -> Unit,
+    onJoined: (String) -> Unit
 ) {
     val state by viewModel.stateStateFlow.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -72,8 +79,8 @@ fun JoinGroupScreen(
     LaunchedEffect(Unit) {
         viewModel.effectFlow.collect { effect ->
             when (effect) {
-                is JoinGroupUiEffect.NavigateBack -> onBack()
-                is JoinGroupUiEffect.NavigateToHome -> onNavigateToHome()
+                is JoinGroupUiEffect.NavigateBack -> onDismiss()
+                is JoinGroupUiEffect.NavigateToHome -> onJoined(effect.groupId)
                 // showFeedback suspends until dismissed, so it must not block the collector
                 is JoinGroupUiEffect.ShowError -> launch {
                     snackbarHostState.showFeedback(effect.message, FeedbackType.ERROR)
@@ -81,10 +88,16 @@ fun JoinGroupScreen(
             }
         }
     }
+    // The next time the sheet opens it starts from the code again
+    DisposableEffect(Unit) { onDispose { viewModel.sendIntent(JoinGroupUiIntent.Reset) } }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        JoinGroupContent(state = state, onIntent = viewModel::sendIntent)
-        FeedbackSnackbarHost(snackbarHostState)
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        PlatformBackHandler(enabled = state.preview != null) { viewModel.sendIntent(JoinGroupUiIntent.ClickBack) }
+        CloseKeyboardOnBack()
+        Box {
+            JoinGroupContent(state = state, onIntent = viewModel::sendIntent)
+            FeedbackSnackbarHost(snackbarHostState)
+        }
     }
 }
 
@@ -93,35 +106,27 @@ fun JoinGroupContent(
     state: JoinGroupUiState,
     onIntent: (JoinGroupUiIntent) -> Unit
 ) {
-    Scaffold(
-        topBar = {
-            BackToolbar(
-                title = stringResource(Res.string.join_group_appbar),
-                onBack = { onIntent(JoinGroupUiIntent.ClickBack) }
-            )
-        }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = DiviShareDimens.FormMaxWidth)
-                    .fillMaxWidth()
-                    .padding(DiviShareDimens.ScreenPadding)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                val preview = state.preview
-                if (preview == null) {
-                    CodeStep(state = state, onIntent = onIntent)
-                } else {
-                    PreviewStep(preview = preview, state = state, onIntent = onIntent)
-                }
-            }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .sheetImePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = DiviShareDimens.ScreenPadding)
+            .padding(bottom = DiviShareDimens.SpacingExtraLarge),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(Res.string.join_group_appbar),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
+        val preview = state.preview
+        if (preview == null) {
+            CodeStep(state = state, onIntent = onIntent)
+        } else {
+            PreviewStep(preview = preview, state = state, onIntent = onIntent)
         }
     }
 }

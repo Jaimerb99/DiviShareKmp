@@ -1,11 +1,20 @@
 package com.jrb.divishare.presentation.component
 
+import androidx.compose.material3.Surface
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -30,6 +39,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Alignment
@@ -38,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jrb.divishare.domain.model.ContactMatch
+import com.jrb.divishare.platform.PlatformBackHandler
 import com.jrb.divishare.presentation.common.EmailSearch
 import com.jrb.divishare.presentation.common.UiText
 import com.jrb.divishare.presentation.common.asString
@@ -51,7 +63,9 @@ import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.add_btn
 import divishare.composeapp.generated.resources.add_participant_title
 import divishare.composeapp.generated.resources.contacts_denied
-import divishare.composeapp.generated.resources.contacts_empty
+import divishare.composeapp.generated.resources.contacts_empty_action
+import divishare.composeapp.generated.resources.contacts_empty_hint
+import divishare.composeapp.generated.resources.contacts_empty_title
 import divishare.composeapp.generated.resources.contacts_explanation
 import divishare.composeapp.generated.resources.contacts_local_numbers_tip
 import divishare.composeapp.generated.resources.contacts_unavailable
@@ -71,6 +85,19 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val FOUND_AVATAR_PX = 96
+
+/** The first back gesture closes the keyboard and only the next one closes the sheet. */
+@Composable
+internal fun CloseKeyboardOnBack() {
+    val density = LocalDensity.current
+    val keyboardVisible = WindowInsets.ime.getBottom(density) > 0 || LocalRootImeHeight.current > 0.dp
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    PlatformBackHandler(enabled = keyboardVisible) {
+        keyboard?.hide()
+        focusManager.clearFocus()
+    }
+}
 
 @Composable
 private fun SheetTitle(text: String) {
@@ -125,14 +152,16 @@ fun AddManualParticipantSheet(
     onAddClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val nameFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { nameFocus.requestFocus() }
     val found = (emailSearch as? EmailSearch.Found)?.match
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
+        CloseKeyboardOnBack()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // The sheet grows above the keyboard instead of being covered by it
+                .sheetImePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = DiviShareDimens.ScreenPadding)
                 .padding(bottom = DiviShareDimens.SpacingExtraLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -144,7 +173,7 @@ fun AddManualParticipantSheet(
                 FoundAccount(found)
             } else {
                 NameTextField(
-                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
+                    modifier = Modifier.fillMaxWidth(),
                     value = manualName,
                     onValueChange = onNameChange,
                     placeholder = stringResource(Res.string.name_placeholder)
@@ -197,6 +226,68 @@ fun AddManualParticipantSheet(
     }
 }
 
+// Nobody from the contacts uses the app: a short reason and the way forward instead of a paragraph
+@Composable
+private fun NoContactsOnApp(skippedLocalNumbers: Boolean, onAddManually: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = DiviShareDimens.SpacingMedium),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
+    ) {
+        Surface(modifier = Modifier.size(72.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_contacts),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+        }
+        Text(
+            text = stringResource(Res.string.contacts_empty_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = stringResource(Res.string.contacts_empty_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        FilledTonalButton(onClick = onAddManually, modifier = Modifier.padding(top = DiviShareDimens.SpacingSmall)) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_add_contact),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(DiviShareDimens.SpacingSmall))
+            Text(stringResource(Res.string.contacts_empty_action))
+        }
+        if (skippedLocalNumbers) {
+            Surface(
+                shape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.padding(top = DiviShareDimens.SpacingSmall)
+            ) {
+                Row(
+                    modifier = Modifier.padding(DiviShareDimens.SpacingSmall + 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
+                ) {
+                    Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = stringResource(Res.string.contacts_local_numbers_tip),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun FoundAccount(match: ContactMatch) {
     Row(
@@ -236,6 +327,7 @@ fun AddFromContactsSheet(
     onSearchContactsClick: () -> Unit,
     availableContacts: List<SelectableContact>,
     onContactToggle: (String) -> Unit,
+    onAddManually: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val filteredContacts = remember(availableContacts, searchQuery) {
@@ -247,6 +339,7 @@ fun AddFromContactsSheet(
     val isLoading = status == ContactsStatus.LOADING
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
+        CloseKeyboardOnBack()
         Column(
             modifier = Modifier
                 .fillMaxHeight(0.8f)
@@ -280,10 +373,8 @@ fun AddFromContactsSheet(
             }
 
             if (status == ContactsStatus.LOADED) {
-                if (skippedLocalNumbers) SheetMessage(stringResource(Res.string.contacts_local_numbers_tip))
-
                 if (availableContacts.isEmpty()) {
-                    SheetMessage(stringResource(Res.string.contacts_empty))
+                    NoContactsOnApp(skippedLocalNumbers = skippedLocalNumbers, onAddManually = onAddManually)
                 } else {
                     OutlinedTextField(
                         value = searchQuery,
@@ -344,6 +435,7 @@ private fun AddFromContactsSheetPreview() {
                 SelectableContact(ContactMatch("2", "Marie Leclerc", "Marie Leclerc", null), isSelected = false)
             ),
             onContactToggle = {},
+            onAddManually = {},
             onDismiss = {}
         )
     }

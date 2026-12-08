@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,11 +65,15 @@ suspend fun SnackbarHostState.showFeedback(message: UiText, type: FeedbackType) 
 
 @Composable
 fun BoxScope.FeedbackSnackbarHost(hostState: SnackbarHostState) {
+    // Above the floating bottom bar when there is one, and above the keyboard and the system bars otherwise
+    val safeInsets = WindowInsets.safeDrawing
+    val systemBottom = with(LocalDensity.current) { safeInsets.getBottom(this).toDp() }
     SnackbarHost(
         hostState = hostState,
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .safeDrawingPadding()
+            .windowInsetsPadding(safeInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+            .padding(bottom = maxOf(systemBottom, LocalBottomBarInset.current))
     ) { data ->
         FeedbackBanner(
             message = data.visuals.message,

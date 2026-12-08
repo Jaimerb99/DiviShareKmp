@@ -22,6 +22,7 @@ sealed class JoinGroupUiIntent : BaseContract.UiIntent {
     data class SelectMember(val memberId: String?) : JoinGroupUiIntent()
     data object ClickJoin : JoinGroupUiIntent()
     data object ClickBack : JoinGroupUiIntent()
+    data object Reset : JoinGroupUiIntent()
 }
 
 sealed class JoinGroupUiEffect : BaseContract.UiEffect {

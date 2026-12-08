@@ -43,17 +43,8 @@ import com.jrb.divishare.presentation.component.WindowWidthClass
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.presentation.theme.DiviShareTheme
 import divishare.composeapp.generated.resources.Res
-import divishare.composeapp.generated.resources.onboarding1
-import divishare.composeapp.generated.resources.onboarding2
-import divishare.composeapp.generated.resources.onboarding3
-import divishare.composeapp.generated.resources.onboarding_desc_1
-import divishare.composeapp.generated.resources.onboarding_desc_2
-import divishare.composeapp.generated.resources.onboarding_desc_3
 import divishare.composeapp.generated.resources.onboarding_get_started
 import divishare.composeapp.generated.resources.onboarding_next
-import divishare.composeapp.generated.resources.onboarding_title_1
-import divishare.composeapp.generated.resources.onboarding_title_2
-import divishare.composeapp.generated.resources.onboarding_title_3
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -301,18 +292,12 @@ private fun OnboardingBottomBar(
     }
 }
 
-private val PreviewPages = listOf(
-    OnboardingPage(Res.string.onboarding_title_1, Res.string.onboarding_desc_1, Res.drawable.onboarding1),
-    OnboardingPage(Res.string.onboarding_title_2, Res.string.onboarding_desc_2, Res.drawable.onboarding2),
-    OnboardingPage(Res.string.onboarding_title_3, Res.string.onboarding_desc_3, Res.drawable.onboarding3)
-)
-
 @Composable
 private fun OnboardingPreviewContent(darkTheme: Boolean = false) {
     DiviShareTheme(darkTheme = darkTheme) {
         OnboardingContent(
-            state = OnboardingUiState(pages = PreviewPages, currentPage = 0),
-            pagerState = rememberPagerState(pageCount = { PreviewPages.size }),
+            state = OnboardingUiState(pages = OnboardingPages, currentPage = 0),
+            pagerState = rememberPagerState(pageCount = { OnboardingPages.size }),
             onNextClick = {}
         )
     }

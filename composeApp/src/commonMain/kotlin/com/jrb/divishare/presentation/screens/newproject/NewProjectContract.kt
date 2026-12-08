@@ -20,6 +20,7 @@ data class NewProjectUiState(
     // Modales
     val showManualAddSheet: Boolean = false,
     val showContactsSheet: Boolean = false,
+    val showJoinSheet: Boolean = false,
     val showIconPicker: Boolean = false,
 
     // Inputs
@@ -63,7 +64,6 @@ sealed class NewProjectUiIntent : BaseContract.UiIntent {
 sealed class NewProjectUiEffect : BaseContract.UiEffect {
     data object NavigateBack : NewProjectUiEffect()
     data class NavigateToProject(val projectId: String) : NewProjectUiEffect()
-    data object NavigateToJoinGroup : NewProjectUiEffect()
     data object RequestContactsPermission : NewProjectUiEffect()
     data class ShowError(val message: UiText) : NewProjectUiEffect()
 }

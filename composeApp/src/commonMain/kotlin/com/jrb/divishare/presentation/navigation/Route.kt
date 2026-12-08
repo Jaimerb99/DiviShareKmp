@@ -15,7 +15,6 @@ sealed interface Route {
 
     @Serializable data class ProjectView(val groupId: String) : Route
     @Serializable data object NewProject : Route
-    @Serializable data object JoinGroup : Route
     @Serializable data class ActivityView(val groupId: String) : Route
     @Serializable data class ExpenseView(val groupId: String, val expenseId: String? = null) : Route
     @Serializable data object Profile : Route
