@@ -1,5 +1,11 @@
 package com.jrb.divishare.presentation.component
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -325,7 +331,8 @@ fun PinTextField(
     value: String,
     onValueChange: (String) -> Unit,
     inverted: Boolean = false,
-    length: Int = Constants.OTP_LENGTH
+    length: Int = Constants.OTP_LENGTH,
+    shakeTrigger: Int = 0
 ) {
     val container = fieldContainerColor(inverted)
     val content = fieldContentColor(inverted)
@@ -340,7 +347,7 @@ fun PinTextField(
             keyboardType = KeyboardType.NumberPassword,
             imeAction = ImeAction.Next
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().shake(shakeTrigger),
         decorationBox = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall),

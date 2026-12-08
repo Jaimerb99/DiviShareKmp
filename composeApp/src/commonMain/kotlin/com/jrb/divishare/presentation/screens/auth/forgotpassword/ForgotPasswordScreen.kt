@@ -287,20 +287,26 @@ private fun ResetStep(state: ForgotPasswordUiState, onIntent: (ForgotPasswordUiI
         }
     ) {
         Labeled(label = stringResource(Res.string.recovery_pin_label)) {
-            PinTextField(value = state.pin, onValueChange = { onIntent(ForgotPasswordUiIntent.PinChanged(it)) })
-        }
-        Labeled(label = stringResource(Res.string.password)) {
-            PasswordTextField(
-                value = state.newPassword,
-                onValueChange = { onIntent(ForgotPasswordUiIntent.PasswordChanged(it)) }
+            PinTextField(
+                value = state.pin,
+                onValueChange = { onIntent(ForgotPasswordUiIntent.PinChanged(it)) },
+                shakeTrigger = state.pinErrorCount
             )
         }
-        PasswordRequirements(password = state.newPassword)
-        Labeled(label = stringResource(Res.string.confirm_password_label)) {
-            PasswordTextField(
-                value = state.confirmPassword,
-                onValueChange = { onIntent(ForgotPasswordUiIntent.ConfirmPasswordChanged(it)) }
-            )
+        if (state.isPinVerified) {
+            Labeled(label = stringResource(Res.string.password)) {
+                PasswordTextField(
+                    value = state.newPassword,
+                    onValueChange = { onIntent(ForgotPasswordUiIntent.PasswordChanged(it)) }
+                )
+            }
+            PasswordRequirements(password = state.newPassword, showErrors = state.showPasswordErrors)
+            Labeled(label = stringResource(Res.string.confirm_password_label)) {
+                PasswordTextField(
+                    value = state.confirmPassword,
+                    onValueChange = { onIntent(ForgotPasswordUiIntent.ConfirmPasswordChanged(it)) }
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
@@ -308,7 +314,7 @@ private fun ResetStep(state: ForgotPasswordUiState, onIntent: (ForgotPasswordUiI
         TextButtonBox(
             modifier = Modifier.width(200.dp),
             text = stringResource(Res.string.reset_password_button),
-            enabled = state.isResetButtonEnabled && !state.isLoading,
+            enabled = state.isPinVerified && !state.isLoading,
             onClick = { onIntent(ForgotPasswordUiIntent.SubmitReset) }
         )
     }

@@ -1,5 +1,6 @@
 package com.jrb.divishare.data.repo
 
+import com.jrb.divishare.data.remote.dto.VerifyPinRequestDto
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import com.jrb.divishare.data.datasource.local.db.dao.GroupDao
@@ -113,6 +114,9 @@ class UserRepositoryImpl(
     override suspend fun sendRecoveryEmail(email: String): DiviResult<String> =
         safeApiCall { authRemoteDataSource.recoverPassword(RecoverPasswordRequestDto(email)) }
             .map { it.message }
+
+    override suspend fun verifyRecoveryPin(email: String, pin: String): DiviResult<String> =
+        safeApiCall { authRemoteDataSource.verifyPin(VerifyPinRequestDto(email = email, pin = pin)) }.map { it.message }
 
     override suspend fun resetPassword(email: String, pin: String, newPassword: String): DiviResult<String> =
         safeApiCall {

@@ -19,6 +19,10 @@ data class RegistrationUiState(
     // The account exists but cannot be used until the code sent to the email is entered
     val showVerification: Boolean = false,
     val pin: String = "",
+    // Counts the wrong codes so that the row of digits can shake once for each
+    val pinErrorCount: Int = 0,
+    // Set by an attempt with a password that does not meet the rules
+    val showPasswordErrors: Boolean = false,
     // Shown when the sign-up cannot reach the server: the account can start out on this device
     val showOfflinePrompt: Boolean = false,
 ) : BaseContract.UiState

@@ -34,6 +34,9 @@ interface UserRepository {
 
     suspend fun sendRecoveryEmail(email: String): DiviResult<String>
 
+    /** Checks the code sent for a password recovery so the new password is only asked once it is right. */
+    suspend fun verifyRecoveryPin(email: String, pin: String): DiviResult<String>
+
     suspend fun resetPassword(email: String, pin: String, newPassword: String): DiviResult<String>
 
     /** Last known profile of the signed-in user; null when there is none yet. */

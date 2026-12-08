@@ -172,7 +172,8 @@ fun OtpDialog(
     onDismiss: () -> Unit,
     otpLength: Int = Constants.OTP_LENGTH,
     isLoading: Boolean = false,
-    onResend: (() -> Unit)? = null
+    onResend: (() -> Unit)? = null,
+    shakeTrigger: Int = 0
 ) {
     DialogCard(onDismissRequest = onDismiss) {
         Text(
@@ -199,7 +200,7 @@ fun OtpDialog(
 
         Spacer(modifier = Modifier.height(DiviShareDimens.SpacingLarge))
 
-        PinTextField(value = otpValue, onValueChange = onOtpChange, length = otpLength)
+        PinTextField(value = otpValue, onValueChange = onOtpChange, length = otpLength, shakeTrigger = shakeTrigger)
 
         if (onResend != null) {
             TextButton(onClick = onResend, enabled = !isLoading) { Text(stringResource(Res.string.resend_code)) }

@@ -16,6 +16,7 @@ import com.jrb.divishare.utils.isStrongPassword
 import com.jrb.divishare.utils.isValidEmail
 import com.jrb.divishare.utils.phoneKeyOf
 import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.password_mismatch
 import divishare.composeapp.generated.resources.verification_code_sent
 import kotlinx.coroutines.launch
 
@@ -38,8 +39,8 @@ class RegistrationViewModel(
             is RegistrationUiIntent.DismissDatePicker -> updateState { copy(isDatePickerVisible = false) }
             is RegistrationUiIntent.PasswordChanged -> updateState { copy(password = intent.password).validate() }
             is RegistrationUiIntent.ConfirmPasswordChanged -> updateState { copy(confirmPassword = intent.password).validate() }
-            is RegistrationUiIntent.SubmitRegistration -> requestCode()
-            is RegistrationUiIntent.PinChanged -> updateState { copy(pin = intent.pin.take(Constants.OTP_LENGTH)) }
+            is RegistrationUiIntent.SubmitRegistration -> submitRegistration()
+            is RegistrationUiIntent.PinChanged -> changePin(intent.pin)
             is RegistrationUiIntent.SubmitPin -> confirmRegistration()
             is RegistrationUiIntent.ResendCode -> requestCode()
             is RegistrationUiIntent.DismissVerification -> updateState { copy(showVerification = false, pin = "") }
@@ -52,11 +53,27 @@ class RegistrationViewModel(
         if (phoneNumber.isBlank()) null else phoneKeyOf(phoneNumber, countryOf(phoneCountryIso).dialCode)
 
     private fun RegistrationUiState.validate(): RegistrationUiState {
-        val isValid = name.isNotEmpty() &&
-                isValidEmail(email) &&
-                isStrongPassword(password) &&
-                password == confirmPassword
-        return copy(isRegisterButtonEnabled = isValid)
+        return copy(isRegisterButtonEnabled = name.isNotEmpty() && isValidEmail(email))
+    }
+
+    // The password rules are shown on the chips when it is not valid, so the button only waits for the other fields
+    private fun submitRegistration() {
+        val state = currentState
+        if (!isStrongPassword(state.password) || state.password != state.confirmPassword) {
+            updateState { copy(showPasswordErrors = true) }
+            if (isStrongPassword(state.password)) {
+                sendEffect(RegistrationUiEffect.ShowError(UiText.Resource(Res.string.password_mismatch)))
+            }
+            return
+        }
+        requestCode()
+    }
+
+    // The code is tried as soon as the last digit is typed
+    private fun changePin(value: String) {
+        val pin = value.take(Constants.OTP_LENGTH)
+        updateState { copy(pin = pin) }
+        if (pin.length == Constants.OTP_LENGTH) confirmRegistration()
     }
 
     // The account is not created here: the data waits on the server for the code that is sent to the email.
@@ -117,7 +134,9 @@ class RegistrationViewModel(
             when (result) {
                 is DiviResult.Success -> sendEffect(RegistrationUiEffect.NavigateToHome)
                 is DiviResult.Error -> {
-                    updateState { copy(pin = "") }
+                    // Only a code that the server turned down shakes: without network nothing was tried
+                    val rejected = result.error != DiviError.NetworkError
+                    updateState { copy(pin = "", pinErrorCount = if (rejected) pinErrorCount + 1 else pinErrorCount) }
                     sendEffect(RegistrationUiEffect.ShowError(result.error.toUiText()))
                 }
             }

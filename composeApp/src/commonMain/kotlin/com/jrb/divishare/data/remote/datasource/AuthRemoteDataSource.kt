@@ -1,5 +1,6 @@
 package com.jrb.divishare.data.remote.datasource
 
+import com.jrb.divishare.data.remote.dto.VerifyPinRequestDto
 import com.jrb.divishare.data.remote.ApiRoutes
 import com.jrb.divishare.data.remote.dto.AuthResponseDto
 import com.jrb.divishare.data.remote.dto.ConfirmRegistrationRequestDto
@@ -39,6 +40,10 @@ class AuthRemoteDataSource(private val client: HttpClient) {
 
     suspend fun recoverPassword(request: RecoverPasswordRequestDto): GenericResponseDto =
         client.post(ApiRoutes.USERS_RECOVER_PASSWORD) { setBody(request) }.ensureSuccess().body()
+
+    /** Tells whether the recovery code is right, without using it up. */
+    suspend fun verifyPin(request: VerifyPinRequestDto): GenericResponseDto =
+        client.post(ApiRoutes.USERS_VERIFY_PIN) { setBody(request) }.ensureSuccess().body()
 
     suspend fun resetPassword(request: ResetPasswordRequestDto): GenericResponseDto =
         client.post(ApiRoutes.USERS_RESET_PASSWORD) { setBody(request) }.ensureSuccess().body()

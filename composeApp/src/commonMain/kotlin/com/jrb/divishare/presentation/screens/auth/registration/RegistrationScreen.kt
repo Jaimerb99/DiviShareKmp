@@ -105,7 +105,8 @@ fun RegistrationScreen(
             onConfirm = { viewModel.sendIntent(RegistrationUiIntent.SubmitPin) },
             onDismiss = { viewModel.sendIntent(RegistrationUiIntent.DismissVerification) },
             onResend = { viewModel.sendIntent(RegistrationUiIntent.ResendCode) },
-            isLoading = state.isLoading
+            isLoading = state.isLoading,
+            shakeTrigger = state.pinErrorCount
         )
     }
 
@@ -155,7 +156,7 @@ private fun RegistrationContent(
                 onValueChange = { onIntent(RegistrationUiIntent.PasswordChanged(it)) }
             )
         }
-        PasswordRequirements(password = state.password)
+        PasswordRequirements(password = state.password, showErrors = state.showPasswordErrors)
         Labeled(label = stringResource(Res.string.confirm_password_label)) {
             PasswordTextField(
                 value = state.confirmPassword,

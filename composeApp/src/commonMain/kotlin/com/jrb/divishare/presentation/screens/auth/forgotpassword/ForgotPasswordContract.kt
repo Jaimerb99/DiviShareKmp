@@ -16,7 +16,12 @@ data class ForgotPasswordUiState(
     val confirmPassword: String = "",
     val isLoading: Boolean = false,
     val isEmailButtonEnabled: Boolean = false,
-    val isResetButtonEnabled: Boolean = false,
+    // The new password is only asked once the server accepted the code
+    val isPinVerified: Boolean = false,
+    // Counts the wrong codes so that the row of digits can shake once for each
+    val pinErrorCount: Int = 0,
+    // Set by an attempt with a password that does not meet the rules
+    val showPasswordErrors: Boolean = false,
     val resetSuccessMessage: UiText? = null
 ) : BaseContract.UiState
 

@@ -1,5 +1,9 @@
 package com.jrb.divishare.presentation.component
 
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,17 +43,20 @@ private val PasswordRule.label: StringResource
         PasswordRule.SPECIAL -> Res.string.password_rule_special
     }
 
-// Live checklist that tells the user which password rules are already satisfied
+// Live list of the rules as chips that cannot be pressed: gray while typing, the app tone once met and red when an
+// attempt was made without meeting them
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PasswordRequirements(
     password: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showErrors: Boolean = false
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = DiviShareDimens.SpacingMedium),
-        verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingExtraSmall)
+        verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
     ) {
         Text(
             text = stringResource(Res.string.password_requirements_title),
@@ -57,25 +64,37 @@ fun PasswordRequirements(
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
-        PasswordRule.entries.forEach { rule ->
-            val met = rule.isMet(password)
-            val color = if (met) DiviShareTheme.colors.success else MaterialTheme.colorScheme.onSurfaceVariant
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
-            ) {
-                Icon(
-                    imageVector = if (met) Icons.Rounded.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                    contentDescription = null,
-                    tint = color,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = stringResource(rule.label),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = color
-                )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall),
+            verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
+        ) {
+            PasswordRule.entries.forEach { rule ->
+                RequirementChip(text = stringResource(rule.label), met = rule.isMet(password), failed = showErrors)
             }
+        }
+    }
+}
+
+@Composable
+private fun RequirementChip(text: String, met: Boolean, failed: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val (container, content) = when {
+        met -> scheme.primaryContainer to scheme.onPrimaryContainer
+        failed -> scheme.errorContainer to scheme.onErrorContainer
+        else -> scheme.surfaceVariant to scheme.onSurfaceVariant
+    }
+    Surface(shape = CircleShape, color = container, contentColor = content) {
+        Row(
+            modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingSmall + 4.dp, vertical = DiviShareDimens.SpacingSmall),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingExtraSmall)
+        ) {
+            Icon(
+                imageVector = if (met) Icons.Rounded.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(text = text, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

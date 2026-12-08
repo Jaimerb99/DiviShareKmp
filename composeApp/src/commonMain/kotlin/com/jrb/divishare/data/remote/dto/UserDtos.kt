@@ -42,6 +42,12 @@ data class RecoverPasswordRequestDto(
 )
 
 @Serializable
+data class VerifyPinRequestDto(
+    val email: String,
+    val pin: String
+)
+
+@Serializable
 data class ResetPasswordRequestDto(
     val email: String,
     val pin: String,
