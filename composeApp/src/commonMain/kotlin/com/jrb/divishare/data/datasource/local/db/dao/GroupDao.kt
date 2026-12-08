@@ -38,6 +38,9 @@ interface GroupDao {
     @Query("UPDATE group_table SET syncState = :syncState WHERE id = :groupId")
     suspend fun setSyncState(groupId: String, syncState: Int)
 
+    @Query("SELECT id FROM group_table")
+    suspend fun ids(): List<String>
+
     @Query("DELETE FROM group_table")
     suspend fun deleteAll()
 

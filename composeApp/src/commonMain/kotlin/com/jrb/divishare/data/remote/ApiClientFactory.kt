@@ -12,6 +12,7 @@ import io.ktor.client.plugins.auth.*
 import io.ktor.client.plugins.auth.providers.*
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -26,6 +27,7 @@ import kotlinx.serialization.json.Json
 
 private const val CONNECT_TIMEOUT_MS = 10_000L
 private const val REQUEST_TIMEOUT_MS = 30_000L
+private const val LIVE_PING_INTERVAL_MS = 20_000L
 
 internal val apiJson = Json {
     ignoreUnknownKeys = true
@@ -36,6 +38,11 @@ internal val apiJson = Json {
 fun createApiClient(config: ApiConfig, session: SessionLocalDataSource): HttpClient = HttpClient {
     install(ContentNegotiation) {
         json(apiJson)
+    }
+
+    // The ping tells a connection that died without saying so from one that is only quiet
+    install(WebSockets) {
+        pingIntervalMillis = LIVE_PING_INTERVAL_MS
     }
 
     install(HttpTimeout) {

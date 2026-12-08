@@ -52,7 +52,8 @@ kotlin {
 
         androidMain.dependencies {
             implementation(libs.koin.android)
-            implementation(libs.ktor.client.android)
+            // OkHttp instead of the Android engine, which cannot keep a WebSocket open
+            implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.work.runtime)
         }
@@ -70,6 +71,7 @@ kotlin {
             implementation(libs.savedstate)
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.auth)
+            implementation(libs.ktor.client.websockets)
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
 

@@ -46,6 +46,12 @@ class CacheRefresher(
         settlementDao.replaceForGroup(groupId, settlements.map { it.toEntity() }, outbox.protectedIds())
     }
 
+    /** Everything the device shows, for when it may have missed news. */
+    suspend fun refreshAll() {
+        refreshGroups()
+        refreshGroupData(groupDao.ids())
+    }
+
     suspend fun refreshGroupData(groupIds: Collection<String>) {
         refreshGroups()
         groupIds.forEach { groupId ->
