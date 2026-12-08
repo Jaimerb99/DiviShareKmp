@@ -416,7 +416,12 @@ fun ContactRow(item: SelectableContact, onClick: (SelectableContact) -> Unit) {
             modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingMedium, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            InitialAvatar(name = match.accountName, colorKey = match.userId, size = 40.dp)
+            ProfileAvatar(
+                name = match.accountName,
+                colorKey = match.userId,
+                size = 40.dp,
+                photo = match.avatarUrl?.let { thumbnailUrl(it, PARTICIPANT_AVATAR_PX) }
+            )
             Column(
                 modifier = Modifier
                     .weight(1f)
