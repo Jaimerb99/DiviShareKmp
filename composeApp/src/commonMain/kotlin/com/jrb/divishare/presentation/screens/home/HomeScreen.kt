@@ -1,5 +1,9 @@
 package com.jrb.divishare.presentation.screens.home
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -80,12 +84,18 @@ fun HomeScreen(
     val onIntent = viewModel::sendIntent
     // Known by the effect collector, which lives outside the layout that measures the width
     val isExpandedState = remember { mutableStateOf(false) }
+    // The inner navigation only exists while the groups tab is shown, so anything meant for it waits there
+    val isOnGroupsTabState = remember { mutableStateOf(true) }
+    var profilePending by remember { mutableStateOf(false) }
+    val isProfileOpenState = remember { mutableStateOf(false) }
 
     val backStackEntry by innerNavController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val isRootScreen = destination?.hasRoute<Route.Home>() ?: true
     val isDeepScreen = destination?.hasRoute<Route.ExpenseView>() == true ||
             destination?.hasRoute<Route.ActivityView>() == true
+
+    SideEffect { isProfileOpenState.value = destination?.hasRoute<Route.Profile>() == true }
 
     var showSyncFailed by remember { mutableStateOf(false) }
     if (showSyncFailed && state.syncStatus.failed > 0) {
@@ -129,9 +139,16 @@ fun HomeScreen(
                 }
                 is HomeUiEffect.NavigateToNewProject -> onNavigateToNewProject()
                 // Wide screens open the profile next to the groups; narrow ones give it the whole screen
-                is HomeUiEffect.NavigateToProfile ->
-                    if (isExpandedState.value) innerNavController.navigate(Route.Profile) { popUpTo<Route.Home>() }
-                    else onNavigateToProfile()
+                is HomeUiEffect.NavigateToProfile -> when {
+                    !isExpandedState.value -> onNavigateToProfile()
+                    // Pressing the profile again while it is open hides it
+                    isProfileOpenState.value -> innerNavController.popBackStack()
+                    isOnGroupsTabState.value -> innerNavController.navigate(Route.Profile) { popUpTo<Route.Home>() }
+                    else -> {
+                        profilePending = true
+                        onIntent(HomeUiIntent.ChangeTab(Route.Home))
+                    }
+                }
                 is HomeUiEffect.NavigateToLogin -> onNavigateToLogin()
                 // showFeedback suspends until dismissed, so it must not block the collector
                 is HomeUiEffect.ShowError -> launch {
@@ -151,10 +168,20 @@ fun HomeScreen(
         val isExpanded = maxWidth >= ExpandedMinWidth
         SideEffect { isExpandedState.value = isExpanded }
         val isOnGroupsTab = state.currentTab == Route.Home
+        SideEffect { isOnGroupsTabState.value = isOnGroupsTab }
+
+        // The profile requested from another tab opens once the groups tab, which hosts it, is on screen
+        LaunchedEffect(profilePending, isOnGroupsTab) {
+            if (profilePending && isOnGroupsTab) {
+                profilePending = false
+                innerNavController.navigate(Route.Profile) { popUpTo<Route.Home>() }
+            }
+        }
 
         val changeTab: (Route) -> Unit = { route ->
+            // Leaving the groups tab resets it to the list; the other tabs have no inner navigation to reset
+            if (isOnGroupsTab) innerNavController.popBackStack(Route.Home, false)
             onIntent(HomeUiIntent.ChangeTab(route))
-            innerNavController.popBackStack(Route.Home, false)
         }
 
         val toolbar: @Composable () -> Unit = {
@@ -246,6 +273,7 @@ private fun HomeTabContent(
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 HomeNavHost(
                     navController = navController,
+                    isExpanded = isExpanded,
                     state = state,
                     onNavigateToLogin = onNavigateToLogin,
                     onNavigateToChangePassword = onNavigateToChangePassword,
@@ -259,6 +287,7 @@ private fun HomeTabContent(
 @Composable
 private fun HomeNavHost(
     navController: NavHostController,
+    isExpanded: Boolean,
     state: HomeUiState,
     onNavigateToLogin: () -> Unit,
     onNavigateToChangePassword: (email: String) -> Unit,
@@ -267,7 +296,12 @@ private fun HomeNavHost(
     NavHost(
         navController = navController,
         startDestination = Route.Home,
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize(),
+        // Next to the list, a crossfade makes the panes look like they are laid out again; they swap at once instead
+        enterTransition = { if (isExpanded) EnterTransition.None else fadeIn() },
+        exitTransition = { if (isExpanded) ExitTransition.None else fadeOut() },
+        popEnterTransition = { if (isExpanded) EnterTransition.None else fadeIn() },
+        popExitTransition = { if (isExpanded) ExitTransition.None else fadeOut() }
     ) {
         composable<Route.Home> {
             // Brings the cache up to date every time the list is shown again
