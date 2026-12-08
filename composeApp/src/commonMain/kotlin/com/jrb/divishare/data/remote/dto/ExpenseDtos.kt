@@ -14,6 +14,7 @@ data class ExpenseDto(
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long? = null,
+    val archivedAt: Long? = null,
     val splits: List<ExpenseSplitDto> = emptyList()
 )
 
@@ -47,6 +48,12 @@ data class CreateExpenseRequestDto(
     val receiptUrl: String?,
     val createdAt: Long,
     val splits: List<CreateExpenseSplitRequestDto>
+)
+
+@Serializable
+data class UploadReceiptRequestDto(
+    val expenseId: String,
+    val base64Image: String
 )
 
 @Serializable

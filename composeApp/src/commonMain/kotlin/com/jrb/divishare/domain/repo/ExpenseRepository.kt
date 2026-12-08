@@ -15,6 +15,9 @@ interface ExpenseRepository {
 
     suspend fun getExpense(expenseId: String): Expense?
 
+    /** The picture of an expense that has not been uploaded yet, as a JPEG. */
+    suspend fun getPendingReceipt(expenseId: String): ByteArray?
+
     suspend fun refreshExpenses(groupId: String): DiviResult<Unit>
 
     suspend fun createExpense(expense: NewExpense): DiviResult<Unit>

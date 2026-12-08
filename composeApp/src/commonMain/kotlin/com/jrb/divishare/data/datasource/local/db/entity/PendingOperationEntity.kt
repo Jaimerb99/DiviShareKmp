@@ -7,13 +7,16 @@ import androidx.room.PrimaryKey
 /** What a queued change does to the server; the payload is the request body it will send. */
 enum class OperationType {
     CREATE_GROUP, UPDATE_GROUP, ADD_MEMBERS,
-    CREATE_EXPENSE, UPDATE_EXPENSE, DELETE_EXPENSE,
+    CREATE_EXPENSE, UPDATE_EXPENSE, DELETE_EXPENSE, UPLOAD_RECEIPT,
     CREATE_SETTLEMENT, DELETE_SETTLEMENT
 }
 
 object OperationStates {
+    /** Waiting its turn: it can still be changed or cancelled. */
     const val PENDING = 0
     const val FAILED = 1
+    /** On its way to the server: it can no longer be changed. */
+    const val SENDING = 2
 }
 
 /**

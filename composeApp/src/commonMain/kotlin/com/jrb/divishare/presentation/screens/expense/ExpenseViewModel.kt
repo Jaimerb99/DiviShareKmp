@@ -1,5 +1,11 @@
 package com.jrb.divishare.presentation.screens.expense
 
+import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.io.encoding.Base64
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import divishare.composeapp.generated.resources.profile_photo_invalid
+import com.jrb.divishare.platform.compressImage
 import androidx.lifecycle.viewModelScope
 import com.jrb.divishare.domain.model.DEFAULT_EXPENSE_CATEGORY
 import com.jrb.divishare.domain.model.DiviResult
@@ -29,10 +35,18 @@ import divishare.composeapp.generated.resources.expense_error_shares
 import org.jetbrains.compose.resources.StringResource
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.math.roundToLong
 
 private const val FULL_PERCENTAGE = 100.0
+// Enough to read the small print of a ticket; the server accepts up to 5 MB
+private const val RECEIPT_MAX_SIDE = 2560
+private const val RECEIPT_QUALITY = 85
+private const val RECEIPT_MAX_BYTES = 3_500_000
+private const val RECEIPT_FALLBACK_SIDE = 1920
+private const val RECEIPT_FALLBACK_QUALITY = 75
 
 class ExpenseViewModel(
     private val groupRepository: GroupRepository,
@@ -42,7 +56,7 @@ class ExpenseViewModel(
 
     override val initialState = ExpenseUiState()
 
-    // The category and the receipt are kept as they were when the expense is edited
+    // The category is kept as it was when the expense is edited
     private var loadedExpense: Expense? = null
 
     override fun reduce(intent: ExpenseUiIntent) {
@@ -64,6 +78,12 @@ class ExpenseViewModel(
             }
             is ExpenseUiIntent.ParticipantPercentageChanged -> changePercentage(intent.memberId, intent.percentage)
             is ExpenseUiIntent.ParticipantAmountChanged -> changeAmount(intent.memberId, intent.amount)
+            is ExpenseUiIntent.ClickReceipt -> updateState { copy(showReceiptSheet = true) }
+            is ExpenseUiIntent.DismissReceiptSheet -> updateState { copy(showReceiptSheet = false) }
+            is ExpenseUiIntent.ReceiptPicked -> chooseReceipt(intent.bytes)
+            is ExpenseUiIntent.RemoveReceipt -> updateState { copy(receiptBytes = null, receiptUrl = null) }
+            is ExpenseUiIntent.ClickReceiptPreview -> updateState { copy(showReceiptViewer = true) }
+            is ExpenseUiIntent.DismissReceiptViewer -> updateState { copy(showReceiptViewer = false) }
             is ExpenseUiIntent.ClickSave -> save()
             is ExpenseUiIntent.ClickCancel -> sendEffect(ExpenseUiEffect.NavigateBack)
             is ExpenseUiIntent.ClickDelete ->
@@ -81,6 +101,9 @@ class ExpenseViewModel(
             val group = groupRepository.observeGroup(groupId).filterNotNull().first()
             val expense = expenseId?.let { expenseRepository.getExpense(it) }
             loadedExpense = expense
+            val canAttachReceipt = !userRepository.observeIsLocalAccount().first()
+            val pendingReceipt = expenseId?.let { expenseRepository.getPendingReceipt(it) }
+            updateState { copy(canAttachReceipt = canAttachReceipt, receiptBytes = pendingReceipt) }
 
             if (expense == null) {
                 val profile = userRepository.observeProfile().first()
@@ -95,7 +118,24 @@ class ExpenseViewModel(
                 }
             } else {
                 updateState { fillFrom(expense, group) }
+                followServerReceipt(groupId, expense.id, expense.receiptUrl)
             }
+        }
+    }
+
+    // The picture changes when someone else replaces it, but never over one the person is working with
+    private fun followServerReceipt(groupId: String, expenseId: String, knownUrl: String?) {
+        viewModelScope.launch {
+            var serverUrl = knownUrl
+            expenseRepository.observeExpenses(groupId)
+                .map { expenses -> expenses.firstOrNull { it.id == expenseId }?.receiptUrl }
+                .distinctUntilChanged()
+                .collect { url ->
+                    if (url == serverUrl) return@collect
+                    val untouched = currentState.receiptBytes == null && currentState.receiptUrl == serverUrl
+                    serverUrl = url
+                    if (untouched) updateState { copy(receiptUrl = url) }
+                }
         }
     }
 
@@ -119,7 +159,8 @@ class ExpenseViewModel(
             totalAmount = expense.amountCents.formatCents(),
             isShareEqually = isEqual,
             payerId = expense.paidById,
-            participants = participants
+            participants = participants,
+            receiptUrl = expense.receiptUrl
         )
     }
 
@@ -196,6 +237,26 @@ class ExpenseViewModel(
         }
     }
 
+    // The picture keeps the detail of a ticket: it is saved on the device and waits in the queue until the server has it
+    private fun chooseReceipt(source: ByteArray) {
+        updateState { copy(showReceiptSheet = false) }
+        viewModelScope.launch {
+            val jpeg = withContext(Dispatchers.Default) {
+                compressImage(source, RECEIPT_MAX_SIDE, RECEIPT_QUALITY)?.let { full ->
+                    // A picture that is still too heavy is made smaller before it waits for the server
+                    if (full.size <= RECEIPT_MAX_BYTES) full
+                    else compressImage(source, RECEIPT_FALLBACK_SIDE, RECEIPT_FALLBACK_QUALITY) ?: full
+                }
+            }
+            if (jpeg == null) {
+                sendEffect(ExpenseUiEffect.ShowError(UiText.Resource(Res.string.profile_photo_invalid)))
+            } else {
+                updateState { copy(receiptBytes = jpeg) }
+            }
+        }
+    }
+
+    @OptIn(ExperimentalEncodingApi::class)
     private fun save() {
         val state = currentState
         if (state.isSaving) return
@@ -214,7 +275,11 @@ class ExpenseViewModel(
             val expenseId = state.expenseId
             val result = if (expenseId == null) {
                 expenseRepository.createExpense(
-                    NewExpense(state.groupId, payerId, name, total, DEFAULT_EXPENSE_CATEGORY, splits)
+                    NewExpense(
+                        groupId = state.groupId, paidById = payerId, description = name, amountCents = total,
+                        category = DEFAULT_EXPENSE_CATEGORY, splits = splits,
+                        receiptBase64 = state.receiptBytes?.let { Base64.encode(it) }
+                    )
                 )
             } else {
                 expenseRepository.updateExpense(
@@ -225,7 +290,8 @@ class ExpenseViewModel(
                         amountCents = total,
                         category = loadedExpense?.category ?: DEFAULT_EXPENSE_CATEGORY,
                         splits = splits,
-                        receiptUrl = loadedExpense?.receiptUrl
+                        receiptUrl = state.receiptUrl,
+                        receiptBase64 = state.receiptBytes?.let { Base64.encode(it) }
                     )
                 )
             }

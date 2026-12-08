@@ -30,7 +30,9 @@ data class ExpenseEntity(
     val receiptUrl: String?,
     val createdAt: Long,
     val updatedAt: Long,
-    @ColumnInfo(defaultValue = "0") val syncState: Int = SyncStates.SYNCED
+    @ColumnInfo(defaultValue = "0") val syncState: Int = SyncStates.SYNCED,
+    // A paid-off expense that left the list: it still counts in the balances
+    val archivedAt: Long? = null
 )
 
 @Entity(

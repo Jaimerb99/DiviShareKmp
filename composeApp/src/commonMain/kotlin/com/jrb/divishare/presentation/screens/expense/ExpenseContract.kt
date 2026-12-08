@@ -24,9 +24,17 @@ data class ExpenseUiState(
     val isShareEqually: Boolean = true,
     val payerId: String? = null,
     val participants: List<ExpenseParticipantState> = emptyList(),
-    val showDeleteConfirmation: Boolean = false
+    val showDeleteConfirmation: Boolean = false,
+    // The server keeps the receipt only for accounts that exist on it
+    val canAttachReceipt: Boolean = false,
+    // Address of the picture on the server, and the one taken on this device that has not been uploaded yet
+    val receiptUrl: String? = null,
+    val receiptBytes: ByteArray? = null,
+    val showReceiptSheet: Boolean = false,
+    val showReceiptViewer: Boolean = false
 ) : BaseContract.UiState {
     val isEditing: Boolean get() = expenseId != null
+    val hasReceipt: Boolean get() = receiptBytes != null || receiptUrl != null
 }
 
 sealed class ExpenseUiIntent : BaseContract.UiIntent {
@@ -38,6 +46,13 @@ sealed class ExpenseUiIntent : BaseContract.UiIntent {
     data class ToggleParticipant(val memberId: String) : ExpenseUiIntent()
     data class ParticipantPercentageChanged(val memberId: String, val percentage: String) : ExpenseUiIntent()
     data class ParticipantAmountChanged(val memberId: String, val amount: String) : ExpenseUiIntent()
+
+    data object ClickReceipt : ExpenseUiIntent()
+    data object DismissReceiptSheet : ExpenseUiIntent()
+    data class ReceiptPicked(val bytes: ByteArray) : ExpenseUiIntent()
+    data object RemoveReceipt : ExpenseUiIntent()
+    data object ClickReceiptPreview : ExpenseUiIntent()
+    data object DismissReceiptViewer : ExpenseUiIntent()
 
     data object ClickSave : ExpenseUiIntent()
     data object ClickCancel : ExpenseUiIntent()

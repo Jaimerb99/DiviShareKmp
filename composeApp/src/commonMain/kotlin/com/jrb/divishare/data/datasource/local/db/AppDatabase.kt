@@ -26,8 +26,8 @@ internal const val dbFileName = "divishare.db"
         SettlementEntity::class,
         PendingOperationEntity::class
     ],
-    version = 6,
-    autoMigrations = [AutoMigration(from = 5, to = 6)]
+    version = 7,
+    autoMigrations = [AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7)]
 )
 @ConstructedBy(AppDatabaseConstructor::class) // don't use actual(keyword) reference of DbFactory object as it is used with ConstructedBy
 abstract class AppDatabase : RoomDatabase() {

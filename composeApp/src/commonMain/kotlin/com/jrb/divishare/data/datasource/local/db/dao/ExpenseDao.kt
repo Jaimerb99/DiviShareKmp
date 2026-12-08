@@ -24,6 +24,13 @@ interface ExpenseDao {
     @Query("SELECT * FROM expense_table WHERE id = :expenseId")
     suspend fun getExpense(expenseId: String): ExpenseWithSplits?
 
+    @Transaction
+    @Query("SELECT * FROM expense_table WHERE groupId = :groupId")
+    suspend fun getExpensesOf(groupId: String): List<ExpenseWithSplits>
+
+    @Query("UPDATE expense_table SET archivedAt = :now, updatedAt = :now WHERE id = :expenseId")
+    suspend fun archive(expenseId: String, now: Long)
+
     @Upsert
     suspend fun upsertExpenses(expenses: List<ExpenseEntity>)
 

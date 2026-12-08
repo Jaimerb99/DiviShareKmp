@@ -1,5 +1,6 @@
 package com.jrb.divishare.data.sync
 
+import com.jrb.divishare.data.remote.dto.UploadReceiptRequestDto
 import com.jrb.divishare.data.datasource.local.db.entity.OperationType
 import com.jrb.divishare.data.datasource.local.db.entity.PendingOperationEntity
 import com.jrb.divishare.data.datasource.local.preferences.SessionLocalDataSource
@@ -80,6 +81,7 @@ class SyncEngine(
                 outbox.fail(operation, null)
                 continue
             }
+            outbox.markSending(operation)
             when (val step = send(operation)) {
                 Step.Done -> {
                     outbox.complete(operation)
@@ -178,6 +180,7 @@ class SyncEngine(
             OperationType.CREATE_EXPENSE -> expenseRemote.createExpense(decode(operation, CreateExpenseRequestDto.serializer()))
             OperationType.UPDATE_EXPENSE -> expenseRemote.updateExpense(id, decode(operation, UpdateExpenseRequestDto.serializer()))
             OperationType.DELETE_EXPENSE -> expenseRemote.deleteExpense(id)
+            OperationType.UPLOAD_RECEIPT -> expenseRemote.uploadReceipt(UploadReceiptRequestDto(id, operation.payload))
             OperationType.CREATE_SETTLEMENT -> settlementRemote.createSettlement(decode(operation, CreateSettlementRequestDto.serializer()))
             OperationType.DELETE_SETTLEMENT -> settlementRemote.deleteSettlement(id)
         }
@@ -191,7 +194,9 @@ class SyncEngine(
         val type = OperationType.valueOf(operation.type)
         val isCreation = type == OperationType.CREATE_GROUP || type == OperationType.CREATE_EXPENSE ||
             type == OperationType.CREATE_SETTLEMENT || type == OperationType.ADD_MEMBERS
-        val isDeletion = type == OperationType.DELETE_EXPENSE || type == OperationType.DELETE_SETTLEMENT
+        // An upload for an expense somebody deleted has nothing left to do
+        val isDeletion = type == OperationType.DELETE_EXPENSE || type == OperationType.DELETE_SETTLEMENT ||
+            type == OperationType.UPLOAD_RECEIPT
         return when {
             // An earlier attempt got through even though its answer was lost
             status == HttpStatusCode.Conflict && isCreation -> Step.Done

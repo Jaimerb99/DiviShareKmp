@@ -1,5 +1,6 @@
 package com.jrb.divishare.data.remote.datasource
 
+import com.jrb.divishare.data.remote.dto.UploadReceiptRequestDto
 import com.jrb.divishare.data.remote.ApiRoutes
 import com.jrb.divishare.data.remote.PAGE_SIZE
 import com.jrb.divishare.data.remote.dto.CreateExpenseRequestDto
@@ -33,6 +34,11 @@ class ExpenseRemoteDataSource(private val client: HttpClient) {
 
     suspend fun updateExpense(expenseId: String, request: UpdateExpenseRequestDto) {
         client.put(ApiRoutes.expense(expenseId)) { setBody(request) }.ensureSuccess()
+    }
+
+    /** The server keeps the picture and sets the address of the receipt on the expense. */
+    suspend fun uploadReceipt(request: UploadReceiptRequestDto) {
+        client.post(ApiRoutes.MEDIA_RECEIPT_UPLOAD) { setBody(request) }.ensureSuccess()
     }
 
     suspend fun deleteExpense(expenseId: String) {

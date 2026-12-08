@@ -8,6 +8,8 @@ sealed interface DiviError {
     data object AccountNotActivated : DiviError
     /** The server refuses the request because it clashes with something that exists (for example a taken email). */
     data class Conflict(val message: String?) : DiviError
+    // Some people have paid the expense and others have not, so it cannot be deleted yet
+    data object ExpensePartlySettled : DiviError
     data object Unknown : DiviError
     data class Custom(val message: String) : DiviError
 }

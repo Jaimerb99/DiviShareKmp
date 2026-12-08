@@ -42,7 +42,47 @@ class Outbox(
     /** Rows with a change in the queue: a refresh from the server must not overwrite or bring them back. */
     suspend fun protectedIds(): Set<String> = dao.entityIds().toSet()
 
+    suspend fun markSending(operation: PendingOperationEntity) = dao.markSending(operation.id)
+
+    /** The attempt did not get through for lack of connection: the change waits for the next one. */
     suspend fun recordAttempt(operation: PendingOperationEntity) = dao.recordAttempt(operation.id)
+
+    /**
+     * Changes the body of a change that has not been sent yet, so editing something that was never uploaded does not
+     * queue a second change. False when there is no such change waiting (or it is already being sent).
+     */
+    suspend fun amend(type: OperationType, entityId: String, transform: (String) -> String): Boolean {
+        val waiting = dao.findWaiting(entityId, type.name) ?: return false
+        return dao.replacePayload(waiting.id, transform(waiting.payload)) > 0
+    }
+
+    /** The body of a change that is still waiting, or null when there is none. */
+    suspend fun waitingPayload(type: OperationType, entityId: String): String? = dao.findWaiting(entityId, type.name)?.payload
+
+    /** The body of a change that has not reached the server, whatever state it is in. */
+    suspend fun queuedPayload(type: OperationType, entityId: String): String? = dao.findQueued(entityId, type.name)?.payload
+
+    /** Drops one kind of change that is still waiting without touching the others of the same row. */
+    suspend fun cancelWaitingOf(type: OperationType, entityId: String) {
+        dao.findWaiting(entityId, type.name)?.let { dao.delete(it.id) }
+    }
+
+    /** Puts a change that is still waiting behind everything queued so far, so it is sent after them. */
+    suspend fun moveToEnd(type: OperationType, entityId: String) {
+        val waiting = dao.findWaiting(entityId, type.name) ?: return
+        dao.delete(waiting.id)
+        enqueue(type, entityId, waiting.groupId, waiting.payload)
+    }
+
+    /**
+     * Cancels what is waiting for [entityId]. True when the server never heard of it (its creation was among what
+     * was cancelled and nothing else is on its way), so there is nothing to tell it afterwards.
+     */
+    suspend fun cancelWaiting(entityId: String, creation: OperationType): Boolean {
+        val hadCreation = dao.waitingTypes(entityId).any { it == creation.name }
+        dao.deleteWaiting(entityId)
+        return hadCreation && dao.countFor(entityId) == 0
+    }
 
     /** The server has the change; the row is marked as synced once nothing else is waiting for it. */
     suspend fun complete(operation: PendingOperationEntity) {
@@ -80,7 +120,7 @@ class Outbox(
         when (OperationType.valueOf(operation.type)) {
             OperationType.CREATE_GROUP, OperationType.UPDATE_GROUP, OperationType.ADD_MEMBERS ->
                 groupDao.setSyncState(operation.entityId, state)
-            OperationType.CREATE_EXPENSE, OperationType.UPDATE_EXPENSE ->
+            OperationType.CREATE_EXPENSE, OperationType.UPDATE_EXPENSE, OperationType.UPLOAD_RECEIPT ->
                 expenseDao.setSyncState(operation.entityId, state)
             OperationType.CREATE_SETTLEMENT -> settlementDao.setSyncState(operation.entityId, state)
             // The row is already gone from the device

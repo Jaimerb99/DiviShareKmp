@@ -13,6 +13,9 @@ interface SettlementDao {
     @Query("SELECT * FROM settlement_table WHERE groupId = :groupId ORDER BY createdAt DESC")
     fun observeSettlements(groupId: String): Flow<List<SettlementEntity>>
 
+    @Query("SELECT * FROM settlement_table WHERE groupId = :groupId")
+    suspend fun getSettlementsOf(groupId: String): List<SettlementEntity>
+
     @Query("SELECT * FROM settlement_table")
     suspend fun getAll(): List<SettlementEntity>
 

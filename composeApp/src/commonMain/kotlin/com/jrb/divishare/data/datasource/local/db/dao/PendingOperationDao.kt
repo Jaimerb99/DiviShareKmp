@@ -12,13 +12,13 @@ interface PendingOperationDao {
     @Insert
     suspend fun insert(operation: PendingOperationEntity)
 
-    @Query("SELECT * FROM pending_operation_table WHERE userId = :userId AND state = 0 ORDER BY id")
+    @Query("SELECT * FROM pending_operation_table WHERE userId = :userId AND state != 1 ORDER BY id")
     suspend fun runnable(userId: String): List<PendingOperationEntity>
 
-    @Query("SELECT COUNT(*) FROM pending_operation_table WHERE userId = :userId AND state = 0")
+    @Query("SELECT COUNT(*) FROM pending_operation_table WHERE userId = :userId AND state != 1")
     suspend fun countRunnable(userId: String): Int
 
-    @Query("SELECT COUNT(*) FROM pending_operation_table WHERE userId = :userId AND state = 0")
+    @Query("SELECT COUNT(*) FROM pending_operation_table WHERE userId = :userId AND state != 1")
     fun observePending(userId: String): Flow<Int>
 
     @Query("SELECT COUNT(*) FROM pending_operation_table WHERE userId = :userId AND state = 1")
@@ -36,8 +36,29 @@ interface PendingOperationDao {
     @Query("DELETE FROM pending_operation_table WHERE id = :id")
     suspend fun delete(id: Long)
 
-    @Query("UPDATE pending_operation_table SET attempts = attempts + 1 WHERE id = :id")
+    // The attempt did not get through: it goes back to waiting
+    @Query("UPDATE pending_operation_table SET attempts = attempts + 1, state = 0 WHERE id = :id")
     suspend fun recordAttempt(id: Long)
+
+    @Query("UPDATE pending_operation_table SET state = 2 WHERE id = :id")
+    suspend fun markSending(id: Long)
+
+    @Query("SELECT * FROM pending_operation_table WHERE entityId = :entityId AND type = :type AND state = 0 ORDER BY id DESC LIMIT 1")
+    suspend fun findWaiting(entityId: String, type: String): PendingOperationEntity?
+
+    // In whatever state it is: waiting, being sent or refused, the picture is still on the device
+    @Query("SELECT * FROM pending_operation_table WHERE entityId = :entityId AND type = :type ORDER BY id DESC LIMIT 1")
+    suspend fun findQueued(entityId: String, type: String): PendingOperationEntity?
+
+    // Only while it is still waiting, so a change never lands on one that is being sent
+    @Query("UPDATE pending_operation_table SET payload = :payload WHERE id = :id AND state = 0")
+    suspend fun replacePayload(id: Long, payload: String): Int
+
+    @Query("SELECT type FROM pending_operation_table WHERE entityId = :entityId AND state = 0")
+    suspend fun waitingTypes(entityId: String): List<String>
+
+    @Query("DELETE FROM pending_operation_table WHERE entityId = :entityId AND state = 0")
+    suspend fun deleteWaiting(entityId: String)
 
     @Query("UPDATE pending_operation_table SET state = 1, lastError = :error WHERE id = :id")
     suspend fun markFailed(id: Long, error: String?)
