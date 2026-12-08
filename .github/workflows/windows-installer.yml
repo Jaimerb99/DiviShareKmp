@@ -17,11 +17,14 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # The project also configures its Android modules, which need the SDK with its licenses accepted
+      - uses: android-actions/setup-android@v3
+
       - uses: gradle/actions/setup-gradle@v4
 
       # WiX Toolset 3, which jpackage needs to build the .msi, comes with the Windows runner
       - name: Build the installer
-        run: ./gradlew.bat :composeApp:packageMsi --no-daemon
+        run: ./gradlew.bat :composeApp:packageMsi --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
