@@ -1,6 +1,7 @@
 package com.jrb.divishare.domain.repo
 
 import com.jrb.divishare.domain.model.AppSettings
+import com.jrb.divishare.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
@@ -12,4 +13,6 @@ interface SettingsRepository {
     suspend fun setShowPreviousNames(show: Boolean)
 
     suspend fun setShowSyncIndicator(show: Boolean)
+
+    suspend fun setThemeMode(mode: ThemeMode)
 }

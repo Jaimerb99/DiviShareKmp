@@ -9,7 +9,7 @@ object DiviShareDimens {
     val CornerRadiusLarge = 24.dp
 
     // Component heights
-    val TextFieldHeight = 52.dp
+    val TextFieldHeight = 56.dp
     val ButtonHeight = 48.dp
 
     // Spacing and margins

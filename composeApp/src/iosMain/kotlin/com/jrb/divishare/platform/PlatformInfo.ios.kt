@@ -13,3 +13,5 @@ actual fun deviceLanguageTag(): String = NSLocale.preferredLanguages.firstOrNull
 
 actual fun countryDisplayName(isoCode: String): String =
     NSLocale.currentLocale.displayNameForKey(NSLocaleCountryCode, value = isoCode) ?: isoCode
+
+actual fun supportsFlagEmoji(): Boolean = true

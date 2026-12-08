@@ -2,6 +2,7 @@ package com.jrb.divishare.presentation.screens.settings
 
 import com.jrb.divishare.domain.model.AppSettings
 import com.jrb.divishare.domain.model.FallbackCurrencies
+import com.jrb.divishare.domain.model.ThemeMode
 import com.jrb.divishare.presentation.common.BaseContract
 import com.jrb.divishare.presentation.common.UiText
 
@@ -21,6 +22,7 @@ sealed class SettingsUiIntent : BaseContract.UiIntent {
     data object DismissCurrencyPicker : SettingsUiIntent()
     data class PreviousNamesToggled(val show: Boolean) : SettingsUiIntent()
     data class SyncIndicatorToggled(val show: Boolean) : SettingsUiIntent()
+    data class ThemeModeSelected(val mode: ThemeMode) : SettingsUiIntent()
     data object ClickChangePassword : SettingsUiIntent()
     data object DismissPasswordConfirmation : SettingsUiIntent()
     data object ConfirmChangePassword : SettingsUiIntent()

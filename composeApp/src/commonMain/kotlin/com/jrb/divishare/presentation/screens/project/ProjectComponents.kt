@@ -13,13 +13,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Surface
@@ -29,9 +32,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.jrb.divishare.domain.model.GroupMember
 import com.jrb.divishare.domain.model.Transfer
 import com.jrb.divishare.presentation.component.ApproximateAmount
+import com.jrb.divishare.platform.copyPlainText
 import com.jrb.divishare.presentation.component.DialogCard
 import com.jrb.divishare.presentation.component.NumberStepper
 import com.jrb.divishare.presentation.component.ProfileAvatar
@@ -48,6 +59,8 @@ import com.jrb.divishare.presentation.theme.DiviShareTheme
 import com.jrb.divishare.utils.formatCents
 import com.jrb.divishare.utils.thumbnailUrl
 import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.invite_code_copied
+import divishare.composeapp.generated.resources.invite_copy_code
 import divishare.composeapp.generated.resources.invite_current
 import divishare.composeapp.generated.resources.invite_generate
 import divishare.composeapp.generated.resources.invite_replace_warning
@@ -63,6 +76,8 @@ import divishare.composeapp.generated.resources.balance_verified
 import divishare.composeapp.generated.resources.mark_as_paid
 import divishare.composeapp.generated.resources.mark_as_waived
 import divishare.composeapp.generated.resources.transfer_pays
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 
@@ -134,6 +149,34 @@ fun AllSettledMessage() {
     )
 }
 
+private const val COPIED_FEEDBACK_MS = 2000L
+
+// The icon turns into a check for a moment so the copy is noticed
+@Composable
+private fun CopyCodeButton(code: String) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    var copied by remember(code) { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(COPIED_FEEDBACK_MS)
+            copied = false
+        }
+    }
+    IconButton(onClick = {
+        scope.launch {
+            clipboard.copyPlainText(code)
+            copied = true
+        }
+    }) {
+        Icon(
+            imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
+            contentDescription = stringResource(if (copied) Res.string.invite_code_copied else Res.string.invite_copy_code),
+            tint = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
 @Composable
 fun InvitationDialog(
     state: ProjectUiState,
@@ -177,12 +220,15 @@ fun InvitationDialog(
                 onClick = onGenerate
             )
         } else {
-            SelectionContainer {
-                Text(
-                    text = invitation.code,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SelectionContainer {
+                    Text(
+                        text = invitation.code,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                CopyCodeButton(code = invitation.code)
             }
             Text(
                 text = stringResource(Res.string.invite_current, invitation.maxUses.toString()),

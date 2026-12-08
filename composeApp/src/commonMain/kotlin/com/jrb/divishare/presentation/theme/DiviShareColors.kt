@@ -2,6 +2,8 @@ package com.jrb.divishare.presentation.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ColorScheme
+import com.jrb.divishare.domain.model.ThemeMode
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.lightColorScheme
@@ -137,20 +139,46 @@ private val DarkExtendedColors = DiviShareExtendedColors(
     divider = DarkOutlineVariant
 )
 
+/** The palettes the app can wear: two that follow the system and two chosen by the person. */
+enum class ThemeVariant { LIGHT, DARK, DRACULA, PAPER }
+
+/** The palette a setting resolves to, given whether the system is in dark mode. */
+fun themeVariantOf(mode: ThemeMode, systemIsDark: Boolean): ThemeVariant = when (mode) {
+    ThemeMode.SYSTEM -> if (systemIsDark) ThemeVariant.DARK else ThemeVariant.LIGHT
+    ThemeMode.LIGHT -> ThemeVariant.LIGHT
+    ThemeMode.DARK -> ThemeVariant.DARK
+    ThemeMode.DRACULA -> ThemeVariant.DRACULA
+    ThemeMode.PAPER -> ThemeVariant.PAPER
+}
+
+fun paletteOf(variant: ThemeVariant): ColorScheme = when (variant) {
+    ThemeVariant.LIGHT -> LightColorScheme
+    ThemeVariant.DARK -> DarkColorScheme
+    ThemeVariant.DRACULA -> DraculaColorScheme
+    ThemeVariant.PAPER -> PaperColorScheme
+}
+
+private fun extendedColorsOf(variant: ThemeVariant): DiviShareExtendedColors = when (variant) {
+    ThemeVariant.LIGHT -> LightExtendedColors
+    ThemeVariant.DARK -> DarkExtendedColors
+    ThemeVariant.DRACULA -> DraculaExtendedColors
+    ThemeVariant.PAPER -> PaperExtendedColors
+}
+
 @Composable
 fun DiviShareTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    variant: ThemeVariant = if (isSystemInDarkTheme()) ThemeVariant.DARK else ThemeVariant.LIGHT,
     content: @Composable () -> Unit
 ) {
-    CompositionLocalProvider(
-        LocalDiviShareColors provides if (darkTheme) DarkExtendedColors else LightExtendedColors
-    ) {
-        MaterialTheme(
-            colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
-            content = content
-        )
+    CompositionLocalProvider(LocalDiviShareColors provides extendedColorsOf(variant)) {
+        MaterialTheme(colorScheme = paletteOf(variant), content = content)
     }
 }
+
+/** The light or the dark palette, for the places that only tell the two apart (previews). */
+@Composable
+fun DiviShareTheme(darkTheme: Boolean, content: @Composable () -> Unit) =
+    DiviShareTheme(variant = if (darkTheme) ThemeVariant.DARK else ThemeVariant.LIGHT, content = content)
 
 private const val DARK_LUMINANCE_THRESHOLD = 0.5f
 

@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -125,7 +127,7 @@ private fun DiviTextField(
     keyboardOptions: KeyboardOptions,
     modifier: Modifier = Modifier
         .fillMaxWidth()
-        .height(DiviShareDimens.TextFieldHeight),
+        .heightIn(min = DiviShareDimens.TextFieldHeight),
     inverted: Boolean = false,
     isError: Boolean = false,
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
@@ -245,7 +247,7 @@ fun NameTextField(
         value = value,
         onValueChange = onValueChange,
         placeholder = placeholder,
-        modifier = modifier.height(DiviShareDimens.TextFieldHeight),
+        modifier = modifier.heightIn(min = DiviShareDimens.TextFieldHeight),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Words,
             imeAction = ImeAction.Next
@@ -266,7 +268,8 @@ fun PhoneTextField(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(DiviShareDimens.TextFieldHeight)
+            .height(IntrinsicSize.Min)
+            .heightIn(min = DiviShareDimens.TextFieldHeight)
     ) {
         Surface(
             onClick = { showCountries = true },
@@ -278,7 +281,10 @@ fun PhoneTextField(
             contentColor = fieldContentColor(inverted = false)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(text = "${country.flag} ${country.dialPrefix}", style = MaterialTheme.typography.bodyLarge)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingExtraSmall)) {
+                    FlagIcon(isoCode = country.isoCode)
+                    Text(text = country.dialPrefix, style = MaterialTheme.typography.bodyLarge)
+                }
             }
         }
 
@@ -391,7 +397,7 @@ fun DateBox(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(DiviShareDimens.TextFieldHeight),
+            .heightIn(min = DiviShareDimens.TextFieldHeight),
         shape = FieldShape,
         color = fieldContainerColor(inverted = false),
         contentColor = fieldContentColor(inverted = false)

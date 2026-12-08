@@ -64,7 +64,7 @@ fun CountryPickerSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)
                 ) {
-                    Text(text = country.flag, style = MaterialTheme.typography.titleLarge)
+                    FlagIcon(isoCode = country.isoCode)
                     Text(text = name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Text(
                         text = country.dialPrefix,

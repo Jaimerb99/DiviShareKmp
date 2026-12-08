@@ -8,3 +8,5 @@ actual fun deviceLanguageTag(): String = Locale.getDefault().toLanguageTag()
 
 actual fun countryDisplayName(isoCode: String): String =
     Locale.Builder().setRegion(isoCode).build().getDisplayCountry(Locale.getDefault()).ifBlank { isoCode }
+
+actual fun supportsFlagEmoji(): Boolean = true

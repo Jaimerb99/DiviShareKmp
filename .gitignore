@@ -28,6 +28,7 @@ Thumbs.db
 # --- Log files & Package files ---
 *.log
 *.jar
+!gradle/wrapper/gradle-wrapper.jar
 *.class
 
 # --- Misc ---

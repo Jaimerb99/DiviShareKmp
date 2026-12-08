@@ -8,3 +8,6 @@ expect fun deviceLanguageTag(): String
 
 /** Name of the country in the language of the device. */
 expect fun countryDisplayName(isoCode: String): String
+
+/** False where the system fonts have no flag emoji (Windows), so flags are drawn as pictures there. */
+expect fun supportsFlagEmoji(): Boolean
