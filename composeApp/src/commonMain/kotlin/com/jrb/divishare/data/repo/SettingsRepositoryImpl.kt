@@ -14,15 +14,19 @@ class SettingsRepositoryImpl(
 
     override fun observeSettings(): Flow<AppSettings> = combine(
         preferences.observeDefaultCurrency(),
-        preferences.observeShowPreviousNames()
-    ) { currency, showPreviousNames ->
+        preferences.observeShowPreviousNames(),
+        preferences.observeShowSyncIndicator()
+    ) { currency, showPreviousNames, showSyncIndicator ->
         AppSettings(
             defaultCurrency = currency ?: defaults.defaultCurrency,
-            showPreviousNames = showPreviousNames ?: defaults.showPreviousNames
+            showPreviousNames = showPreviousNames ?: defaults.showPreviousNames,
+            showSyncIndicator = showSyncIndicator ?: defaults.showSyncIndicator
         )
     }
 
     override suspend fun setDefaultCurrency(currency: String) = preferences.setDefaultCurrency(currency)
 
     override suspend fun setShowPreviousNames(show: Boolean) = preferences.setShowPreviousNames(show)
+
+    override suspend fun setShowSyncIndicator(show: Boolean) = preferences.setShowSyncIndicator(show)
 }

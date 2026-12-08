@@ -10,4 +10,6 @@ interface SettingsRepository {
     suspend fun setDefaultCurrency(currency: String)
 
     suspend fun setShowPreviousNames(show: Boolean)
+
+    suspend fun setShowSyncIndicator(show: Boolean)
 }

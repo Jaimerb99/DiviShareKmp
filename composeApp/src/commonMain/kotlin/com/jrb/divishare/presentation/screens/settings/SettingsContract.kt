@@ -20,6 +20,7 @@ sealed class SettingsUiIntent : BaseContract.UiIntent {
     data class CurrencySelected(val currency: String) : SettingsUiIntent()
     data object DismissCurrencyPicker : SettingsUiIntent()
     data class PreviousNamesToggled(val show: Boolean) : SettingsUiIntent()
+    data class SyncIndicatorToggled(val show: Boolean) : SettingsUiIntent()
     data object ClickChangePassword : SettingsUiIntent()
     data object DismissPasswordConfirmation : SettingsUiIntent()
     data object ConfirmChangePassword : SettingsUiIntent()

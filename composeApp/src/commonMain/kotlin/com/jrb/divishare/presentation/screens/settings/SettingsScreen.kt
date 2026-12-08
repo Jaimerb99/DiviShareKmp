@@ -1,5 +1,10 @@
 package com.jrb.divishare.presentation.screens.settings
 
+import divishare.composeapp.generated.resources.settings_sync_indicator_hint
+import divishare.composeapp.generated.resources.settings_sync_indicator
+import divishare.composeapp.generated.resources.settings_continue
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -127,6 +132,17 @@ private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent)
                         onCheckedChange = { onIntent(SettingsUiIntent.PreviousNamesToggled(it)) }
                     )
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                SettingsRow(
+                    title = stringResource(Res.string.settings_sync_indicator),
+                    hint = stringResource(Res.string.settings_sync_indicator_hint),
+                    onClick = { onIntent(SettingsUiIntent.SyncIndicatorToggled(!state.settings.showSyncIndicator)) }
+                ) {
+                    Switch(
+                        checked = state.settings.showSyncIndicator,
+                        onCheckedChange = { onIntent(SettingsUiIntent.SyncIndicatorToggled(it)) }
+                    )
+                }
             }
 
             SettingsSection(title = stringResource(Res.string.settings_account)) {
@@ -169,6 +185,9 @@ private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent)
 
     if (state.showPasswordConfirmation) {
         CustomAlertDialog(
+            title = stringResource(Res.string.settings_change_password),
+            icon = Icons.Default.Lock,
+            confirmText = stringResource(Res.string.settings_continue),
             description = stringResource(Res.string.settings_change_password_confirm),
             onDismiss = { onIntent(SettingsUiIntent.DismissPasswordConfirmation) },
             onConfirm = { onIntent(SettingsUiIntent.ConfirmChangePassword) },

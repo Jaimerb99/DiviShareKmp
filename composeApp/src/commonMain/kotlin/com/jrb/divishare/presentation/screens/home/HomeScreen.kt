@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,7 +40,9 @@ import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
 import com.jrb.divishare.presentation.component.FeedbackType
 import com.jrb.divishare.presentation.component.LocalBottomBarInset
 import com.jrb.divishare.presentation.component.NavigationSideBar
-import com.jrb.divishare.presentation.component.SyncStatusBanner
+import com.jrb.divishare.presentation.component.SyncFailedDialog
+import com.jrb.divishare.presentation.component.MovableSyncIndicator
+import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.presentation.component.ToolBar
 import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.navigation.ItemBottomNav
@@ -53,6 +56,8 @@ import com.jrb.divishare.presentation.screens.profile.ProfileScreen
 import com.jrb.divishare.presentation.screens.project.ProjectScreen
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.press_back_again_to_exit
+import divishare.composeapp.generated.resources.sync_pending
+import org.jetbrains.compose.resources.getPluralString
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
@@ -81,6 +86,22 @@ fun HomeScreen(
     val isRootScreen = destination?.hasRoute<Route.Home>() ?: true
     val isDeepScreen = destination?.hasRoute<Route.ExpenseView>() == true ||
             destination?.hasRoute<Route.ActivityView>() == true
+
+    var showSyncFailed by remember { mutableStateOf(false) }
+    if (showSyncFailed && state.syncStatus.failed > 0) {
+        SyncFailedDialog(
+            failed = state.syncStatus.failed,
+            onRetry = {
+                showSyncFailed = false
+                onIntent(HomeUiIntent.RetrySync)
+            },
+            onDiscard = {
+                showSyncFailed = false
+                onIntent(HomeUiIntent.DiscardFailedSync)
+            },
+            onDismiss = { showSyncFailed = false }
+        )
+    }
 
     // Back on the root screen only exits on a second press shortly after the first
     var exitArmed by remember { mutableStateOf(false) }
@@ -148,21 +169,27 @@ fun HomeScreen(
             )
         }
         val content: @Composable () -> Unit = {
-            Column(modifier = Modifier.fillMaxSize()) {
-                SyncStatusBanner(
-                    status = state.syncStatus,
-                    onRetry = { onIntent(HomeUiIntent.RetrySync) },
-                    onDiscard = { onIntent(HomeUiIntent.DiscardFailedSync) }
+            Box(modifier = Modifier.fillMaxSize()) {
+                HomeTabContent(
+                    state = state,
+                    isExpanded = isExpanded,
+                    isRootScreen = isRootScreen,
+                    navController = innerNavController,
+                    onNavigateToLogin = onNavigateToLogin,
+                    onNavigateToChangePassword = onNavigateToChangePassword,
+                    onIntent = onIntent
                 )
-                Box(modifier = Modifier.weight(1f)) {
-                    HomeTabContent(
-                        state = state,
-                        isExpanded = isExpanded,
-                        isRootScreen = isRootScreen,
-                        navController = innerNavController,
-                        onNavigateToLogin = onNavigateToLogin,
-                        onNavigateToChangePassword = onNavigateToChangePassword,
-                        onIntent = onIntent
+                if (state.showSyncIndicator) {
+                    MovableSyncIndicator(
+                        status = state.syncStatus,
+                        onPendingClick = {
+                            scope.launch {
+                                val message = getPluralString(Res.plurals.sync_pending, state.syncStatus.pending, state.syncStatus.pending)
+                                snackbarHostState.showFeedback(UiText.Dynamic(message), FeedbackType.INFO)
+                            }
+                        },
+                        onFailedClick = { showSyncFailed = true },
+                        bottomInset = LocalBottomBarInset.current
                     )
                 }
             }

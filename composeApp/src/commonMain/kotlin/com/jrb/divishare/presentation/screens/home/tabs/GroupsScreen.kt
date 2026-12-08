@@ -1,5 +1,6 @@
 package com.jrb.divishare.presentation.screens.home.tabs
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,11 +46,13 @@ fun GroupsScreen(
                 items(SKELETON_COUNT) { GroupItemSkeleton() }
             }
 
-            state.groups.isEmpty() -> EmptyScreen(
-                title = stringResource(Res.string.no_shared_expenses_title),
-                description = stringResource(Res.string.no_shared_expenses_desc),
-                image = Res.drawable.no_results_ilustration
-            )
+            state.groups.isEmpty() -> Box(modifier = Modifier.fillMaxSize().padding(bottom = LocalBottomBarInset.current)) {
+                EmptyScreen(
+                    title = stringResource(Res.string.no_shared_expenses_title),
+                    description = stringResource(Res.string.no_shared_expenses_desc),
+                    image = Res.drawable.no_results_ilustration
+                )
+            }
 
             else -> {
                 GroupGrid(modifier = Modifier.weight(1f)) {
@@ -68,7 +71,7 @@ fun GroupsScreen(
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 40.dp, vertical = 20.dp)
+                        .padding(start = 40.dp, end = 40.dp, top = 20.dp, bottom = 20.dp + LocalBottomBarInset.current)
                 )
             }
         }

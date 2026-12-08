@@ -15,7 +15,8 @@ data class HomeUiState(
     val ownAvatar: ByteArray? = null,
     // True until the first answer (cache or server), so an empty cache shows a skeleton instead of the empty state
     val isLoading: Boolean = true,
-    val syncStatus: SyncStatus = SyncStatus()
+    val syncStatus: SyncStatus = SyncStatus(),
+    val showSyncIndicator: Boolean = true
 ) : BaseContract.UiState
 
 sealed class HomeUiIntent : BaseContract.UiIntent {

@@ -1,5 +1,6 @@
 package com.jrb.divishare.presentation.screens.home
 
+import com.jrb.divishare.domain.repo.SettingsRepository
 import androidx.lifecycle.viewModelScope
 import com.jrb.divishare.domain.model.DiviError
 import com.jrb.divishare.domain.model.DiviResult
@@ -17,6 +18,7 @@ class HomeViewModel(
     private val groupRepository: GroupRepository,
     private val userRepository: UserRepository,
     private val syncRepository: SyncRepository,
+    settingsRepository: SettingsRepository,
     currencyRepository: CurrencyRepository
 ) : BaseViewModel<HomeUiState, HomeUiIntent, HomeUiEffect>() {
 
@@ -38,6 +40,10 @@ class HomeViewModel(
 
         syncRepository.observeStatus()
             .onEach { status -> updateState { copy(syncStatus = status) } }
+            .launchIn(viewModelScope)
+
+        settingsRepository.observeSettings()
+            .onEach { settings -> updateState { copy(showSyncIndicator = settings.showSyncIndicator) } }
             .launchIn(viewModelScope)
 
         // Keeps the rates behind the approximate amounts fresh; a failure just leaves the last ones

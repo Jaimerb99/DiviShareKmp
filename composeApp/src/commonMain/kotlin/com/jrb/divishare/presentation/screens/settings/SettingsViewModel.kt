@@ -52,6 +52,8 @@ class SettingsViewModel(
             }
             is SettingsUiIntent.PreviousNamesToggled ->
                 viewModelScope.launch { settingsRepository.setShowPreviousNames(intent.show) }
+            is SettingsUiIntent.SyncIndicatorToggled ->
+                viewModelScope.launch { settingsRepository.setShowSyncIndicator(intent.show) }
             // Changing the password signs out, which would lose an account that only exists on this device
             is SettingsUiIntent.ClickChangePassword ->
                 if (currentState.isLocalAccount) {
