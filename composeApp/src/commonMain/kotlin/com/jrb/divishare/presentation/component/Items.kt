@@ -60,6 +60,7 @@ import com.jrb.divishare.domain.model.SyncState
 import com.jrb.divishare.presentation.screens.newproject.SelectableContact
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.presentation.theme.DiviShareTheme
+import com.jrb.divishare.utils.thumbnailUrl
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.amount_label
 import divishare.composeapp.generated.resources.cancel
@@ -355,6 +356,8 @@ fun ParticipantActionBox(
     }
 }
 
+private const val PARTICIPANT_AVATAR_PX = 96
+
 @Composable
 fun ParticipantRowWhite(
     profile: Profile,
@@ -368,7 +371,12 @@ fun ParticipantRowWhite(
             .padding(horizontal = DiviShareDimens.SpacingSmall),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        InitialAvatar(name = profile.name, colorKey = profile.id, size = 36.dp)
+        ProfileAvatar(
+            name = profile.name,
+            colorKey = profile.id,
+            size = 36.dp,
+            photo = profile.avatarUrl?.let { thumbnailUrl(it, PARTICIPANT_AVATAR_PX) }
+        )
         Text(
             text = profile.name,
             style = MaterialTheme.typography.titleSmall,

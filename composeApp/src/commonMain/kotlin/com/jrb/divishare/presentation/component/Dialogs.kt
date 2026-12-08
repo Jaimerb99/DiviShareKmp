@@ -1,6 +1,10 @@
 package com.jrb.divishare.presentation.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -42,6 +46,7 @@ import com.jrb.divishare.utils.Constants
 import com.jrb.divishare.utils.nowMillis
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.accept
+import divishare.composeapp.generated.resources.date_picker_no_selection
 import divishare.composeapp.generated.resources.cancel
 import divishare.composeapp.generated.resources.ic_project_airplane
 import divishare.composeapp.generated.resources.ic_project_bag
@@ -153,6 +158,13 @@ fun DateDialog(
     ) {
         DatePicker(
             state = datePickerState,
+            headline = {
+                Text(
+                    text = datePickerState.selectedDateMillis?.toDateString() ?: stringResource(Res.string.date_picker_no_selection),
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.padding(start = DiviShareDimens.SpacingMedium, bottom = DiviShareDimens.SpacingMedium)
+                )
+            },
             title = {
                 Text(
                     text = stringResource(Res.string.select_birth_date),
@@ -250,33 +262,37 @@ fun IconPickerDialog(
         },
         text = {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                modifier = Modifier.height(350.dp),
+                columns = GridCells.Adaptive(minSize = IconCellMinSize),
+                modifier = Modifier.heightIn(max = 350.dp),
                 verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium - 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium - 4.dp)
             ) {
                 items(allProjectCategories, key = { it.first }) { (type, resource) ->
                     val isSelected = type == selectedIconKey
+                    // Square cells that grow with the width the dialog gives them; the icon keeps its proportion inside
                     Surface(
                         onClick = { onIconSelected(type) },
-                        modifier = Modifier.size(60.dp),
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                         shape = CategoryShape,
                         color = if (isSelected) scheme.primary else scheme.primaryContainer,
                         contentColor = if (isSelected) scheme.onPrimary else scheme.onPrimaryContainer
                     ) {
-                        Icon(
-                            painter = painterResource(resource),
-                            contentDescription = type,
-                            modifier = Modifier
-                                .padding(DiviShareDimens.SpacingSmall + 4.dp)
-                                .size(36.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(resource),
+                                contentDescription = type,
+                                modifier = Modifier.fillMaxSize(ICON_FILL_FRACTION)
+                            )
+                        }
                     }
                 }
             }
         }
     )
 }
+
+private const val ICON_FILL_FRACTION = 0.6f
+private val IconCellMinSize = 64.dp
 
 val allProjectCategories = listOf(
     "airplane" to Res.drawable.ic_project_airplane,

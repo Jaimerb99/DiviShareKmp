@@ -1,7 +1,9 @@
 package com.jrb.divishare.presentation.component
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -27,7 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.jrb.divishare.domain.model.currencyFlag
+import com.jrb.divishare.domain.model.currencyFlagIso
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.currency_search_placeholder
@@ -35,8 +37,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private val SheetMaxHeight = 520.dp
 private val FlagColumnWidth = 40.dp
-
-private fun currencyLabel(currency: String): String = currencyFlag(currency)?.let { "$it $currency" } ?: currency
 
 /** The code of a currency as a button that opens the picker. */
 @Composable
@@ -56,7 +56,11 @@ fun CurrencyChip(
             modifier = Modifier.padding(start = DiviShareDimens.SpacingMedium, end = DiviShareDimens.SpacingSmall, top = DiviShareDimens.SpacingSmall, bottom = DiviShareDimens.SpacingSmall),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = currencyLabel(currency), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            currencyFlagIso(currency)?.let {
+                FlagIcon(isoCode = it)
+                Spacer(modifier = Modifier.width(DiviShareDimens.SpacingSmall))
+            }
+            Text(text = currency, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null)
         }
     }
@@ -95,7 +99,9 @@ fun CurrencyPickerSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Fixed width, so the codes line up even when a currency has no flag
-                    Text(text = currencyFlag(currency).orEmpty(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(FlagColumnWidth))
+                    Box(modifier = Modifier.width(FlagColumnWidth), contentAlignment = Alignment.CenterStart) {
+                        currencyFlagIso(currency)?.let { FlagIcon(isoCode = it) }
+                    }
                     Text(
                         text = currency,
                         style = MaterialTheme.typography.bodyLarge,

@@ -36,7 +36,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -65,7 +64,9 @@ import com.jrb.divishare.domain.model.countryOf
 import com.jrb.divishare.platform.ImagePicker
 import com.jrb.divishare.platform.rememberImagePicker
 import com.jrb.divishare.presentation.component.ApproximateAmount
+import com.jrb.divishare.presentation.component.ChoiceChip
 import com.jrb.divishare.presentation.component.FloatingBackButton
+import com.jrb.divishare.presentation.component.flagOrCode
 import com.jrb.divishare.presentation.component.FloatingBackSize
 import com.jrb.divishare.presentation.component.DateBox
 import androidx.compose.material.icons.Icons
@@ -503,7 +504,7 @@ private fun AboutCard(state: ProfileUiState) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         InfoRow(
             label = stringResource(Res.string.phone_label),
-            value = state.phone.takeIf { it.isNotBlank() }?.let { "${country.flag} ${country.dialPrefix} $it" } ?: notSet
+            value = state.phone.takeIf { it.isNotBlank() }?.let { "${flagOrCode(country.isoCode)} ${country.dialPrefix} $it" } ?: notSet
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         InfoRow(label = stringResource(Res.string.birthday_label), value = state.birthDate.ifBlank { notSet })
@@ -578,10 +579,10 @@ private fun ProfileForm(state: ProfileUiState, onIntent: (ProfileUiIntent) -> Un
             verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
         ) {
             Gender.entries.forEach { gender ->
-                FilterChip(
+                ChoiceChip(
+                    text = stringResource(gender.label()),
                     selected = state.gender == gender,
-                    onClick = { onIntent(ProfileUiIntent.GenderSelected(gender)) },
-                    label = { Text(stringResource(gender.label())) }
+                    onClick = { onIntent(ProfileUiIntent.GenderSelected(gender)) }
                 )
             }
         }
