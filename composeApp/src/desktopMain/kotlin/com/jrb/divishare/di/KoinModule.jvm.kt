@@ -8,7 +8,9 @@ import com.jrb.divishare.contacts.DesktopContactsReader
 import com.jrb.divishare.data.datasource.local.preferences.createDataStore
 import com.jrb.divishare.data.sync.BackgroundSync
 import com.jrb.divishare.domain.repo.ContactsReader
+import com.jrb.divishare.storage.AppDataDirectory
 import org.koin.dsl.module
+import java.io.File
 
 val dbModuleJvm = module {
 
@@ -17,12 +19,12 @@ val dbModuleJvm = module {
     // A computer has no system scheduler for this: changes are sent while the app is open and on its next start
     single<BackgroundSync> { object : BackgroundSync { override fun schedule() = Unit } }
 
-   single<DataStore<Preferences>> {
+    single<DataStore<Preferences>> {
         createDataStore(
             producePath = {
-                // Guarda las preferencias en la carpeta temporal o Home del usuario en PC/Mac
-                val homeDir = System.getProperty("user.home")
-                "$homeDir/$DATA_STORE_FILE_NAME"
+                // Earlier versions kept it directly in the home folder
+                val previous = File(System.getProperty("user.home"), DATA_STORE_FILE_NAME)
+                AppDataDirectory.file(DATA_STORE_FILE_NAME, previous).absolutePath
             }
         )
     }
