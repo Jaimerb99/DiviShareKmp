@@ -1,6 +1,7 @@
 package com.jrb.divishare.presentation.screens.project
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +14,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -55,7 +57,8 @@ import divishare.composeapp.generated.resources.invite_uses_label
 import divishare.composeapp.generated.resources.balance_all_settled
 import divishare.composeapp.generated.resources.balance_checking
 import divishare.composeapp.generated.resources.balance_corrected
-import divishare.composeapp.generated.resources.balance_offline
+import divishare.composeapp.generated.resources.balance_no_network
+import divishare.composeapp.generated.resources.sync_pending_desc
 import divishare.composeapp.generated.resources.balance_verified
 import divishare.composeapp.generated.resources.mark_as_paid
 import divishare.composeapp.generated.resources.mark_as_waived
@@ -63,7 +66,8 @@ import divishare.composeapp.generated.resources.transfer_pays
 import org.jetbrains.compose.resources.stringResource
 
 
-private val StatusIconSize = 16.dp
+private val StatusIconSize = 18.dp
+private val StatusChipSize = 32.dp
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier) {
@@ -80,40 +84,41 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** The result of checking the balance with the server, as a small fulfilled-or-not status: icon and colors tell it apart. */
+/**
+ * Whether the balance can be trusted, as a small round mark: the icon and its color tell it apart without taking room from
+ * the name of the group, and tapping it says it in words.
+ */
 @Composable
-fun BalanceStatusPill(status: BalanceStatus) {
+fun BalanceStatusChip(status: BalanceStatus, onClick: () -> Unit) {
     val colors = DiviShareTheme.colors
     val scheme = MaterialTheme.colorScheme
     val (container, content, icon) = when (status) {
         BalanceStatus.CHECKING -> Triple(scheme.surfaceVariant, scheme.onSurfaceVariant, null)
         BalanceStatus.VERIFIED -> Triple(colors.successContainer, colors.onSuccessContainer, Icons.Default.CheckCircle)
         BalanceStatus.CORRECTED -> Triple(colors.warningContainer, colors.onWarningContainer, Icons.Default.Warning)
-        BalanceStatus.OFFLINE -> Triple(scheme.errorContainer, scheme.onErrorContainer, Icons.Default.Error)
+        BalanceStatus.OFFLINE -> Triple(colors.warningContainer, colors.onWarningContainer, Icons.Default.WifiOff)
+        BalanceStatus.PENDING -> Triple(colors.infoContainer, colors.onInfoContainer, Icons.Default.CloudUpload)
     }
 
-    Surface(shape = CircleShape, color = container, contentColor = content) {
-        Row(
-            modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingMedium, vertical = DiviShareDimens.SpacingSmall),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
-        ) {
+    Surface(onClick = onClick, shape = CircleShape, color = container, contentColor = content) {
+        Box(modifier = Modifier.size(StatusChipSize), contentAlignment = Alignment.Center) {
             if (icon == null) {
                 CircularProgressIndicator(modifier = Modifier.size(StatusIconSize), strokeWidth = 2.dp, color = content)
             } else {
-                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(StatusIconSize))
+                Icon(
+                    imageVector = icon,
+                    contentDescription = stringResource(
+                        when (status) {
+                            BalanceStatus.CHECKING -> Res.string.balance_checking
+                            BalanceStatus.VERIFIED -> Res.string.balance_verified
+                            BalanceStatus.CORRECTED -> Res.string.balance_corrected
+                            BalanceStatus.OFFLINE -> Res.string.balance_no_network
+                            BalanceStatus.PENDING -> Res.string.sync_pending_desc
+                        }
+                    ),
+                    modifier = Modifier.size(StatusIconSize)
+                )
             }
-            Text(
-                text = stringResource(
-                    when (status) {
-                        BalanceStatus.CHECKING -> Res.string.balance_checking
-                        BalanceStatus.VERIFIED -> Res.string.balance_verified
-                        BalanceStatus.CORRECTED -> Res.string.balance_corrected
-                        BalanceStatus.OFFLINE -> Res.string.balance_offline
-                    }
-                ),
-                style = MaterialTheme.typography.labelMedium
-            )
         }
     }
 }

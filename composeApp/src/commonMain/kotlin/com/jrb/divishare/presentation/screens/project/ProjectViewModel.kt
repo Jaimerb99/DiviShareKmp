@@ -14,6 +14,7 @@ import com.jrb.divishare.domain.repo.ExpenseRepository
 import com.jrb.divishare.domain.repo.GroupRepository
 import com.jrb.divishare.domain.repo.SettingsRepository
 import com.jrb.divishare.domain.repo.SettlementRepository
+import com.jrb.divishare.domain.repo.SyncRepository
 import com.jrb.divishare.domain.repo.UserRepository
 import com.jrb.divishare.domain.usecase.groups.ObserveGroupDetailUseCase
 import com.jrb.divishare.presentation.common.BaseViewModel
@@ -26,15 +27,23 @@ import com.jrb.divishare.presentation.screens.newproject.ContactsStatus
 import com.jrb.divishare.utils.isValidEmail
 import com.jrb.divishare.utils.isValidPersonName
 import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.balance_checking
+import divishare.composeapp.generated.resources.balance_corrected
+import divishare.composeapp.generated.resources.balance_no_network
+import divishare.composeapp.generated.resources.balance_verified
 import divishare.composeapp.generated.resources.settlement_registered
+import divishare.composeapp.generated.resources.sync_pending
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getPluralString
 
 class ProjectViewModel(
     private val observeGroupDetail: ObserveGroupDetailUseCase,
@@ -43,6 +52,7 @@ class ProjectViewModel(
     private val settlementRepository: SettlementRepository,
     private val userRepository: UserRepository,
     private val contactsRepository: ContactsRepository,
+    private val syncRepository: SyncRepository,
     settingsRepository: SettingsRepository,
     currencyRepository: CurrencyRepository
 ) : BaseViewModel<ProjectUiState, ProjectUiIntent, ProjectUiEffect>() {
@@ -56,6 +66,18 @@ class ProjectViewModel(
         settingsRepository.observeSettings()
             .onEach { settings ->
                 updateState { copy(showPreviousNames = settings.showPreviousNames, preferredCurrency = settings.defaultCurrency) }
+            }
+            .launchIn(viewModelScope)
+
+        // Once what was made here reaches the server the balance is checked against it again
+        syncRepository.observeStatus()
+            .map { it.pending }
+            .distinctUntilChanged()
+            .onEach { pending ->
+                val hadPending = currentState.pendingChanges > 0
+                updateState { copy(pendingChanges = pending) }
+                val groupId = currentState.groupId
+                if (hadPending && pending == 0 && groupId.isNotBlank()) viewModelScope.launch { verifyBalance(groupId) }
             }
             .launchIn(viewModelScope)
 
@@ -78,6 +100,7 @@ class ProjectViewModel(
             }
             is ProjectUiIntent.DismissSettlement -> updateState { copy(pendingSettlement = null) }
             is ProjectUiIntent.ConfirmSettlement -> registerSettlement()
+            is ProjectUiIntent.ClickBalanceStatus -> explainBalanceStatus()
             is ProjectUiIntent.ClickActivity -> sendEffect(ProjectUiEffect.NavigateToActivity(currentState.groupId))
             is ProjectUiIntent.ClickInvite -> openInvitation()
             is ProjectUiIntent.InvitationUsesChanged ->
@@ -113,6 +136,10 @@ class ProjectViewModel(
             is ProjectUiIntent.ContactsPermissionResult ->
                 if (intent.granted) findContacts() else updateState { copy(contactsStatus = ContactsStatus.DENIED) }
             is ProjectUiIntent.AddContact -> addContact(intent.userId)
+            is ProjectUiIntent.ClickMember -> selectMember(intent.memberId)
+            is ProjectUiIntent.ClickRemoveMember -> updateState { copy(showRemoveMemberConfirmation = true) }
+            is ProjectUiIntent.DismissRemoveMember -> updateState { copy(showRemoveMemberConfirmation = false, selectedMemberId = null) }
+            is ProjectUiIntent.ConfirmRemoveMember -> removeSelectedMember()
             is ProjectUiIntent.ClickLeave -> updateState { copy(showLeaveConfirmation = true) }
             is ProjectUiIntent.DismissLeave -> updateState { copy(showLeaveConfirmation = false) }
             is ProjectUiIntent.ConfirmLeave -> leave()
@@ -183,6 +210,22 @@ class ProjectViewModel(
                 serverBalance = null
                 updateState { copy(balanceStatus = BalanceStatus.OFFLINE) }
             }
+        }
+    }
+
+    private fun explainBalanceStatus() {
+        val status = currentState.shownBalanceStatus
+        viewModelScope.launch {
+            val message = when (status) {
+                BalanceStatus.CHECKING -> UiText.Resource(Res.string.balance_checking)
+                BalanceStatus.VERIFIED -> UiText.Resource(Res.string.balance_verified)
+                BalanceStatus.CORRECTED -> UiText.Resource(Res.string.balance_corrected)
+                BalanceStatus.OFFLINE -> UiText.Resource(Res.string.balance_no_network)
+                BalanceStatus.PENDING -> currentState.pendingChanges.let {
+                    UiText.Dynamic(getPluralString(Res.plurals.sync_pending, it, it))
+                }
+            }
+            sendEffect(ProjectUiEffect.ShowInfo(message))
         }
     }
 
@@ -304,6 +347,28 @@ class ProjectViewModel(
                 is DiviResult.Success -> updateState { copy(invitation = result.data) }
                 is DiviResult.Error -> sendEffect(ProjectUiEffect.ShowError(result.error.toUiText()))
             }
+        }
+    }
+
+    // Tapping a card of somebody the creator can remove shakes it; tapping it again puts it back
+    private fun selectMember(memberId: String) {
+        val state = currentState
+        val member = state.group?.members?.firstOrNull { it.id == memberId } ?: return
+        if (!state.canRemoveMembers || member.userId == state.currentUserId || member.hasLeft) return
+        updateState {
+            if (selectedMemberId == memberId) copy(selectedMemberId = null)
+            else copy(selectedMemberId = memberId, memberShakeTrigger = memberShakeTrigger + 1)
+        }
+    }
+
+    private fun removeSelectedMember() {
+        val memberId = currentState.selectedMemberId ?: return
+        if (currentState.isRemovingMember) return
+        updateState { copy(isRemovingMember = true) }
+        viewModelScope.launch {
+            val result = groupRepository.removeMember(currentState.groupId, memberId)
+            updateState { copy(isRemovingMember = false, showRemoveMemberConfirmation = false, selectedMemberId = null) }
+            if (result is DiviResult.Error) sendEffect(ProjectUiEffect.ShowError(result.error.toUiText()))
         }
     }
 

@@ -5,7 +5,10 @@ data class ActivityEntry(
     val actorUserId: String,
     val actorName: String?,
     val entityType: String,
+    val entityId: String,
     val action: String,
+    // The name the server wrote with the entry: the expense, the member or the person it is about
+    val detail: String? = null,
     val createdAt: Long
 )
 
@@ -20,6 +23,7 @@ object ActivityEntity {
     const val MEMBER = "MEMBER"
     const val EXPENSE = "EXPENSE"
     const val SETTLEMENT = "SETTLEMENT"
+    const val RECEIPT = "RECEIPT"
 }
 
 object ActivityAction {

@@ -4,6 +4,7 @@ import com.jrb.divishare.domain.model.DEFAULT_CURRENCY
 import com.jrb.divishare.domain.model.ExchangeRates
 import com.jrb.divishare.domain.model.Expense
 import com.jrb.divishare.domain.model.Group
+import com.jrb.divishare.domain.model.GroupMember
 import com.jrb.divishare.domain.model.Invitation
 import com.jrb.divishare.domain.model.MAX_INVITATION_USES
 import com.jrb.divishare.domain.model.Transfer
@@ -13,7 +14,8 @@ import com.jrb.divishare.presentation.common.UiText
 import com.jrb.divishare.presentation.screens.newproject.ContactsStatus
 import com.jrb.divishare.presentation.screens.newproject.SelectableContact
 
-enum class BalanceStatus { CHECKING, VERIFIED, CORRECTED, OFFLINE }
+/** OFFLINE: the server cannot be reached. PENDING: changes made here are not on the server yet. */
+enum class BalanceStatus { CHECKING, VERIFIED, CORRECTED, OFFLINE, PENDING }
 
 enum class SettlementKind { PAID, WAIVED }
 
@@ -36,6 +38,8 @@ data class ProjectUiState(
     val balances: Map<String, Long> = emptyMap(),
     val transfers: List<Transfer> = emptyList(),
     val balanceStatus: BalanceStatus = BalanceStatus.CHECKING,
+    // Changes made on this device that the server does not have yet
+    val pendingChanges: Int = 0,
     // The debt whose detail is open
     val selectedTransfer: Transfer? = null,
     val pendingSettlement: PendingSettlement? = null,
@@ -60,9 +64,26 @@ data class ProjectUiState(
     val availableContacts: List<SelectableContact> = emptyList(),
     val contactsError: UiText? = null,
     val skippedLocalNumbers: Boolean = false,
-    val isLeaving: Boolean = false
+    val isLeaving: Boolean = false,
+    // The card of the member the creator is about to remove: it shakes and offers the cross
+    val selectedMemberId: String? = null,
+    val memberShakeTrigger: Int = 0,
+    val showRemoveMemberConfirmation: Boolean = false,
+    val isRemovingMember: Boolean = false
 ) : BaseContract.UiState {
+    // Only who created the group sends people away
+    val canRemoveMembers: Boolean get() = currentUserId != null && group?.createdById == currentUserId
+    val selectedMember: GroupMember? get() = group?.members?.firstOrNull { it.id == selectedMemberId }
+
     val isLastRegisteredMember: Boolean get() = group?.isLastRegisteredMember(currentUserId) == true
+
+    /** A balance checked before the last changes were made here says nothing about them, so it is not shown as checked. */
+    val shownBalanceStatus: BalanceStatus
+        get() = when {
+            balanceStatus == BalanceStatus.OFFLINE -> BalanceStatus.OFFLINE
+            pendingChanges > 0 -> BalanceStatus.PENDING
+            else -> balanceStatus
+        }
 }
 
 sealed class ProjectUiIntent : BaseContract.UiIntent {
@@ -74,8 +95,13 @@ sealed class ProjectUiIntent : BaseContract.UiIntent {
     data object ConfirmSettlement : ProjectUiIntent()
     data object DismissSettlement : ProjectUiIntent()
     data object ClickActivity : ProjectUiIntent()
+    data object ClickBalanceStatus : ProjectUiIntent()
     data object ClickInvite : ProjectUiIntent()
     data object ClickAddMember : ProjectUiIntent()
+    data class ClickMember(val memberId: String) : ProjectUiIntent()
+    data object ClickRemoveMember : ProjectUiIntent()
+    data object DismissRemoveMember : ProjectUiIntent()
+    data object ConfirmRemoveMember : ProjectUiIntent()
     data object ClickAddManually : ProjectUiIntent()
     data object ClickAddFromContacts : ProjectUiIntent()
     data object DismissAddMember : ProjectUiIntent()
@@ -105,6 +131,7 @@ sealed class ProjectUiEffect : BaseContract.UiEffect {
     data object RequestContactsPermission : ProjectUiEffect()
     data class ShowError(val message: UiText) : ProjectUiEffect()
     data class ShowSuccess(val message: UiText) : ProjectUiEffect()
+    data class ShowInfo(val message: UiText) : ProjectUiEffect()
 }
 
 internal val INVITATION_USES_RANGE = 1..MAX_INVITATION_USES

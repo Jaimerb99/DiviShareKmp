@@ -1,6 +1,12 @@
 package com.jrb.divishare.presentation.screens.project
 
 import androidx.compose.foundation.layout.Column
+import divishare.composeapp.generated.resources.remove_member
+import com.jrb.divishare.presentation.component.shake
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jrb.divishare.domain.model.GroupMember
 import com.jrb.divishare.presentation.component.ProfileAvatar
+import com.jrb.divishare.presentation.component.bleedHorizontally
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.utils.thumbnailUrl
 import divishare.composeapp.generated.resources.Res
@@ -57,8 +64,14 @@ internal const val PROJECT_AVATAR_THUMBNAIL_PX = 120
 fun MembersSection(
     members: List<GroupMember>,
     showPreviousNames: Boolean,
+    selectedMemberId: String?,
+    shakeTrigger: Int,
+    canRemoveMembers: Boolean,
+    currentUserId: String?,
     onInvite: () -> Unit,
     onAddMember: () -> Unit,
+    onMemberClick: (String) -> Unit,
+    onRemoveMember: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)) {
@@ -68,14 +81,25 @@ fun MembersSection(
         val scope = rememberCoroutineScope()
         LazyRow(
             state = listState,
-            modifier = Modifier.draggable(
+            contentPadding = PaddingValues(horizontal = DiviShareDimens.ScreenPadding),
+            modifier = Modifier.bleedHorizontally(DiviShareDimens.ScreenPadding).draggable(
                 orientation = Orientation.Horizontal,
                 state = rememberDraggableState { delta -> scope.launch { listState.scrollBy(-delta) } }
             ),
             horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
         ) {
             items(members, key = { it.id }) { member ->
-                MemberCard(member = member, showPreviousName = showPreviousNames)
+                val isSelected = member.id == selectedMemberId
+                MemberCard(
+                    member = member,
+                    showPreviousName = showPreviousNames,
+                    isSelected = isSelected,
+                    shakeTrigger = if (isSelected) shakeTrigger else 0,
+                    onClick = if (canRemoveMembers && member.userId != currentUserId && !member.hasLeft) {
+                        { onMemberClick(member.id) }
+                    } else null,
+                    onRemove = onRemoveMember
+                )
             }
             item { AddMemberCard(onClick = onAddMember) }
         }
@@ -144,24 +168,62 @@ private fun MembersHeader(onInvite: () -> Unit) {
 
 // Square and compact: the picture and the name; the previous name only when the setting asks for it
 @Composable
-private fun MemberCard(member: GroupMember, showPreviousName: Boolean) {
-    Surface(
-        modifier = Modifier.size(CardSize).alpha(if (member.hasLeft) LEFT_MEMBER_ALPHA else 1f),
-        shape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-    ) {
+private fun MemberCard(
+    member: GroupMember,
+    showPreviousName: Boolean,
+    isSelected: Boolean,
+    shakeTrigger: Int,
+    onClick: (() -> Unit)?,
+    onRemove: () -> Unit
+) {
+    val modifier = Modifier.size(CardSize).shake(shakeTrigger).alpha(if (member.hasLeft) LEFT_MEMBER_ALPHA else 1f)
+    val shape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall)
+    val color = MaterialTheme.colorScheme.primaryContainer
+    val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    if (onClick != null) {
+        Surface(onClick = onClick, modifier = modifier, shape = shape, color = color, contentColor = contentColor) {
+            MemberCardContent(member, showPreviousName, isSelected, onRemove)
+        }
+    } else {
+        Surface(modifier = modifier, shape = shape, color = color, contentColor = contentColor) {
+            MemberCardContent(member, showPreviousName, isSelected, onRemove)
+        }
+    }
+}
+
+@Composable
+private fun MemberCardContent(member: GroupMember, showPreviousName: Boolean, isSelected: Boolean, onRemove: () -> Unit) {
+    run {
         Column(
             modifier = Modifier.padding(DiviShareDimens.SpacingSmall),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            ProfileAvatar(
-                name = member.displayName,
-                colorKey = member.avatarKey,
-                size = CardAvatarSize,
-                photo = member.avatarUrl?.let { thumbnailUrl(it, PROJECT_AVATAR_THUMBNAIL_PX) }
-            )
+            if (isSelected) {
+                // The cross takes the place of the picture
+                Surface(
+                    onClick = onRemove,
+                    modifier = Modifier.size(CardAvatarSize),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(Res.string.remove_member),
+                            modifier = Modifier.size(HeaderIconSize)
+                        )
+                    }
+                }
+            } else {
+                ProfileAvatar(
+                    name = member.displayName,
+                    colorKey = member.avatarKey,
+                    size = CardAvatarSize,
+                    photo = member.avatarUrl?.let { thumbnailUrl(it, PROJECT_AVATAR_THUMBNAIL_PX) }
+                )
+            }
             Text(
                 text = member.displayName,
                 style = MaterialTheme.typography.labelMedium,

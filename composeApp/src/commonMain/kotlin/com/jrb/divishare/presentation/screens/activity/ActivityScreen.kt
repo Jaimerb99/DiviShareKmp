@@ -84,7 +84,7 @@ fun ActivityScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
-                items(state.entries, key = { it.id }) { entry -> ActivityRow(entry, creatorId = state.creatorId) }
+                items(state.entries, key = { it.id }) { entry -> ActivityRow(entry, creatorId = state.creatorId, members = state.members, settlements = state.settlements) }
                 if (state.hasMore) {
                     item {
                         TextButton(

@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.jrb.divishare.domain.model.DiviResult
 import com.jrb.divishare.domain.repo.ActivityRepository
 import com.jrb.divishare.domain.repo.GroupRepository
+import com.jrb.divishare.domain.repo.SettlementRepository
 import com.jrb.divishare.presentation.common.BaseViewModel
 import com.jrb.divishare.presentation.common.toUiText
 import kotlinx.coroutines.flow.launchIn
@@ -12,7 +13,8 @@ import kotlinx.coroutines.launch
 
 class ActivityViewModel(
     private val activityRepository: ActivityRepository,
-    private val groupRepository: GroupRepository
+    private val groupRepository: GroupRepository,
+    private val settlementRepository: SettlementRepository
 ) : BaseViewModel<ActivityUiState, ActivityUiIntent, ActivityUiEffect>() {
 
     override val initialState = ActivityUiState()
@@ -25,7 +27,10 @@ class ActivityViewModel(
                 if (intent.groupId.isBlank() || intent.groupId == currentState.groupId) return
                 updateState { copy(groupId = intent.groupId, isLoading = true) }
                 groupRepository.observeGroup(intent.groupId)
-                    .onEach { group -> updateState { copy(creatorId = group?.createdById.orEmpty()) } }
+                    .onEach { group -> updateState { copy(creatorId = group?.createdById.orEmpty(), members = group?.members.orEmpty()) } }
+                    .launchIn(viewModelScope)
+                settlementRepository.observeSettlements(intent.groupId)
+                    .onEach { settlements -> updateState { copy(settlements = settlements.associateBy { it.id }) } }
                     .launchIn(viewModelScope)
                 loadPage(page = 1)
             }

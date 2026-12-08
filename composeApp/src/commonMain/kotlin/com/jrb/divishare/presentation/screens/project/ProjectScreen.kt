@@ -2,6 +2,7 @@ package com.jrb.divishare.presentation.screens.project
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jrb.divishare.domain.model.Group
 import com.jrb.divishare.presentation.component.AddFromContactsSheet
@@ -49,6 +51,10 @@ import com.jrb.divishare.presentation.component.ProjectBadge
 import com.jrb.divishare.presentation.component.approximateAmountText
 import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.theme.DiviShareDimens
+import divishare.composeapp.generated.resources.remove_member_confirm
+import divishare.composeapp.generated.resources.remove_member_message
+import divishare.composeapp.generated.resources.remove_member
+import androidx.compose.material.icons.filled.PersonRemove
 import com.jrb.divishare.utils.formatCents
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.activity_open
@@ -66,6 +72,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 private val ContentMaxWidth = DiviShareDimens.FormMaxWidth * 2
+private val CompactActionsWidth = 360.dp
 
 @Composable
 fun ProjectScreen(
@@ -97,6 +104,7 @@ fun ProjectScreen(
                 // showFeedback suspends until dismissed, so it must not block the collector
                 is ProjectUiEffect.ShowError -> launch { snackbarHostState.showFeedback(effect.message, FeedbackType.ERROR) }
                 is ProjectUiEffect.ShowSuccess -> launch { snackbarHostState.showFeedback(effect.message, FeedbackType.SUCCESS) }
+                is ProjectUiEffect.ShowInfo -> launch { snackbarHostState.showFeedback(effect.message, FeedbackType.INFO) }
             }
         }
     }
@@ -139,7 +147,7 @@ private fun ProjectContent(
                 horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall, Alignment.CenterHorizontally)
             ) {
                 Box(modifier = Modifier.weight(1f, fill = false)) { ProjectBadge(title = group.name) }
-                BalanceStatusPill(state.balanceStatus)
+                BalanceStatusChip(state.shownBalanceStatus, onClick = { onIntent(ProjectUiIntent.ClickBalanceStatus) })
             }
             Spacer(modifier = Modifier.height(DiviShareDimens.SpacingSmall))
             Text(
@@ -153,13 +161,19 @@ private fun ProjectContent(
             MembersSection(
                 members = group.members,
                 showPreviousNames = state.showPreviousNames,
+                selectedMemberId = state.selectedMemberId,
+                shakeTrigger = state.memberShakeTrigger,
+                canRemoveMembers = state.canRemoveMembers,
+                currentUserId = state.currentUserId,
                 onInvite = { onIntent(ProjectUiIntent.ClickInvite) },
-                onAddMember = { onIntent(ProjectUiIntent.ClickAddMember) }
+                onAddMember = { onIntent(ProjectUiIntent.ClickAddMember) },
+                onMemberClick = { onIntent(ProjectUiIntent.ClickMember(it)) },
+                onRemoveMember = { onIntent(ProjectUiIntent.ClickRemoveMember) }
             )
         }
 
         item { SectionHeader(stringResource(Res.string.section_expenses)) }
-        items(state.expenses, key = { it.id }) { expense ->
+        items(state.expenses.filter { !it.isArchived }, key = { it.id }) { expense ->
             ExpenseItem(
                 expenseName = expense.description,
                 onClick = { onIntent(ProjectUiIntent.ClickExpense(expense.id)) },
@@ -192,21 +206,29 @@ private fun ProjectContent(
         }
 
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
-            ) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val compact = maxWidth < CompactActionsWidth
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
+                ) {
                 FilledTonalButton(
                     onClick = { onIntent(ProjectUiIntent.ClickActivity) },
                     modifier = Modifier.weight(1f).height(DiviShareDimens.ButtonHeight),
-                    shape = RoundedCornerShape(DiviShareDimens.CornerRadius)
+                    shape = RoundedCornerShape(DiviShareDimens.CornerRadius),
+                    contentPadding = PaddingValues(horizontal = DiviShareDimens.SpacingSmall)
                 ) {
-                    Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(DiviShareDimens.SpacingSmall))
+                    if (!compact) {
+                        Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(DiviShareDimens.SpacingSmall))
+                    }
                     Text(
                         text = stringResource(Res.string.activity_open),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
+                        style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 DestructiveButton(
@@ -214,6 +236,7 @@ private fun ProjectContent(
                     onClick = { onIntent(ProjectUiIntent.ClickLeave) },
                     modifier = Modifier.weight(1f)
                 )
+                }
             }
         }
     }
@@ -299,6 +322,10 @@ private fun ProjectDialogs(
             onSearchContactsClick = { onIntent(ProjectUiIntent.ClickSyncContacts) },
             availableContacts = state.availableContacts,
             onContactToggle = { onIntent(ProjectUiIntent.AddContact(it)) },
+            onAddManually = {
+                onIntent(ProjectUiIntent.DismissAddMember)
+                onIntent(ProjectUiIntent.ClickAddManually)
+            },
             onDismiss = { onIntent(ProjectUiIntent.DismissAddMember) }
         )
     }
@@ -309,6 +336,19 @@ private fun ProjectDialogs(
             onUsesChanged = { onIntent(ProjectUiIntent.InvitationUsesChanged(it)) },
             onGenerate = { onIntent(ProjectUiIntent.CreateInvitation) },
             onDismiss = { onIntent(ProjectUiIntent.DismissInvitation) }
+        )
+    }
+
+    if (state.showRemoveMemberConfirmation) {
+        CustomAlertDialog(
+            title = stringResource(Res.string.remove_member),
+            description = stringResource(Res.string.remove_member_message, state.selectedMember?.displayName.orEmpty()),
+            icon = Icons.Default.PersonRemove,
+            confirmText = stringResource(Res.string.remove_member_confirm),
+            destructive = true,
+            onDismiss = { onIntent(ProjectUiIntent.DismissRemoveMember) },
+            onConfirm = { onIntent(ProjectUiIntent.ConfirmRemoveMember) },
+            onCancel = { onIntent(ProjectUiIntent.DismissRemoveMember) }
         )
     }
 
