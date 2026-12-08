@@ -304,7 +304,7 @@
     <string name="theme_dracula">Dracula</string>
     <string name="theme_paper">Paper</string>
     <string name="settings_delete_account">Delete account</string>
-    <string name="settings_delete_account_hint">Removes your account from the server. Your groups keep what you paid and owe</string>
+    <string name="settings_delete_account_hint">Removes your account. You can recover it for 30 days by resetting your password</string>
     <string name="settings_delete_account_action">Delete</string>
-    <string name="settings_delete_account_confirm">Your account will be deleted and you will be signed out. The groups you were in keep your name and what you paid and owe, but nobody can sign in as you again. This cannot be undone. Continue?</string>
+    <string name="settings_delete_account_confirm">Your account will be deleted and you will be signed out. You have 30 days to recover it by resetting your password; after that your personal data is erased for good. In the groups you were in, your name becomes \"Deleted User\" and what you paid and owe is kept. Continue?</string>
 </resources>
