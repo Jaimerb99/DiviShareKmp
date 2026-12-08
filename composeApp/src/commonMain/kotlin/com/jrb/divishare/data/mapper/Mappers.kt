@@ -50,7 +50,7 @@ internal fun GroupMemberDto.toEntity() = GroupMemberEntity(
 internal fun ExpenseDto.toEntity() = ExpenseEntity(
     id = id, groupId = groupId, paidById = paidById, description = description,
     amountCents = amount.toCents(), category = category, receiptUrl = receiptUrl,
-    createdAt = createdAt, updatedAt = updatedAt
+    createdAt = createdAt, updatedAt = updatedAt, archivedAt = archivedAt
 )
 
 internal fun ExpenseSplitDto.toEntity() = ExpenseSplitEntity(
@@ -86,7 +86,7 @@ internal fun ExpenseWithSplits.toDomain() = Expense(
     description = expense.description, amountCents = expense.amountCents,
     category = expense.category, receiptUrl = expense.receiptUrl,
     createdAt = expense.createdAt, splits = splits.map { it.toDomain() },
-    syncState = expense.syncState.toSyncState()
+    syncState = expense.syncState.toSyncState(), archivedAt = expense.archivedAt
 )
 
 internal fun SettlementEntity.toDomain() = Settlement(
@@ -115,8 +115,8 @@ internal fun BalanceDto.toDomain() = GroupBalance(
 )
 
 internal fun ActivityLogDto.toDomain() = ActivityEntry(
-    id = id, actorUserId = userId, actorName = actorName, entityType = entityType,
-    action = action, createdAt = createdAt
+    id = id, actorUserId = userId, actorName = actorName, entityType = entityType, entityId = entityId,
+    action = action, detail = changesSummary, createdAt = createdAt
 )
 
 internal fun ClaimableMemberDto.toDomain() = ClaimableMember(id = id, name = name)

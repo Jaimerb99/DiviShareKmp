@@ -25,6 +25,7 @@ import com.jrb.divishare.data.repo.SettingsRepositoryImpl
 import com.jrb.divishare.data.repo.SettlementRepositoryImpl
 import com.jrb.divishare.data.repo.UserRepositoryImpl
 import com.jrb.divishare.data.sync.CacheRefresher
+import com.jrb.divishare.data.sync.LiveUpdateClient
 import com.jrb.divishare.data.sync.Outbox
 import com.jrb.divishare.data.sync.SyncEngine
 import com.jrb.divishare.data.sync.SyncRepositoryImpl
@@ -89,6 +90,7 @@ val appModule: Module = module {
     single { SyncEngine(get(), get(), get(), get(), get(), get(), get(), get()) }
     single<SyncTrigger> { get<SyncEngine>() }
     single<SyncRepository> { SyncRepositoryImpl(get(), get()) }
+    single { LiveUpdateClient(get(), get(), get(), get()) }
     single { LocalLedger(get(), get(), get(), get(), get(), get()) }
     single { LocalDataUploader(get(), get(), get(), get(), get(), get(), get()) }
     single<GroupRepository> { GroupRepositoryImpl(get(), get(), get(), get(), get(), get(), get()) }
@@ -110,6 +112,7 @@ val appModule: Module = module {
     factory { SendRecoveryEmailUseCase(get()) }
     factory { GetUserIdUseCase(get()) }
     factory { ResetPasswordUseCase(get()) }
+    factory { VerifyRecoveryPinUseCase(get()) }
     factory { CompleteOnboardingUseCase(get()) }
     factory { LogoutUseCase(get()) }
     factory { CreateGroupUseCase(get()) }
@@ -120,13 +123,13 @@ val appModule: Module = module {
     viewModel { SplashViewModel(get()) }
     viewModel { LoginViewModel(get(), get()) }
     viewModel { RegistrationViewModel(get(), get(), get()) }
-    viewModel { ForgotPasswordViewModel(get(), get()) }
+    viewModel { ForgotPasswordViewModel(get(), get(), get()) }
     viewModel { OnboardingViewModel(get()) }
-    viewModel { HomeViewModel(get(), get(), get(), get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), get()) }
     viewModel { NewProjectViewModel(get(), get(), get()) }
     viewModel { JoinGroupViewModel(get()) }
-    viewModel { ProjectViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { ActivityViewModel(get(), get()) }
+    viewModel { ProjectViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { ActivityViewModel(get(), get(), get()) }
     viewModel { ProfileViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { ExpenseViewModel(get(), get(), get()) }
     viewModel { CalculatorViewModel(get(), get()) }

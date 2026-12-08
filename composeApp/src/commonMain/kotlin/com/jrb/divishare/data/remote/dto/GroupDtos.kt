@@ -2,6 +2,13 @@ package com.jrb.divishare.data.remote.dto
 
 import kotlinx.serialization.Serializable
 
+/** What the server sends over the live connection: this group has news. */
+@Serializable
+data class LiveNoticeDto(
+    val type: String,
+    val groupId: String
+)
+
 @Serializable
 data class GroupDto(
     val id: String,

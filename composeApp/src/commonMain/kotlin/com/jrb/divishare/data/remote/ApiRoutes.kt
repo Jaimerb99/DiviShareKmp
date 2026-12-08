@@ -10,14 +10,17 @@ object ApiRoutes {
     const val USERS_REFRESH = "users/refresh"
     const val USERS_RECOVER_PASSWORD = "users/recover-password"
     const val USERS_RESET_PASSWORD = "users/reset-password"
+    const val USERS_VERIFY_PIN = "users/verify-pin"
     const val USERS_REGISTER_CODE = "users/register-code"
 
     const val GROUPS = "groups"
     const val GROUPS_JOIN = "groups/join"
     const val MEDIA_AVATAR_UPLOAD = "media/avatar/upload"
+    const val MEDIA_RECEIPT_UPLOAD = "media/upload"
     const val EXPENSES = "expenses"
     const val SETTLEMENTS = "settlements"
     const val ACTIVITY_LOGS = "activity-logs"
+    const val LIVE = "live"
     const val CURRENCIES_SYNC = "currencies/sync"
 
     private val publicRoutes = setOf(
@@ -26,6 +29,7 @@ object ApiRoutes {
         USERS_REFRESH,
         USERS_RECOVER_PASSWORD,
         USERS_RESET_PASSWORD,
+        USERS_VERIFY_PIN,
         USERS_REGISTER_CODE,
         CURRENCIES_SYNC
     )
