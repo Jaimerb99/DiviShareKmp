@@ -27,7 +27,6 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      # TODO: confirm the project path and scheme match the real iosApp setup
       - name: Build for the simulator
         run: |
           xcodebuild build \
@@ -35,4 +34,5 @@ jobs:
             -scheme iosApp \
             -sdk iphonesimulator \
             -configuration Debug \
+            ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO
