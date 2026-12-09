@@ -1,0 +1,38 @@
+name: Linux installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # The project also configures its Android modules, which need the SDK with its licenses accepted
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Make sure the wrapper is executable even if the bit was lost in git
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Build the installer
+        run: ./gradlew :composeApp:packageDeb --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiviShare-linux-deb
+          path: composeApp/build/compose/binaries/main/deb/*.deb
+          if-no-files-found: error
