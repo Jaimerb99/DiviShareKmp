@@ -104,8 +104,8 @@ Versions come from `gradle/libs.versions.toml`.
 | Navigation          | JetBrains `navigation-compose` (type-safe routes)            | `2.9.2`                          |
 | Lifecycle           | JetBrains `lifecycle-viewmodel`, `lifecycle-runtime-compose` | `2.11.0`                         |
 | Dependency injection| Koin (`core`, `compose`, `compose-viewmodel`, `android`)     | `4.2.0`                          |
-| Network             | Ktor Client (`core`, `auth`, `content-negotiation`)          | `3.4.1`                          |
-| Ktor engines        | `android` (Android), `darwin` (iOS), `java` (Desktop)        | `3.4.1`                          |
+| Network             | Ktor Client (`core`, `auth`, `content-negotiation`, `websockets`) | `3.4.1`                     |
+| Ktor engines        | `okhttp` (Android), `darwin` (iOS), `java` (Desktop)         | `3.4.1`                          |
 | Serialization       | `kotlinx.serialization` JSON                                 | `1.10.0`                         |
 | Coroutines          | `kotlinx.coroutines` (Swing dispatcher on Desktop)           | `1.10.2`                         |
 | Date and time       | `kotlinx-datetime`                                           | `0.7.1`                          |
@@ -234,6 +234,7 @@ DiviShareKmp
         │       │   ├── datasource/local # Room (db, dao, entity) and DataStore (preferences)
         │       │   ├── remote           # Ktor client, routes, safeApiCall, datasources, dto
         │       │   ├── mapper           # DTO / entity <-> domain
+        │       │   ├── sync             # outbox, SyncEngine, CacheRefresher, LiveUpdateClient
         │       │   └── repo             # repository implementations and the local-account machinery
         │       ├── platform             # expect declarations (images, device info)
         │       ├── presentation
@@ -323,13 +324,16 @@ Repositories never throw to the presentation layer:
 All bindings are in `di/KoinModule.kt` (`appModule`), in four blocks:
 
 1. **Data sources, clients and database:** `ApiConfig`, `PreferencesLocalDataSource`, `SessionLocalDataSource`, the
-   `HttpClient`, `BearerTokenCache`, the remote data sources, `AppDatabase` and its three DAOs.
-2. **Repositories:** `LocalLedger`, `LocalDataUploader` and the nine repositories bound to their interfaces.
+   `HttpClient`, `BearerTokenCache`, the remote data sources, `AppDatabase` and its four DAOs (`GroupDao`, `ExpenseDao`,
+   `SettlementDao` and `PendingOperationDao`, the outbox).
+2. **Repositories and sync:** `Outbox`, `CacheRefresher`, `SyncEngine` (also bound as `SyncTrigger`), `LiveUpdateClient`,
+   `LocalLedger`, `LocalDataUploader` and the nine repositories bound to their interfaces.
 3. **Use cases:** `factory` definitions.
 4. **ViewModels:** `viewModel { ... }`, injected into screens with `koinViewModel()`.
 
 Platform modules (`dbModuleAndroid`, `dbModuleiOS`, `dbModuleJvm`) provide the `DataStore<Preferences>` (with its file
-path) and the `ContactsReader` of each platform. The Room builder is resolved by `getDatabaseBuilder()` (`expect`/`actual`).
+path), the `ContactsReader` and the `BackgroundSync` of each platform (WorkManager on Android, `BGTaskScheduler` on iOS,
+nothing on Desktop). The Room builder is resolved by `getDatabaseBuilder()` (`expect`/`actual`).
 
 ### Session and token handling
 
@@ -338,7 +342,7 @@ path) and the `ContactsReader` of each platform. The Room builder is resolved by
 - On a `401`, `requestTokenRefresh` calls `users/refresh` with the refresh token and the device id and stores the new pair.
   Refresh tokens are single-use. If the server answers `401` to the refresh, the session is **cleared**.
 - `SessionViewModel` (created by `AppNavigation`) observes whether a session exists. When it disappears while the user is on
-  a screen that needs it (Home, Profile, New project, Join group), the navigation goes back to the login. Splash,
+  a screen that needs it (Home, Profile, New project; joining a group is a sheet inside New project), the navigation goes back to the login. Splash,
   onboarding and the sign-in screens are left alone.
 - `BearerTokenCache.clear()` is called whenever the session changes, because Ktor caches the tokens it loaded.
 - An account that only exists on the device has no tokens: it never refreshes and never loses its data because of it.
@@ -515,6 +519,7 @@ then enters the emailed code and `ConfirmRegistrationUseCase` calls `users/regis
 | `ContactsRepository`      | `ContactsRepositoryImpl`     | Contacts that use the app and account search by email                                        |
 | `CurrencyRepository`      | `CurrencyRepositoryImpl`     | Exchange rates cached as JSON; a failed refresh keeps the last rates                         |
 | `SettingsRepository`      | `SettingsRepositoryImpl`     | Default currency, "show previous names", the pending-sync mark and the appearance            |
+| `SyncRepository`          | `SyncRepositoryImpl`         | Pending and refused changes of the outbox for the Home banner; retry and discard             |
 | `ContactsReader`          | one per platform (Koin)      | Reads the device address book                                                                |
 
 ### Finding friends in the contacts
@@ -569,7 +574,7 @@ Use cases are small classes in `domain/usecase`, mainly for flows that combine s
 | `CreateLocalAccountUseCase`             | Creates the offline account                                                                |
 | `LoginUseCase`                          | Logs in and marks the onboarding as seen                                                   |
 | `LogoutUseCase`                         | Ends the session and clears the cache                                                      |
-| `SendRecoveryEmailUseCase`, `ResetPasswordUseCase` | The two steps of the password recovery                                          |
+| `SendRecoveryEmailUseCase`, `VerifyRecoveryPinUseCase`, `ResetPasswordUseCase` | The password recovery: send the PIN, check it as soon as it is typed, set the new password |
 | `GetUserIdUseCase`                      | Current user id                                                                            |
 | `CreateGroupUseCase`                    | Creates a group with its first members                                                     |
 | `ObserveGroupDetailUseCase`             | Combines group, expenses and settlements into a `GroupDetail` with the computed balances    |
@@ -611,9 +616,10 @@ All screens are drawn edge to edge and respect the system insets (`safeDrawingPa
 
 ### Routes (`Route.kt`)
 
-`Splash`, `Onboarding`, `Login`, `Register`, `ForgotPassword(email)`, `Home`, `NewProject`, `JoinGroup`, `Profile`
-(top level, in `AppNavigation`) and `ProjectView(groupId)`, `ActivityView(groupId)`, `ExpenseView(groupId, expenseId?)`,
-`Calculator`, `Settings` (inside the Home navigation host). Routes are `@Serializable` and type-safe.
+`Splash`, `Onboarding`, `Login`, `Register`, `ForgotPassword(email)`, `Home`, `NewProject`, `Profile`
+(top level, in `AppNavigation`) and `Home`, `ProjectView(groupId)`, `ActivityView(groupId)`, `ExpenseView(groupId, expenseId?)` and
+`Profile` (inside the navigation host of the Groups tab, in `HomeScreen`). `Calculator` and `Settings` are only the keys of the
+bottom navigation: `HomeScreen` swaps the tab content, they are not destinations of a navigation host. Routes are `@Serializable` and type-safe.
 
 ```
 Splash -> Login <-> Register
@@ -623,7 +629,7 @@ Splash -> Login <-> Register
           Home (Groups | Calculator | Settings)
             |--> Project --> Expense (create / edit)
             |           \--> Activity
-            |--> NewProject --> JoinGroup
+            |--> NewProject --> JoinGroupSheet (bottom sheet, not a route)
             \--> Profile
 ```
 
@@ -642,13 +648,13 @@ back stack and shows the login.
 | Home           | Hosts the tabs. Phones: bottom navigation. Wide windows (>= 600 dp): navigation rail, group list (380 dp) and detail side by side     |
 | Groups tab     | Adaptive grid of groups (icon and name); skeleton while loading; empty state with explanation; add button in the top bar              |
 | NewProject     | Title, icon, participants (contacts, email search or name); can jump to "I have an invitation code"                                   |
-| JoinGroup      | Enter the 8-character code, see the group, choose "I am one of these people" or "I am new", join                                      |
+| JoinGroup (sheet) | Opened from NewProject ("I have an invitation code"). Enter the 8-character code, see the group, choose "I am one of these people" or "I am new", join                                      |
 | Project        | Total spent, balance with status, suggested transfers with detail and payment registration, expenses, members (add), invite, activity, leave |
 | Expense        | Create or edit: name, amount, payer, split (equal / percentage / amount per person); delete with confirmation                          |
 | Activity       | Paged log with action icons, a crown for the creator and a color per person                                                           |
 | Profile        | Picture, editable data, statistics (groups, expenses paid, people, total paid per currency), activation card for local accounts, logout |
 | Calculator     | Currency converter with swap, rates from the server cached for offline use, rate timestamp                                           |
-| Settings       | Default currency, show previous names, change password, app version                                                                  |
+| Settings       | Default currency, appearance, show previous names, pending-sync mark, change password, delete account, app version                   |
 
 Notes on behavior:
 
@@ -671,7 +677,7 @@ Notes on behavior:
 | Gallery and camera          | `rememberImagePicker { bytes }` (`ImagePicker`)       | `PickVisualMedia` and `TakePicture` through `FileProvider` | UIKit pickers                | AWT `FileDialog` and a webcam dialog (`webcam-capture`) |
 | Contacts reader             | `ContactsReader` (Koin)                               | `ContactsContract`                       | `Contacts` framework                        | not supported (`NotSupported`)               |
 | Contacts permission         | `rememberContactsPermissionRequester`                 | runtime permission                       | system prompt                               | answers granted; the reader reports it is not supported |
-| Ktor engine                 | -                                                     | `ktor-client-android`                    | `ktor-client-darwin`                        | `ktor-client-java`                           |
+| Ktor engine                 | -                                                     | `ktor-client-okhttp`                     | `ktor-client-darwin`                        | `ktor-client-java`                           |
 
 `ImagePicker.canTakePhoto` is `false` on computers without a camera, and the photo options then hide the camera entry. Pictures are
 re-encoded as JPEG with the orientation applied before they are stored or uploaded.
@@ -754,7 +760,8 @@ database, the workers and the tests. The contract that matters to the app:
 
 - Authentication with 15-minute JWT access tokens and single-use refresh tokens (per device).
 - Sign-up in two steps with an emailed 6-digit code; recovery with an emailed PIN; the code and PIN expire and have limited attempts.
-- Offline-first design: ids are generated by the client, lists support incremental sync (`since`, `includeDeleted`), deletions are soft.
+- Offline-first design: ids are generated by the client and deletions are soft. Only the expense list accepts incremental sync
+  (`since`, `includeDeleted`); `GET /groups`, settlements and the activity log always return the full list.
 - Activity log, invitation codes, contact matching (`users/match-contacts`, at most 500 keys per request) and exchange rates (`currencies/sync`).
 - Messages are localized with the `Accept-Language` header (English and Spanish).
 
