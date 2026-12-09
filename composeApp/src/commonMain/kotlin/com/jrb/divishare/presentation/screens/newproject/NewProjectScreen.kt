@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jrb.divishare.domain.model.DEFAULT_GROUP_ICON
 import com.jrb.divishare.domain.model.Profile
+import com.jrb.divishare.platform.sideSafeArea
 import com.jrb.divishare.presentation.component.*
 import com.jrb.divishare.presentation.model.toGroupIcon
 import com.jrb.divishare.presentation.screens.joingroup.JoinGroupSheet
@@ -77,19 +78,43 @@ fun NewProjectContent(
 
     Scaffold(
         topBar = {
-            BackToolbar(
-                title = stringResource(Res.string.new_project_appbar),
-                onBack = { onIntent(NewProjectUiIntent.ClickBack) },
-                respectStatusBar = true
-            )
+            Box(modifier = Modifier.sideSafeArea()) {
+                BackToolbar(
+                    title = stringResource(Res.string.new_project_appbar),
+                    onBack = { onIntent(NewProjectUiIntent.ClickBack) },
+                    respectStatusBar = true
+                )
+            }
         }
     ) { padding ->
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .sideSafeArea()
         ) {
             val isDesktop = maxWidth >= 800.dp
+            val isShort = maxHeight < 500.dp
+
+            // Fixed under the form, or scrolling with it when there is little height
+            val actions: @Composable ColumnScope.() -> Unit = {
+                TextButtonBox(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .width(200.dp)
+                        .height(48.dp),
+                    text = stringResource(Res.string.create_btn),
+                    enabled = state.isCreateButtonEnabled && !state.isLoading,
+                    onClick = { onIntent(NewProjectUiIntent.ClickCreate) }
+                )
+
+                TextButton(
+                    onClick = { onIntent(NewProjectUiIntent.ClickJoinWithCode) },
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text(stringResource(Res.string.have_invitation_code))
+                }
+            }
 
             Column(
                 modifier = Modifier
@@ -194,24 +219,11 @@ fun NewProjectContent(
                     }
 
                     Spacer(modifier = Modifier.height(24.dp))
+
+                    if (isShort) actions()
                 }
 
-                TextButtonBox(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .width(200.dp)
-                        .height(48.dp),
-                    text = stringResource(Res.string.create_btn),
-                    enabled = state.isCreateButtonEnabled && !state.isLoading,
-                    onClick = { onIntent(NewProjectUiIntent.ClickCreate) }
-                )
-
-                TextButton(
-                    onClick = { onIntent(NewProjectUiIntent.ClickJoinWithCode) },
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                ) {
-                    Text(stringResource(Res.string.have_invitation_code))
-                }
+                if (!isShort) actions()
             }
         }
 

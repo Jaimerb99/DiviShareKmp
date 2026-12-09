@@ -26,7 +26,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +37,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.jrb.divishare.platform.PlatformBackHandler
+import com.jrb.divishare.platform.sideSafeArea
 import com.jrb.divishare.presentation.common.UiText
 import com.jrb.divishare.presentation.component.BottomBar
 import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
@@ -46,7 +46,6 @@ import com.jrb.divishare.presentation.component.LocalBottomBarInset
 import com.jrb.divishare.presentation.component.NavigationSideBar
 import com.jrb.divishare.presentation.component.SyncFailedDialog
 import com.jrb.divishare.presentation.component.MovableSyncIndicator
-import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.presentation.component.ToolBar
 import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.navigation.ItemBottomNav
@@ -66,8 +65,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
-private val ExpandedMinWidth = 600.dp
+private val ExpandedMinWidth = 700.dp
 private val GroupListPaneWidth = 380.dp
+private const val GROUP_LIST_MAX_FRACTION = 0.45f
+// Below this height a landscape window has no room for the bottom bar
+private val ShortMaxHeight = 500.dp
 private val NavItems = listOf(ItemBottomNav.Home, ItemBottomNav.Calculator, ItemBottomNav.Settings)
 
 @Composable
@@ -164,89 +166,90 @@ fun HomeScreen(
         color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground
     ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isExpanded = maxWidth >= ExpandedMinWidth
-        SideEffect { isExpandedState.value = isExpanded }
-        val isOnGroupsTab = state.currentTab == Route.Home
-        SideEffect { isOnGroupsTabState.value = isOnGroupsTab }
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().sideSafeArea()) {
+            val isExpanded = maxWidth >= ExpandedMinWidth
+            val useRail = maxWidth >= 600.dp || (maxWidth > maxHeight && maxHeight < ShortMaxHeight)
+            SideEffect { isExpandedState.value = isExpanded }
+            val isOnGroupsTab = state.currentTab == Route.Home
+            SideEffect { isOnGroupsTabState.value = isOnGroupsTab }
 
-        // The profile requested from another tab opens once the groups tab, which hosts it, is on screen
-        LaunchedEffect(profilePending, isOnGroupsTab) {
-            if (profilePending && isOnGroupsTab) {
-                profilePending = false
-                innerNavController.navigate(Route.Profile) { popUpTo<Route.Home>() }
+            // The profile requested from another tab opens once the groups tab, which hosts it, is on screen
+            LaunchedEffect(profilePending, isOnGroupsTab) {
+                if (profilePending && isOnGroupsTab) {
+                    profilePending = false
+                    innerNavController.navigate(Route.Profile) { popUpTo<Route.Home>() }
+                }
             }
-        }
 
-        val changeTab: (Route) -> Unit = { route ->
-            // Leaving the groups tab resets it to the list; the other tabs have no inner navigation to reset
-            if (isOnGroupsTab) innerNavController.popBackStack(Route.Home, false)
-            onIntent(HomeUiIntent.ChangeTab(route))
-        }
+            val changeTab: (Route) -> Unit = { route ->
+                // Leaving the groups tab resets it to the list; the other tabs have no inner navigation to reset
+                if (isOnGroupsTab) innerNavController.popBackStack(Route.Home, false)
+                onIntent(HomeUiIntent.ChangeTab(route))
+            }
 
-        val toolbar: @Composable () -> Unit = {
-            ToolBar(
-                // With the list always visible, only the screens opened from a group need a way back
-                showBackButton = isOnGroupsTab && (if (isExpanded) isDeepScreen else !isRootScreen),
-                onBackClick = { innerNavController.popBackStack() },
-                onAddNewProject = { onIntent(HomeUiIntent.ClickAddProject) },
-                onProfileClick = { onIntent(HomeUiIntent.ClickProfile) },
-                profile = state.profile,
-                ownAvatar = state.ownAvatar
-            )
-        }
-        val content: @Composable () -> Unit = {
-            Box(modifier = Modifier.fillMaxSize()) {
-                HomeTabContent(
-                    state = state,
-                    isExpanded = isExpanded,
-                    isRootScreen = isRootScreen,
-                    navController = innerNavController,
-                    onNavigateToLogin = onNavigateToLogin,
-                    onNavigateToChangePassword = onNavigateToChangePassword,
-                    onIntent = onIntent
+            val toolbar: @Composable () -> Unit = {
+                ToolBar(
+                    // With the list always visible, only the screens opened from a group need a way back
+                    showBackButton = isOnGroupsTab && (if (isExpanded) isDeepScreen else !isRootScreen),
+                    onBackClick = { innerNavController.popBackStack() },
+                    onAddNewProject = { onIntent(HomeUiIntent.ClickAddProject) },
+                    onProfileClick = { onIntent(HomeUiIntent.ClickProfile) },
+                    profile = state.profile,
+                    ownAvatar = state.ownAvatar
                 )
-                if (state.showSyncIndicator) {
-                    MovableSyncIndicator(
-                        status = state.syncStatus,
-                        onPendingClick = {
-                            scope.launch {
-                                val message = getPluralString(Res.plurals.sync_pending, state.syncStatus.pending, state.syncStatus.pending)
-                                snackbarHostState.showFeedback(UiText.Dynamic(message), FeedbackType.INFO)
-                            }
-                        },
-                        onFailedClick = { showSyncFailed = true },
-                        bottomInset = LocalBottomBarInset.current
+            }
+            val content: @Composable () -> Unit = {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    HomeTabContent(
+                        state = state,
+                        isExpanded = isExpanded,
+                        isRootScreen = isRootScreen,
+                        navController = innerNavController,
+                        onNavigateToLogin = onNavigateToLogin,
+                        onNavigateToChangePassword = onNavigateToChangePassword,
+                        onIntent = onIntent
                     )
+                    if (state.showSyncIndicator) {
+                        MovableSyncIndicator(
+                            status = state.syncStatus,
+                            onPendingClick = {
+                                scope.launch {
+                                    val message = getPluralString(Res.plurals.sync_pending, state.syncStatus.pending, state.syncStatus.pending)
+                                    snackbarHostState.showFeedback(UiText.Dynamic(message), FeedbackType.INFO)
+                                }
+                            },
+                            onFailedClick = { showSyncFailed = true },
+                            bottomInset = LocalBottomBarInset.current
+                        )
+                    }
                 }
             }
-        }
 
-        if (isExpanded) {
-            // The navigation bar goes from the top to the bottom edge; the toolbar only spans the content
-            Row(modifier = Modifier.fillMaxSize()) {
-                NavigationSideBar(items = NavItems, currentRoute = state.currentTab, onItemClick = changeTab)
-                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    Box(modifier = Modifier.statusBarsPadding()) { toolbar() }
-                    Box(modifier = Modifier.weight(1f)) { content() }
+            if (useRail) {
+                // The navigation bar goes from the top to the bottom edge; the toolbar only spans the content
+                Row(modifier = Modifier.fillMaxSize()) {
+                    NavigationSideBar(items = NavItems, currentRoute = state.currentTab, onItemClick = changeTab)
+                    Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        Box(modifier = Modifier.statusBarsPadding()) { toolbar() }
+                        Box(modifier = Modifier.weight(1f)) { content() }
+                    }
                 }
-            }
-            FeedbackSnackbarHost(snackbarHostState)
-        } else {
-            Scaffold(
-                modifier = Modifier.statusBarsPadding(),
-                topBar = toolbar,
-                bottomBar = { BottomBar(list = NavItems, currentRoute = state.currentTab, onNavigate = changeTab) },
-                containerColor = MaterialTheme.colorScheme.background
-            ) { paddingValues ->
-                // The content goes down to the bottom edge, behind the floating bar, so it shows up to the bar's rounded corners
-                Box(modifier = Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding())) {
-                    CompositionLocalProvider(LocalBottomBarInset provides paddingValues.calculateBottomPadding()) { content() }
-                    FeedbackSnackbarHost(snackbarHostState)
+                FeedbackSnackbarHost(snackbarHostState)
+            } else {
+                Scaffold(
+                    modifier = Modifier.statusBarsPadding(),
+                    topBar = toolbar,
+                    bottomBar = { BottomBar(list = NavItems, currentRoute = state.currentTab, onNavigate = changeTab) },
+                    containerColor = MaterialTheme.colorScheme.background
+                ) { paddingValues ->
+                    // The content goes down to the bottom edge, behind the floating bar, so it shows up to the bar's rounded corners
+                    Box(modifier = Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding())) {
+                        CompositionLocalProvider(LocalBottomBarInset provides paddingValues.calculateBottomPadding()) { content() }
+                        FeedbackSnackbarHost(snackbarHostState)
+                    }
                 }
             }
         }
-    }
     }
 }
 
@@ -266,22 +269,26 @@ private fun HomeTabContent(
             onNavigateToChangePassword = onNavigateToChangePassword,
             onNavigateToLogin = onNavigateToLogin
         )
-        else -> Row(modifier = Modifier.fillMaxSize()) {
-            // With a group open on a wide screen the list moves to the left; otherwise the list takes the whole width
-            if (isExpanded && !isRootScreen) {
-                Box(modifier = Modifier.width(GroupListPaneWidth).fillMaxHeight()) {
-                    GroupsScreen(state = state, onIntent = onIntent)
+        else -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            // The list never takes so much that the detail gets squeezed
+            val listWidth = (maxWidth * GROUP_LIST_MAX_FRACTION).coerceAtMost(GroupListPaneWidth)
+            Row(modifier = Modifier.fillMaxSize()) {
+                // With a group open on a wide screen the list moves to the left; otherwise the list takes the whole width
+                if (isExpanded && !isRootScreen) {
+                    Box(modifier = Modifier.width(listWidth).fillMaxHeight()) {
+                        GroupsScreen(state = state, onIntent = onIntent)
+                    }
                 }
-            }
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                HomeNavHost(
-                    navController = navController,
-                    isExpanded = isExpanded,
-                    state = state,
-                    onNavigateToLogin = onNavigateToLogin,
-                    onNavigateToChangePassword = onNavigateToChangePassword,
-                    onIntent = onIntent
-                )
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    HomeNavHost(
+                        navController = navController,
+                        isExpanded = isExpanded,
+                        state = state,
+                        onNavigateToLogin = onNavigateToLogin,
+                        onNavigateToChangePassword = onNavigateToChangePassword,
+                        onIntent = onIntent
+                    )
+                }
             }
         }
     }

@@ -52,10 +52,10 @@ class ContactsRepositoryImpl(
         contacts.forEach { contact ->
             contact.phones.forEach { phone ->
                 val key = phoneKeyOf(phone, defaultDialCode)
-                if (key != null) contactNameByKey.putIfAbsent(key, contact.name)
+                if (key != null) contactNameByKey.getOrPut(key) { contact.name }
                 else if (hasNoCountryCode(phone)) skippedLocalNumbers = true
             }
-            contact.emails.mapNotNull { emailKeyOf(it) }.forEach { contactNameByKey.putIfAbsent(it, contact.name) }
+            contact.emails.mapNotNull { emailKeyOf(it) }.forEach { contactNameByKey.getOrPut(it) { contact.name } }
         }
 
         val matches = mutableListOf<ContactMatch>()
