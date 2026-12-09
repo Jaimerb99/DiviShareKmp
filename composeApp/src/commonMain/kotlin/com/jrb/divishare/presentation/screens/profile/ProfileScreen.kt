@@ -16,11 +16,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -71,6 +75,8 @@ import com.jrb.divishare.presentation.component.FloatingBackSize
 import com.jrb.divishare.presentation.component.DateBox
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.ui.platform.LocalLayoutDirection
 import com.jrb.divishare.presentation.component.CustomAlertDialog
 import divishare.composeapp.generated.resources.profile_photo_upload_desc
 import com.jrb.divishare.presentation.component.DateDialog
@@ -180,8 +186,24 @@ private fun ProfileContent(
     onIntent: (ProfileUiIntent) -> Unit
 ) {
     // The screen is understood without a title: the way back floats over the content, which scrolls up to the status bar
-    Scaffold { padding ->
-        BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(padding)) {
+    Scaffold(
+        // Embedded in the home screen, the top is already handled by its toolbar
+        contentWindowInsets = if (showBackButton) {
+            ScaffoldDefaults.contentWindowInsets
+        } else {
+            ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Bottom)
+        }
+    ) { padding ->
+        val direction = LocalLayoutDirection.current
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    start = padding.calculateStartPadding(direction),
+                    top = padding.calculateTopPadding(),
+                    end = padding.calculateEndPadding(direction)
+                )
+        ) {
             if (state.isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 return@BoxWithConstraints
@@ -197,7 +219,7 @@ private fun ProfileContent(
                         start = DiviShareDimens.ScreenPadding,
                         top = if (showBackButton) FloatingBackSize + DiviShareDimens.SpacingSmall else DiviShareDimens.SpacingMedium,
                         end = DiviShareDimens.ScreenPadding,
-                        bottom = DiviShareDimens.SpacingMedium + LocalBottomBarInset.current
+                        bottom = DiviShareDimens.SpacingMedium + LocalBottomBarInset.current + padding.calculateBottomPadding()
                     ),
                 verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingLarge)
             ) {

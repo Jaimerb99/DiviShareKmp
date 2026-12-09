@@ -303,4 +303,8 @@
     <string name="date_picker_no_selection">Ninguna fecha seleccionada</string>
     <string name="theme_dracula">Drácula</string>
     <string name="theme_paper">Papel</string>
+    <string name="settings_delete_account">Eliminar cuenta</string>
+    <string name="settings_delete_account_hint">Elimina tu cuenta. Puedes recuperarla durante 30 días restableciendo tu contraseña</string>
+    <string name="settings_delete_account_action">Eliminar</string>
+    <string name="settings_delete_account_confirm">Tu cuenta se eliminará y se cerrará la sesión. Tienes 30 días para recuperarla restableciendo tu contraseña; pasado ese plazo tus datos personales se borran de forma definitiva. En los grupos en los que estabas tu nombre pasa a \"Usuario eliminado\" y se conserva lo que pagaste y debes. ¿Continuar?</string>
 </resources>

@@ -56,32 +56,41 @@ Key design decisions:
   entered. Phone and birth date are optional and are sent with the sign-up.
 - Login with email and password, with sessions per device (`deviceId`), automatic token refresh and automatic return to
   the login screen when the session can no longer be renewed.
-- Password recovery with an emailed PIN, also reachable from Settings (change password) with the email already filled in.
+- Password recovery with an emailed PIN, also reachable from Settings (change password) with the email already filled in. It has two screens
+  (email, then code and new password) but three server calls: the code is checked with `users/verify-pin` as soon as the sixth digit is typed,
+  and `users/reset-password` checks it again when the new password is sent.
 - **Offline account:** if the server cannot be reached while signing up, the user can keep using the app with an account that
   only exists on the device, and activate it later (see [section 8](#8-offline-first-and-local-accounts)).
 - Profile: name, phone (with country prefix picker), birth date, gender, picture (gallery or camera), personal statistics
-  and, in the data layer, account deletion (not reachable from the UI yet).
+  and account deletion from Settings (the server anonymizes the account after a 30-day grace period; the groups keep what the person paid and owed).
 
 **Groups**
 - Create groups with a name, one of 24 icons and a currency (taken from the settings), with participants chosen from the
   device contacts (people who already use DiviShare), by searching an account by email, or typed by name.
-- Add members later, rename the group, and **leave** a group (the person stays in the history as a former member).
+- Add members later, rename the group, and **leave** a group (the person stays in the history as a former member). The creator can
+  **remove** a member: tap the member's card, which shakes and shows a cross in place of the picture, and confirm.
 - **Invitation codes:** 8 characters, valid 12 hours, for 1 to 12 uses; a new code replaces the previous one. Whoever joins sees a
   preview and can say "I am this person" to take over an existing placeholder or their own former member.
-- Activity log of the group (who created, edited, deleted, joined or left), paged, with an icon per action and a color per person.
+- The invitation code can be copied with one press.
+- Activity log of the group (who created, edited, deleted, joined, left, paid or forgave, added a guest or a receipt), paged, with a Material icon per action and a color per person. Payments read as "A paid B" or "A registered that B paid C", and a payment to a guest is told apart in text and icon.
+- **Live updates:** while the app is in front it keeps a WebSocket open (`/live`) and refreshes a group as soon as someone else changes it, without pulling.
 
 **Expenses and balances**
 - Expenses with a payer, an amount and a split: equal (the indivisible cents go to the first participants), by percentage or by exact amount.
   The three always add up exactly to the total.
 - Live balance per member, suggested transfers ("who pays whom") with a detail of where each balance comes from, and
-  registering payments (`PAID`) or waiving a debt (`WAIVED`). Who may do each thing follows the server's rules.
+  registering payments (`PAID`) or forgiving a debt (`WAIVED`). Who may do each thing follows the server's rules.
+- **Deleting an expense depends on how much of it was paid back** (rule RN-03, decided by splitting the expense among the people who owe it): if nobody paid
+  their share it is deleted and the balances change; if everybody paid it is **archived**, which hides it from the list while its amounts stay in the balances and
+  totals; if only some paid, deletion is refused with a message until it is paid in full.
+- Receipt photo of an expense: taken or chosen, viewed full screen, kept on the device while offline and uploaded later.
 - Total spent per group, plus an approximate value in the user's preferred currency when exchange rates are known.
 
 **Extras**
 - Currency calculator with rates published by the server, kept for offline use.
-- Settings: default currency and whether to show previous names of members.
+- Settings: default currency, appearance, whether to show previous names of members and the pending-sync mark, change password and delete account.
 - Adaptive layout: bottom navigation on phones, list and detail side by side on wide windows (tablets, desktop).
-- Light and dark themes, English and Spanish.
+- Four themes (follow the system, the opposite of the system, **Dracula** and **Paper**, a sober light one), English and Spanish.
 
 ## 3. Tech Stack
 
@@ -95,8 +104,8 @@ Versions come from `gradle/libs.versions.toml`.
 | Navigation          | JetBrains `navigation-compose` (type-safe routes)            | `2.9.2`                          |
 | Lifecycle           | JetBrains `lifecycle-viewmodel`, `lifecycle-runtime-compose` | `2.11.0`                         |
 | Dependency injection| Koin (`core`, `compose`, `compose-viewmodel`, `android`)     | `4.2.0`                          |
-| Network             | Ktor Client (`core`, `auth`, `content-negotiation`)          | `3.4.1`                          |
-| Ktor engines        | `android` (Android), `darwin` (iOS), `java` (Desktop)        | `3.4.1`                          |
+| Network             | Ktor Client (`core`, `auth`, `content-negotiation`, `websockets`) | `3.4.1`                     |
+| Ktor engines        | `okhttp` (Android), `darwin` (iOS), `java` (Desktop)         | `3.4.1`                          |
 | Serialization       | `kotlinx.serialization` JSON                                 | `1.10.0`                         |
 | Coroutines          | `kotlinx.coroutines` (Swing dispatcher on Desktop)           | `1.10.2`                         |
 | Date and time       | `kotlinx-datetime`                                           | `0.7.1`                          |
@@ -225,6 +234,7 @@ DiviShareKmp
         │       │   ├── datasource/local # Room (db, dao, entity) and DataStore (preferences)
         │       │   ├── remote           # Ktor client, routes, safeApiCall, datasources, dto
         │       │   ├── mapper           # DTO / entity <-> domain
+        │       │   ├── sync             # outbox, SyncEngine, CacheRefresher, LiveUpdateClient
         │       │   └── repo             # repository implementations and the local-account machinery
         │       ├── platform             # expect declarations (images, device info)
         │       ├── presentation
@@ -237,9 +247,8 @@ DiviShareKmp
         │       └── utils                # money, dates, validations, policies, contact keys, ids
         ├── androidMain                  # Room builder, DataStore path, contacts reader, camera / gallery, device info
         ├── iosMain                      # same pieces on iOS (NSLocale, Contacts framework, UIKit pickers)
-        ├── desktopMain                  # main.kt, Room builder, webcam dialog, device info
+        ├── desktopMain                  # main.kt, Room builder, webcam dialog, device info, per-user data folder
         ├── commonTest                   # shared tests (see Testing)
-        └── wasmJsMain                   # leftover of the project template; there is no wasm target in the build
 ```
 
 Screens live in `presentation/screens/<name>` with up to three files each: `<Name>Contract.kt`, `<Name>ViewModel.kt` and
@@ -272,7 +281,8 @@ presentation  ->  domain  <-  data
 2. **iOS:** `MainViewController()` starts Koin with `dbModuleiOS` and `appModule` the first time it composes, then shows `App()`.
 3. **Desktop:** `main()` opens the window (with the app icon), starts Koin with `dbModuleJvm` and `appModule`, optionally clears the
    preferences (`CLEAN_START=true`) and shows `App()`.
-4. `App()` wraps `AppNavigation()` in `DiviShareTheme`. The navigation starts on the splash screen, which waits 1.5 s and
+4. `App()` reads the appearance setting, wraps `AppNavigation()` in `DiviShareTheme` and keeps the `/live` connection running while the app is in
+   front (`LiveUpdateClient`). The navigation starts on the splash screen, which waits 1.5 s and
    goes to Home when there is a stored session or to the login otherwise.
 
 ### MVI
@@ -314,13 +324,16 @@ Repositories never throw to the presentation layer:
 All bindings are in `di/KoinModule.kt` (`appModule`), in four blocks:
 
 1. **Data sources, clients and database:** `ApiConfig`, `PreferencesLocalDataSource`, `SessionLocalDataSource`, the
-   `HttpClient`, `BearerTokenCache`, the remote data sources, `AppDatabase` and its three DAOs.
-2. **Repositories:** `LocalLedger`, `LocalDataUploader` and the nine repositories bound to their interfaces.
+   `HttpClient`, `BearerTokenCache`, the remote data sources, `AppDatabase` and its four DAOs (`GroupDao`, `ExpenseDao`,
+   `SettlementDao` and `PendingOperationDao`, the outbox).
+2. **Repositories and sync:** `Outbox`, `CacheRefresher`, `SyncEngine` (also bound as `SyncTrigger`), `LiveUpdateClient`,
+   `LocalLedger`, `LocalDataUploader` and the nine repositories bound to their interfaces.
 3. **Use cases:** `factory` definitions.
 4. **ViewModels:** `viewModel { ... }`, injected into screens with `koinViewModel()`.
 
 Platform modules (`dbModuleAndroid`, `dbModuleiOS`, `dbModuleJvm`) provide the `DataStore<Preferences>` (with its file
-path) and the `ContactsReader` of each platform. The Room builder is resolved by `getDatabaseBuilder()` (`expect`/`actual`).
+path), the `ContactsReader` and the `BackgroundSync` of each platform (WorkManager on Android, `BGTaskScheduler` on iOS,
+nothing on Desktop). The Room builder is resolved by `getDatabaseBuilder()` (`expect`/`actual`).
 
 ### Session and token handling
 
@@ -329,7 +342,7 @@ path) and the `ContactsReader` of each platform. The Room builder is resolved by
 - On a `401`, `requestTokenRefresh` calls `users/refresh` with the refresh token and the device id and stores the new pair.
   Refresh tokens are single-use. If the server answers `401` to the refresh, the session is **cleared**.
 - `SessionViewModel` (created by `AppNavigation`) observes whether a session exists. When it disappears while the user is on
-  a screen that needs it (Home, Profile, New project, Join group), the navigation goes back to the login. Splash,
+  a screen that needs it (Home, Profile, New project; joining a group is a sheet inside New project), the navigation goes back to the login. Splash,
   onboarding and the sign-in screens are left alone.
 - `BearerTokenCache.clear()` is called whenever the session changes, because Ktor caches the tokens it loaded.
 - An account that only exists on the device has no tokens: it never refreshes and never loses its data because of it.
@@ -371,6 +384,14 @@ accepts a client-chosen member `id` for that reason).
   it syncs while the app is open and on its next start.
 - **Who owns the queue:** each change stores the user that made it. Signing out keeps it, and signing in as someone else deletes it.
 - **Conflicts:** last write wins (an offline edit sent later replaces an edit another person made in between).
+- **Live updates (`LiveUpdateClient`):** with an activated account, the app opens a WebSocket to `/live` while it is in front (the lifecycle must be at least
+  `STARTED`) and closes it in the background. The server only sends the id of the group that changed; the app then refreshes that group through the usual
+  calls. When the connection drops it retries with pauses from 2 s up to 30 s, and after every reconnection it refreshes everything once, because notices sent
+  while it was away are not stored. Local accounts have nobody to listen to, so they do not connect.
+- **Expense deletion and the server's `409`.** Before queuing a delete, the app works out whether the expense is unpaid, fully paid or partly paid with the same
+  allocation as the server (`ExpenseSettlement.kt`; payments cover the oldest expenses between two people first). A partly paid one is not queued: the app shows
+  `error_expense_partly_settled`. A fully paid one is marked archived (`archivedAt`) in Room. If the app's view was out of date and the server still answers
+  `409 expense_partly_settled`, that is a `4xx`, so the change is marked `FAILED` and the person can retry or discard it from the banner.
 - **Still needs a connection:** registration, login, password recovery, searching users and contacts, uploading photos, invitations,
   joining or leaving a group, removing members and deleting the account.
 
@@ -423,13 +444,13 @@ picture is pending; tapping it retries (`uploadPendingAvatar`). The upload also 
 
 ### Local database (Room)
 
-`AppDatabase` (`divishare.db`, version `6`) has six tables. Deleting a group cascades to its members, expenses, splits and settlements.
+`AppDatabase` (`divishare.db`, version `7`; migrations 5 to 6 and 6 to 7 are automatic and their schemas are exported in `composeApp/schemas`) has six tables. Deleting a group cascades to its members, expenses, splits and settlements.
 
 | Entity (table)                     | Columns                                                                                              |
 |:-----------------------------------|:-----------------------------------------------------------------------------------------------------|
 | `GroupEntity` (`group_table`)      | `id` (PK), `name`, `currency`, `icon`, `createdById`, `createdAt`, `updatedAt`                        |
 | `GroupMemberEntity` (`group_member_table`) | `id` (PK), `groupId` (FK), `userId?`, `name`, `accountDeleted`, `leftAt?`, `avatarUrl?`, `updatedAt` |
-| `ExpenseEntity` (`expense_table`)  | `id` (PK), `groupId` (FK), `paidById`, `description`, `amountCents`, `category`, `receiptUrl?`, `createdAt`, `updatedAt` |
+| `ExpenseEntity` (`expense_table`)  | `id` (PK), `groupId` (FK), `paidById`, `description`, `amountCents`, `category`, `receiptUrl?`, `createdAt`, `updatedAt`, `archivedAt?` |
 | `ExpenseSplitEntity` (`expense_split_table`) | `id` (PK), `expenseId` (FK), `owedById`, `amountCents`, `percentage`, `updatedAt`         |
 | `SettlementEntity` (`settlement_table`) | `id` (PK), `groupId` (FK), `payerId`, `receiverId`, `amountCents`, `method`, `createdAt`, `updatedAt`, `syncState` |
 | `PendingOperationEntity` (`pending_operation_table`) | `id` (PK, auto), `userId`, `type`, `entityId`, `groupId`, `payload`, `createdAt`, `attempts`, `state`, `lastError?` |
@@ -444,7 +465,7 @@ Relations (`GroupWithMembers`, `ExpenseWithSplits`) are `@Relation` classes read
 |:---------|:-------------------------------------------------------------|
 | Android  | `Context.getDatabasePath("divishare.db")`                    |
 | iOS      | App documents directory                                      |
-| Desktop  | `java.io.tmpdir` (see [limitations](#18-known-limitations-and-roadmap)) |
+| Desktop  | The per-user data folder (`%APPDATA%\DiviShare`, `~/Library/Application Support/DiviShare` or `~/.local/share/divishare`); a file left by an older version in `java.io.tmpdir` is copied there the first time |
 
 ### Preferences (DataStore)
 
@@ -453,9 +474,9 @@ Two wrappers share one `DataStore<Preferences>` file (`divishare_prefs.preferenc
 | Class                        | Keys                                                                                                    |
 |:-----------------------------|:--------------------------------------------------------------------------------------------------------|
 | `SessionLocalDataSource`     | `USER_ID`, `USER_EMAIL`, `ACCESS_TOKEN`, `REFRESH_TOKEN`, `DEVICE_ID`, `PROFILE` (JSON), `OWN_AVATAR` (base64), `LOCAL_ACCOUNT`, `PENDING_LOCAL_SYNC` (JSON), `PENDING_AVATAR` (base64) |
-| `PreferencesLocalDataSource` | `HAS_SEEN_ONBOARDING`, `DEFAULT_CURRENCY`, `SHOW_PREVIOUS_NAMES`, `EXCHANGE_RATES` (JSON)                |
+| `PreferencesLocalDataSource` | `HAS_SEEN_ONBOARDING`, `DEFAULT_CURRENCY`, `SHOW_PREVIOUS_NAMES`, `SHOW_SYNC_INDICATOR`, `THEME_MODE`, `EXCHANGE_RATES` (JSON) |
 
-Location: Android `filesDir`, iOS documents directory, Desktop the user's home directory.
+Location: Android `filesDir`, iOS documents directory, Desktop the same per-user data folder as the database.
 
 ### Remote API
 
@@ -470,12 +491,13 @@ Remote data sources (one per area, thin wrappers over Ktor that call `ensureSucc
 
 | Data source                 | Endpoints used                                                                                          |
 |:----------------------------|:--------------------------------------------------------------------------------------------------------|
-| `AuthRemoteDataSource`      | `POST users/register-code`, `users/register`, `users/login`, `users/refresh` (inside the Auth plugin), `users/recover-password`, `users/reset-password`, `users/logout`, `users/match-contacts`; `GET/PUT users/me`; `DELETE users`; `POST media/avatar/upload` |
+| `AuthRemoteDataSource`      | `POST users/register-code`, `users/register`, `users/login`, `users/refresh` (inside the Auth plugin), `users/recover-password`, `users/verify-pin`, `users/reset-password`, `users/logout`, `users/match-contacts`; `GET/PUT users/me`; `DELETE users`; `POST media/avatar/upload` |
 | `GroupRemoteDataSource`     | `GET/POST groups`, `PUT groups/{id}`, `POST/DELETE groups/{id}/members[/{memberId}]`, `POST groups/{id}/leave`, `GET/POST groups/{id}/invitation`, `GET groups/join/{code}`, `POST groups/join`, `GET groups/{id}/balance` |
 | `ExpenseRemoteDataSource`   | `GET expenses/{groupId}` (paged), `POST expenses`, `PUT/DELETE expenses/{id}`                            |
 | `SettlementRemoteDataSource`| `GET settlements/{groupId}` (paged), `POST settlements`, `DELETE settlements/{id}`                       |
 | `ActivityRemoteDataSource`  | `GET activity-logs/{groupId}` (paged)                                                                   |
 | `CurrencyRemoteDataSource`  | `GET currencies/sync` (public)                                                                          |
+| `LiveUpdateClient`          | WebSocket `/live` (see [Offline writes and sync](#offline-writes-and-sync))                             |
 
 Paged endpoints use `fetchAllPages` (page size 50, follows `hasMore`) except the activity log, which the screen pages itself.
 DTOs are in `data/remote/dto` (`UserDtos`, `GroupDtos`, `ExpenseDtos`, `SettlementDtos`, `BalanceDtos`, `CurrencyDtos`,
@@ -496,7 +518,8 @@ then enters the emailed code and `ConfirmRegistrationUseCase` calls `users/regis
 | `ActivityRepository`      | `ActivityRepositoryImpl`     | Paged audit log (an empty page for local accounts)                                           |
 | `ContactsRepository`      | `ContactsRepositoryImpl`     | Contacts that use the app and account search by email                                        |
 | `CurrencyRepository`      | `CurrencyRepositoryImpl`     | Exchange rates cached as JSON; a failed refresh keeps the last rates                         |
-| `SettingsRepository`      | `SettingsRepositoryImpl`     | Default currency and "show previous names"                                                   |
+| `SettingsRepository`      | `SettingsRepositoryImpl`     | Default currency, "show previous names", the pending-sync mark and the appearance            |
+| `SyncRepository`          | `SyncRepositoryImpl`         | Pending and refused changes of the outbox for the Home banner; retry and discard             |
 | `ContactsReader`          | one per platform (Koin)      | Reads the device address book                                                                |
 
 ### Finding friends in the contacts
@@ -551,7 +574,7 @@ Use cases are small classes in `domain/usecase`, mainly for flows that combine s
 | `CreateLocalAccountUseCase`             | Creates the offline account                                                                |
 | `LoginUseCase`                          | Logs in and marks the onboarding as seen                                                   |
 | `LogoutUseCase`                         | Ends the session and clears the cache                                                      |
-| `SendRecoveryEmailUseCase`, `ResetPasswordUseCase` | The two steps of the password recovery                                          |
+| `SendRecoveryEmailUseCase`, `VerifyRecoveryPinUseCase`, `ResetPasswordUseCase` | The password recovery: send the PIN, check it as soon as it is typed, set the new password |
 | `GetUserIdUseCase`                      | Current user id                                                                            |
 | `CreateGroupUseCase`                    | Creates a group with its first members                                                     |
 | `ObserveGroupDetailUseCase`             | Combines group, expenses and settlements into a `GroupDetail` with the computed balances    |
@@ -593,9 +616,10 @@ All screens are drawn edge to edge and respect the system insets (`safeDrawingPa
 
 ### Routes (`Route.kt`)
 
-`Splash`, `Onboarding`, `Login`, `Register`, `ForgotPassword(email)`, `Home`, `NewProject`, `JoinGroup`, `Profile`
-(top level, in `AppNavigation`) and `ProjectView(groupId)`, `ActivityView(groupId)`, `ExpenseView(groupId, expenseId?)`,
-`Calculator`, `Settings` (inside the Home navigation host). Routes are `@Serializable` and type-safe.
+`Splash`, `Onboarding`, `Login`, `Register`, `ForgotPassword(email)`, `Home`, `NewProject`, `Profile`
+(top level, in `AppNavigation`) and `Home`, `ProjectView(groupId)`, `ActivityView(groupId)`, `ExpenseView(groupId, expenseId?)` and
+`Profile` (inside the navigation host of the Groups tab, in `HomeScreen`). `Calculator` and `Settings` are only the keys of the
+bottom navigation: `HomeScreen` swaps the tab content, they are not destinations of a navigation host. Routes are `@Serializable` and type-safe.
 
 ```
 Splash -> Login <-> Register
@@ -605,7 +629,7 @@ Splash -> Login <-> Register
           Home (Groups | Calculator | Settings)
             |--> Project --> Expense (create / edit)
             |           \--> Activity
-            |--> NewProject --> JoinGroup
+            |--> NewProject --> JoinGroupSheet (bottom sheet, not a route)
             \--> Profile
 ```
 
@@ -624,13 +648,13 @@ back stack and shows the login.
 | Home           | Hosts the tabs. Phones: bottom navigation. Wide windows (>= 600 dp): navigation rail, group list (380 dp) and detail side by side     |
 | Groups tab     | Adaptive grid of groups (icon and name); skeleton while loading; empty state with explanation; add button in the top bar              |
 | NewProject     | Title, icon, participants (contacts, email search or name); can jump to "I have an invitation code"                                   |
-| JoinGroup      | Enter the 8-character code, see the group, choose "I am one of these people" or "I am new", join                                      |
+| JoinGroup (sheet) | Opened from NewProject ("I have an invitation code"). Enter the 8-character code, see the group, choose "I am one of these people" or "I am new", join                                      |
 | Project        | Total spent, balance with status, suggested transfers with detail and payment registration, expenses, members (add), invite, activity, leave |
 | Expense        | Create or edit: name, amount, payer, split (equal / percentage / amount per person); delete with confirmation                          |
 | Activity       | Paged log with action icons, a crown for the creator and a color per person                                                           |
 | Profile        | Picture, editable data, statistics (groups, expenses paid, people, total paid per currency), activation card for local accounts, logout |
 | Calculator     | Currency converter with swap, rates from the server cached for offline use, rate timestamp                                           |
-| Settings       | Default currency, show previous names, change password, app version                                                                  |
+| Settings       | Default currency, appearance, show previous names, pending-sync mark, change password, delete account, app version                   |
 
 Notes on behavior:
 
@@ -644,14 +668,16 @@ Notes on behavior:
 
 | Concern                     | Common declaration                                    | Android                                  | iOS                                         | Desktop                                      |
 |:----------------------------|:------------------------------------------------------|:-----------------------------------------|:--------------------------------------------|:---------------------------------------------|
-| Room database builder       | `getDatabaseBuilder()`                                | `getDatabasePath`                        | documents directory                         | file in `java.io.tmpdir`                     |
-| DataStore file              | `createDataStore(producePath)`                        | `filesDir`                               | documents directory                         | user home                                    |
+| Room database builder       | `getDatabaseBuilder()`                                | `getDatabasePath`                        | documents directory                         | file in the per-user data folder             |
+| DataStore file              | `createDataStore(producePath)`                        | `filesDir`                               | documents directory                         | the same per-user data folder                |
+| Flags                       | `supportsFlagEmoji()`                                 | emoji                                    | emoji                                       | emoji, except on Windows, which has none: the flag is a picture (`flagcdn.com`) with the ISO code as fallback |
+| Clipboard                   | `Clipboard.copyPlainText(text)`                       | `ClipData`                               | `UIPasteboard`                              | `StringSelection`                            |
 | Device country / language   | `deviceCountryIso()`, `deviceLanguageTag()`, `countryDisplayName()` | `java.util.Locale`         | `NSLocale`                                  | `java.util.Locale`                           |
 | Image compression           | `compressImage(bytes, maxSide, quality)`              | `BitmapFactory` / `Bitmap`               | `UIImage` redraw to JPEG                    | Java ImageIO                                 |
 | Gallery and camera          | `rememberImagePicker { bytes }` (`ImagePicker`)       | `PickVisualMedia` and `TakePicture` through `FileProvider` | UIKit pickers                | AWT `FileDialog` and a webcam dialog (`webcam-capture`) |
 | Contacts reader             | `ContactsReader` (Koin)                               | `ContactsContract`                       | `Contacts` framework                        | not supported (`NotSupported`)               |
 | Contacts permission         | `rememberContactsPermissionRequester`                 | runtime permission                       | system prompt                               | answers granted; the reader reports it is not supported |
-| Ktor engine                 | -                                                     | `ktor-client-android`                    | `ktor-client-darwin`                        | `ktor-client-java`                           |
+| Ktor engine                 | -                                                     | `ktor-client-okhttp`                     | `ktor-client-darwin`                        | `ktor-client-java`                           |
 
 `ImagePicker.canTakePhoto` is `false` on computers without a camera, and the photo options then hide the camera entry. Pictures are
 re-encoded as JPEG with the orientation applied before they are stored or uploaded.
@@ -669,7 +695,8 @@ To add a language, create `composeResources/values-<code>/strings.xml` with the 
 
 ### Theme
 
-`DiviShareTheme` provides a Material 3 light and dark color scheme plus `DiviShareExtendedColors` (warning, info, success, positive and
+`DiviShareTheme(variant)` provides one of four palettes (`ThemeVariant`: light, dark, Dracula, Paper), chosen by the *Appearance* setting (`ThemeMode`: follow the system, light,
+dark, Dracula, Paper; Settings offers the system, its opposite, Dracula and Paper), as a Material 3 color scheme plus `DiviShareExtendedColors` (warning, info, success, positive and
 negative balance, divider), read with `DiviShareTheme.colors`; `DiviShareTheme.isDark` tells the current mode. The brand color is a
 mint green (`MintPrimary`). Spacing and sizes are constants in `DiviShareDimens`. Member and user avatars take a color from `avatarColorFor(id)`,
 which is deterministic (`String.hashCode`), so a person has the same color on every device and in every group.
@@ -713,14 +740,18 @@ The detailed guide is in [`BUILDING.md`](BUILDING.md). Summary:
 
 The shared test dependencies are `kotlin-test` and `kotlinx-coroutines-test`.
 
-> **Current state:** the two classes in `composeApp/src/commonTest` (`ExpenseRepositoryImplTest`, `GroupRepositoryImplTest`) are leftovers from
-> the Supabase era. They call APIs that no longer exist (`getExpensesForGroup`, `getMyGroups`, a no-argument repository constructor), so the
-> test source set **does not compile** with the current code and has to be rewritten. The server side, in contrast, has a complete integration
-> test suite (see the backend repository).
+The shared tests in `composeApp/src/commonTest` cover the pure Kotlin rules that both the app and the server must agree on:
 
-Good candidates for unit tests, because they are pure Kotlin in `commonMain`: `computeBalances`, `suggestTransfers`, `splitCentsEqually`,
-`phoneKeyOf`, the validation policies, `ExchangeRates.convert`, `computeProfileStats` and the mappers. ViewModels can be tested by feeding intents and
-collecting `stateStateFlow` and `effectFlow` with fake repositories.
+| Test class                | What it checks                                                                                              |
+|:--------------------------|:------------------------------------------------------------------------------------------------------------|
+| `BalanceTest`             | `computeBalances` (payer credited, shares debited, always adds up to zero, payments move the balance) and `memberBalanceDetail` |
+| `ExpenseSettlementTest`   | Unpaid, partly paid and fully paid expenses, the oldest-first allocation of payments, expenses with only the payer's own share |
+| `GroupMemberTest`         | Display name and previous name (`"Ana (Previous)"`), ghost members and avatar keys                           |
+| `MoneyTest`               | Equal split without losing cents, cents formatting, typed amounts with comma or point, decimals              |
+| `ValidationTest`          | Password rules (including the 72-byte limit), person names and emails                                        |
+
+The server side has a complete integration test suite (see the backend repository). Not covered yet, and good next candidates: ViewModels (feed intents,
+collect `stateStateFlow` and `effectFlow`, with fake repositories), `suggestTransfers`, `ExchangeRates.convert`, `computeProfileStats` and the mappers.
 
 ## 17. Backend and Related Projects
 
@@ -729,22 +760,23 @@ database, the workers and the tests. The contract that matters to the app:
 
 - Authentication with 15-minute JWT access tokens and single-use refresh tokens (per device).
 - Sign-up in two steps with an emailed 6-digit code; recovery with an emailed PIN; the code and PIN expire and have limited attempts.
-- Offline-first design: ids are generated by the client, lists support incremental sync (`since`, `includeDeleted`), deletions are soft.
+- Offline-first design: ids are generated by the client and deletions are soft. Only the expense list accepts incremental sync
+  (`since`, `includeDeleted`); `GET /groups`, settlements and the activity log always return the full list.
 - Activity log, invitation codes, contact matching (`users/match-contacts`, at most 500 keys per request) and exchange rates (`currencies/sync`).
 - Messages are localized with the `Accept-Language` header (English and Spanish).
 
 ## 18. Known Limitations and Roadmap
 
-- **Tokens in plain DataStore.** `SessionLocalDataSource` has a `FIXME`: move the tokens to platform secure storage (Android Keystore, iOS Keychain).
-- **Desktop database location.** The desktop Room file is created in the system temporary directory, which the OS can clean; the session and preferences
-  are in the home directory. It is only a cache, but moving it to a per-user data folder is advisable.
+- **Tokens in plain DataStore.** `SessionLocalDataSource` has a `FIXME`: the access and refresh tokens are stored unencrypted in the app's private storage. On Android and iOS
+  that storage is sandboxed, but on a rooted or jailbroken device, or in a backup, they could be read. The fix is platform secure storage (Android Keystore, iOS Keychain);
+  on desktop the file is only protected by the user's account. It is the main security risk of the app.
 - **Contacts on Desktop.** There is no address book integration: the contacts option reports it is not available.
 - **Release shrinking.** `isMinifyEnabled` is `false`; enabling R8 needs keep rules for serialization and Room.
-- **Tests.** The shared test source set needs to be rewritten (see [Testing](#16-testing)).
-- **Leftovers.** `wasmJsMain` has no matching target in the build, and `composeApp/schemas` contains exports from package names of the original template.
+- **Tests.** The shared tests cover the domain rules, not the ViewModels or the repositories (see [Testing](#16-testing)).
+- **Flags on Windows** come from a public image service (`flagcdn.com`), so they need a connection the first time; until they load, the country code is shown.
 - **Gradle.** A deprecation in `composeApp/build.gradle.kts` will need attention for Gradle 10.
-- **Not exposed in the UI yet.** The repositories already implement removing a member (`removeMember`) and deleting the account (`deleteAccount`), but no screen calls them.
-- **Expense extras.** Categories and receipt images exist in the API and in the models but are not exposed in the UI yet (the category is kept as `general`).
+- **Expense categories.** They exist in the API and in the models but are not exposed in the UI (the category is kept as `general`).
+- **Amounts on the wire.** Amounts travel as decimal numbers (`Double`) and the server stores them as `double precision`; both sides always compute with whole cents, so balances do not drift. See the backend README.
 - **Sync model.** The cache is replaced on every refresh (no incremental `since` use yet). Conflicts are last-write-wins, there is no version check on the server, and the desktop app only syncs while it is open.
 
 ## 19. Code Conventions

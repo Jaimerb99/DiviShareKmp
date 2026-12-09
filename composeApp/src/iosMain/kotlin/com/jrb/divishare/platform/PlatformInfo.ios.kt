@@ -4,7 +4,6 @@ import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleCountryCode
 import platform.Foundation.countryCode
 import platform.Foundation.currentLocale
-import platform.Foundation.displayNameForKey
 import platform.Foundation.preferredLanguages
 
 actual fun deviceCountryIso(): String? = NSLocale.currentLocale.countryCode
