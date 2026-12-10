@@ -185,8 +185,8 @@ private fun NumberWithUnit(
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         NumberField(
-            value = field.value,
-            onValueChange = { field.edit(it, onValueChange) },
+            value = value,
+            onValueChange = onValueChange,
             editable = editable,
             modifier = Modifier
                 .width(fieldWidth)
@@ -250,7 +250,7 @@ fun ProjectItem(
 @Composable
 private fun EmptyScreenText(
     title: String,
-    description: String,
+    description: String?,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -265,20 +265,22 @@ private fun EmptyScreenText(
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center
         )
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        if (description != null) {
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
 @Composable
 fun EmptyScreen(
     title: String,
-    description: String,
-    image: DrawableResource
+    image: DrawableResource,
+    description: String? = null
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (maxWidth > maxHeight) {
@@ -290,7 +292,7 @@ fun EmptyScreen(
                 horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingLarge)
             ) {
                 Image(
-                    painter = painterResource(image),
+                    painter = rememberIllustrationPainter(image),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
@@ -306,7 +308,7 @@ fun EmptyScreen(
             ) {
                 Spacer(modifier = Modifier.weight(1f))
                 Image(
-                    painter = painterResource(image),
+                    painter = rememberIllustrationPainter(image),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxWidth()
@@ -627,16 +629,16 @@ fun ExpenseNameField(
             fontWeight = FontWeight.Bold,
             color = scheme.onBackground
         )
-        BasicTextField(
-            value = value,
         val field = rememberFieldValue(value)
         val focusManager = LocalFocusManager.current
-            onValueChange = onValueChange,
+        BasicTextField(
+            value = field.value,
+            onValueChange = { field.edit(it, onValueChange) },
             singleLine = true,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                color = scheme.onPrimaryContainer,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                color = scheme.onPrimaryContainer,
                 fontWeight = FontWeight.Medium
             ),
             cursorBrush = SolidColor(scheme.onPrimaryContainer),

@@ -35,6 +35,7 @@ import com.jrb.divishare.presentation.component.Labeled
 import com.jrb.divishare.presentation.component.LoginToolbar
 import com.jrb.divishare.presentation.component.PasswordTextField
 import com.jrb.divishare.presentation.component.TextButtonBox
+import com.jrb.divishare.presentation.component.rememberIllustrationPainter
 import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.presentation.theme.DiviShareTheme
@@ -44,12 +45,11 @@ import divishare.composeapp.generated.resources.email
 import divishare.composeapp.generated.resources.forgot_password
 import divishare.composeapp.generated.resources.log_in
 import divishare.composeapp.generated.resources.login_image_desc
-import divishare.composeapp.generated.resources.logini_image
+import divishare.composeapp.generated.resources.illustration_login
 import divishare.composeapp.generated.resources.password
 import divishare.composeapp.generated.resources.sign_up
 import divishare.composeapp.generated.resources.welcome_aboard
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -107,7 +107,7 @@ fun LoginContent(
             )
             Spacer(modifier = Modifier.height(DiviShareDimens.SpacingLarge))
             Image(
-                painter = painterResource(Res.drawable.logini_image),
+                painter = rememberIllustrationPainter(Res.drawable.illustration_login),
                 contentDescription = stringResource(Res.string.login_image_desc),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier

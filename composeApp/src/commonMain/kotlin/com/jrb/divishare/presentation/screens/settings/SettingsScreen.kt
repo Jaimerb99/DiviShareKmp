@@ -1,5 +1,7 @@
 package com.jrb.divishare.presentation.screens.settings
 
+import divishare.composeapp.generated.resources.illustration_deleted
+import divishare.composeapp.generated.resources.illustration_security
 import divishare.composeapp.generated.resources.settings_sync_indicator_hint
 import divishare.composeapp.generated.resources.settings_sync_indicator
 import divishare.composeapp.generated.resources.settings_continue
@@ -222,6 +224,7 @@ private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent)
         CustomAlertDialog(
             title = stringResource(Res.string.settings_change_password),
             icon = Icons.Default.Lock,
+            illustration = Res.drawable.illustration_security,
             confirmText = stringResource(Res.string.settings_continue),
             description = stringResource(Res.string.settings_change_password_confirm),
             onDismiss = { onIntent(SettingsUiIntent.DismissPasswordConfirmation) },
@@ -234,6 +237,7 @@ private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent)
         CustomAlertDialog(
             title = stringResource(Res.string.settings_delete_account),
             icon = Icons.Default.DeleteForever,
+            illustration = Res.drawable.illustration_deleted,
             confirmText = stringResource(Res.string.settings_delete_account_action),
             description = stringResource(Res.string.settings_delete_account_confirm),
             destructive = true,

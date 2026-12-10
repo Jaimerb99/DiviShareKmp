@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jrb.divishare.presentation.component.EmptyScreen
 import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
 import com.jrb.divishare.presentation.component.FeedbackType
 import com.jrb.divishare.presentation.component.LocalBottomBarInset
@@ -31,6 +32,7 @@ import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.activity_empty
 import divishare.composeapp.generated.resources.activity_load_more
 import divishare.composeapp.generated.resources.activity_open
+import divishare.composeapp.generated.resources.illustration_nobody_home
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -59,12 +61,9 @@ fun ActivityScreen(
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         when {
             state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            state.entries.isEmpty() -> Text(
-                text = stringResource(Res.string.activity_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.Center)
+            state.entries.isEmpty() -> EmptyScreen(
+                title = stringResource(Res.string.activity_empty),
+                image = Res.drawable.illustration_nobody_home
             )
             else -> LazyColumn(
                 modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxSize(),

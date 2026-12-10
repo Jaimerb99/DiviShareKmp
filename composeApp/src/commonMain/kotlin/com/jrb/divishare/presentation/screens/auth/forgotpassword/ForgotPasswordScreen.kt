@@ -50,7 +50,7 @@ import com.jrb.divishare.presentation.component.PasswordTextField
 import com.jrb.divishare.presentation.component.PinTextField
 import com.jrb.divishare.presentation.component.TextButtonBox
 import com.jrb.divishare.presentation.component.WindowWidthClass
-import com.jrb.divishare.presentation.component.clearFocusOnTap
+import com.jrb.divishare.presentation.component.rememberIllustrationPainter
 import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.presentation.theme.DiviShareTheme
@@ -61,7 +61,7 @@ import divishare.composeapp.generated.resources.change_password_title
 import divishare.composeapp.generated.resources.confirm_password_label
 import divishare.composeapp.generated.resources.enter_email_label
 import divishare.composeapp.generated.resources.forgot_password_appbar
-import divishare.composeapp.generated.resources.ic_empty_inbox
+import divishare.composeapp.generated.resources.illustration_inbox
 import divishare.composeapp.generated.resources.next_button
 import divishare.composeapp.generated.resources.ok
 import divishare.composeapp.generated.resources.password
@@ -72,7 +72,6 @@ import divishare.composeapp.generated.resources.reset_password_instruction
 import divishare.composeapp.generated.resources.reset_password_title
 import divishare.composeapp.generated.resources.set_password_appbar
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -156,7 +155,7 @@ private fun StepHeader(title: String, instruction: String) {
 @Composable
 private fun InboxImage(modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(Res.drawable.ic_empty_inbox),
+        painter = rememberIllustrationPainter(Res.drawable.illustration_inbox),
         contentDescription = null,
         contentScale = ContentScale.Fit,
         modifier = modifier

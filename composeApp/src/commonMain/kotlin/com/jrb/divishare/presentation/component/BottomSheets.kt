@@ -75,6 +75,7 @@ import divishare.composeapp.generated.resources.contacts_unavailable
 import divishare.composeapp.generated.resources.email_search_btn
 import divishare.composeapp.generated.resources.email_search_hint
 import divishare.composeapp.generated.resources.email_search_not_found
+import divishare.composeapp.generated.resources.illustration_search
 import divishare.composeapp.generated.resources.name_no_parentheses
 import divishare.composeapp.generated.resources.name_placeholder
 import divishare.composeapp.generated.resources.search_contacts_placeholder
@@ -237,16 +238,7 @@ private fun NoContactsOnApp(skippedLocalNumbers: Boolean, onAddManually: () -> U
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
     ) {
-        Surface(modifier = Modifier.size(72.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_contacts),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(36.dp)
-                )
-            }
-        }
+        IllustrationImage(Res.drawable.illustration_search)
         Text(
             text = stringResource(Res.string.contacts_empty_title),
             style = MaterialTheme.typography.titleMedium,
@@ -371,23 +363,23 @@ fun AddFromContactsSheet(
                         Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(DiviShareDimens.SpacingSmall))
                         Text(stringResource(Res.string.sync_contacts_btn))
-                    val searchField = rememberFieldValue(searchQuery)
-                    val focusManager = LocalFocusManager.current
                     }
                 }
             }
 
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             if (status == ContactsStatus.LOADED) {
                 if (availableContacts.isEmpty()) {
                     NoContactsOnApp(skippedLocalNumbers = skippedLocalNumbers, onAddManually = onAddManually)
                 } else {
+                    val searchField = rememberFieldValue(searchQuery)
+                    val focusManager = LocalFocusManager.current
                     OutlinedTextField(
                         value = searchField.value,
                         onValueChange = { searchField.edit(it, onSearchQueryChange) },
                         modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                         placeholder = { Text(stringResource(Res.string.search_contacts_placeholder)) },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         shape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall)

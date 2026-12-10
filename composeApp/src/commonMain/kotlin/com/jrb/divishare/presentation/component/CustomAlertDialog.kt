@@ -25,11 +25,12 @@ import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.alert_title
 import divishare.composeapp.generated.resources.cancel
 import divishare.composeapp.generated.resources.ok
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * A confirmation with an icon over the title, a centered message and the confirm action as a filled button.
- * [destructive] paints the icon and the action in the error colors.
+ * [destructive] paints the icon and the action in the error colors. An [illustration] takes the place of the icon.
  */
 @Composable
 fun CustomAlertDialog(
@@ -39,6 +40,7 @@ fun CustomAlertDialog(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     icon: ImageVector = Icons.Default.Info,
+    illustration: DrawableResource? = null,
     confirmText: String = stringResource(Res.string.ok),
     cancelText: String = stringResource(Res.string.cancel),
     destructive: Boolean = false
@@ -52,9 +54,13 @@ fun CustomAlertDialog(
         shape = MaterialTheme.shapes.extraLarge,
         containerColor = scheme.surface,
         icon = {
-            Surface(modifier = Modifier.size(56.dp), shape = CircleShape, color = accent, contentColor = onAccent) {
-                androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp))
+            if (illustration != null) {
+                IllustrationImage(illustration)
+            } else {
+                Surface(modifier = Modifier.size(56.dp), shape = CircleShape, color = accent, contentColor = onAccent) {
+                    androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp))
+                    }
                 }
             }
         },

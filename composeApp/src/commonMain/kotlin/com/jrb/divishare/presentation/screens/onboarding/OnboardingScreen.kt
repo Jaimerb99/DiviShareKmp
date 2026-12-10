@@ -40,12 +40,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jrb.divishare.presentation.component.AdaptiveLayout
 import com.jrb.divishare.presentation.component.TextButtonBox
 import com.jrb.divishare.presentation.component.WindowWidthClass
+import com.jrb.divishare.presentation.component.rememberIllustrationPainter
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.presentation.theme.DiviShareTheme
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.onboarding_get_started
 import divishare.composeapp.generated.resources.onboarding_next
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -180,7 +180,7 @@ private fun OnboardingPager(
 private fun OnboardingPageImage(page: OnboardingPage, modifier: Modifier = Modifier) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Image(
-            painter = painterResource(page.image),
+            painter = rememberIllustrationPainter(page.image),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Fit

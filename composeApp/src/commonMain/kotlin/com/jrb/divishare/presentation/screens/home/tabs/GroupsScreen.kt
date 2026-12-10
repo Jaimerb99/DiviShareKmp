@@ -28,7 +28,7 @@ import com.jrb.divishare.presentation.screens.home.HomeUiIntent
 import com.jrb.divishare.presentation.screens.home.HomeUiState
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import divishare.composeapp.generated.resources.Res
-import divishare.composeapp.generated.resources.no_results_ilustration
+import divishare.composeapp.generated.resources.illustration_no_results
 import divishare.composeapp.generated.resources.no_shared_expenses_desc
 import divishare.composeapp.generated.resources.no_shared_expenses_title
 import org.jetbrains.compose.resources.stringResource
@@ -52,7 +52,7 @@ fun GroupsScreen(
                 EmptyScreen(
                     title = stringResource(Res.string.no_shared_expenses_title),
                     description = stringResource(Res.string.no_shared_expenses_desc),
-                    image = Res.drawable.no_results_ilustration
+                    image = Res.drawable.illustration_no_results
                 )
             }
 
