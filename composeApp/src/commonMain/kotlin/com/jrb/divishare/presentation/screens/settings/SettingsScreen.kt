@@ -15,6 +15,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.draw.clip
+import com.jrb.divishare.APP_VERSION
 import com.jrb.divishare.presentation.theme.paletteOf
 import com.jrb.divishare.presentation.theme.themeVariantOf
 import androidx.compose.foundation.layout.Arrangement
@@ -90,7 +91,6 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private val ContentMaxWidth = 560.dp
 private val VersionIconSize = 18.dp
-private const val APP_VERSION = "1.0"
 
 @Composable
 fun SettingsScreen(

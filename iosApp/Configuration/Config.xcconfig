@@ -1,3 +1,4 @@
 TEAM_ID=
 BUNDLE_ID=com.jrb.divishare.mvi
 APP_NAME=DiviShare
+#include "Version.xcconfig"

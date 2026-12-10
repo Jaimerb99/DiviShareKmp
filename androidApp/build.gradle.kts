@@ -20,9 +20,9 @@ android {
         applicationId = "com.jrb.divishare"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        // Raise them per build with -PappVersionCode=2 -PappVersionName=1.1
-        versionCode = (project.findProperty("appVersionCode") as String?)?.toInt() ?: 1
-        versionName = (project.findProperty("appVersionName") as String?) ?: "1.0"
+        // Both come from appVersionName in gradle.properties (see the root build file)
+        versionCode = rootProject.extra["appVersionCode"] as Int
+        versionName = rootProject.extra["appVersionName"] as String
     }
     signingConfigs {
         if (keystoreProperties.isNotEmpty()) {
