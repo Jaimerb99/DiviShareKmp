@@ -145,7 +145,18 @@ fun NewProjectContent(
                                 NameTextField(
                                     value = state.title,
                                     onValueChange = { onIntent(NewProjectUiIntent.TitleChanged(it)) },
-                                    placeholder = stringResource(Res.string.project_title_placeholder)
+                                    placeholder = stringResource(Res.string.project_title_placeholder),
+                                    trailingContent = {
+                                        CurrencySelector(
+                                            currency = state.currency,
+                                            currencies = state.currencies,
+                                            expanded = state.showCurrencyPicker,
+                                            asPopover = isDesktop || isShort,
+                                            onOpen = { onIntent(NewProjectUiIntent.ClickCurrency) },
+                                            onSelect = { onIntent(NewProjectUiIntent.CurrencySelected(it)) },
+                                            onDismiss = { onIntent(NewProjectUiIntent.DismissSheets) }
+                                        )
+                                    }
                                 )
                             }
 
@@ -153,7 +164,9 @@ fun NewProjectContent(
                                 onClick = { onIntent(NewProjectUiIntent.ClickIconPicker) },
                                 modifier = Modifier.size(56.dp),
                                 shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                // Faded over a light background; over a dark one it needs the full color to stand out
+                                color = if (DiviShareTheme.isDark) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
                                 contentColor = MaterialTheme.colorScheme.onPrimary
                             ) {
                                 Box(contentAlignment = Alignment.Center) {

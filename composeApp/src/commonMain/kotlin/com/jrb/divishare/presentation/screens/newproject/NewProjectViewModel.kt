@@ -6,6 +6,7 @@ import com.jrb.divishare.domain.model.DiviResult
 import com.jrb.divishare.domain.model.NewMember
 import com.jrb.divishare.domain.model.Profile
 import com.jrb.divishare.domain.repo.ContactsRepository
+import com.jrb.divishare.domain.repo.CurrencyRepository
 import com.jrb.divishare.domain.repo.SettingsRepository
 import com.jrb.divishare.domain.usecase.groups.CreateGroupUseCase
 import com.jrb.divishare.presentation.common.BaseViewModel
@@ -18,6 +19,8 @@ import com.jrb.divishare.utils.generateUuid
 import com.jrb.divishare.utils.isValidEmail
 import com.jrb.divishare.utils.isValidPersonName
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 // Participants added by name have no account, so their id only lives until the group is created
@@ -26,10 +29,21 @@ private const val MANUAL_PARTICIPANT_PREFIX = "manual_"
 class NewProjectViewModel(
     private val createGroupUseCase: CreateGroupUseCase,
     private val contactsRepository: ContactsRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    currencyRepository: CurrencyRepository
 ) : BaseViewModel<NewProjectUiState, NewProjectUiIntent, NewProjectUiEffect>() {
 
     override val initialState = NewProjectUiState()
+
+    init {
+        viewModelScope.launch {
+            val default = settingsRepository.observeSettings().first().defaultCurrency
+            updateState { copy(currency = default) }
+        }
+        currencyRepository.observeRates()
+            .onEach { rates -> rates?.let { updateState { copy(currencies = it.currencies) } } }
+            .launchIn(viewModelScope)
+    }
 
     override fun reduce(intent: NewProjectUiIntent) {
         when (intent) {
@@ -37,8 +51,16 @@ class NewProjectViewModel(
                 updateState { copy(title = intent.title.take(GROUP_NAME_MAX_LENGTH)).validate() }
             is NewProjectUiIntent.TypeChanged -> updateState { copy(projectType = intent.type, showIconPicker = false) }
             is NewProjectUiIntent.ClickIconPicker -> updateState { copy(showIconPicker = true) }
+            is NewProjectUiIntent.ClickCurrency -> updateState { copy(showCurrencyPicker = true) }
+            is NewProjectUiIntent.CurrencySelected -> updateState { copy(currency = intent.currency, showCurrencyPicker = false) }
             is NewProjectUiIntent.DismissSheets -> updateState {
-                copy(showManualAddSheet = false, showContactsSheet = false, showIconPicker = false, showJoinSheet = false)
+                copy(
+                    showManualAddSheet = false,
+                    showContactsSheet = false,
+                    showIconPicker = false,
+                    showCurrencyPicker = false,
+                    showJoinSheet = false
+                )
             }
             is NewProjectUiIntent.ManualNameChanged -> updateState {
                 copy(manualName = intent.name, isManualNameInvalid = intent.name.isNotBlank() && !isValidPersonName(intent.name.trim()))
@@ -74,7 +96,7 @@ class NewProjectViewModel(
 
             val result = createGroupUseCase(
                 name = title,
-                currency = settingsRepository.observeSettings().first().defaultCurrency,
+                currency = currentState.currency,
                 icon = currentState.projectType,
                 otherMembers = currentState.participants.map { it.toNewMember() }
             )

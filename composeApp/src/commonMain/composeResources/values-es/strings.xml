@@ -241,6 +241,12 @@
     <string name="stepper_increase">Aumentar</string>
     <string name="approx_amount">≈ %1$s %2$s</string>
     <string name="profile_total_approx">En total, unos %1$s %2$s</string>
+    <string name="currency_group_title">Moneda del grupo</string>
+    <string name="currency_locked_note">No se podrá cambiar después de crear el grupo</string>
+    <string name="currency_search_by_name">Nombre, código o símbolo</string>
+    <string name="currency_suggested">SUGERIDAS</string>
+    <string name="currency_all">TODAS</string>
+    <string name="currency_change_desc">Moneda: %1$s. Cambiar</string>
     <string name="currency_search_placeholder">Buscar moneda</string>
     <string name="calculator_title">Cambio de divisas</string>
     <string name="calculator_amount">Importe</string>

@@ -241,6 +241,12 @@
     <string name="stepper_increase">Increase</string>
     <string name="approx_amount">≈ %1$s %2$s</string>
     <string name="profile_total_approx">In total, about %1$s %2$s</string>
+    <string name="currency_group_title">Group currency</string>
+    <string name="currency_locked_note">It cannot be changed after the group is created</string>
+    <string name="currency_search_by_name">Name, code or symbol</string>
+    <string name="currency_suggested">SUGGESTED</string>
+    <string name="currency_all">ALL</string>
+    <string name="currency_change_desc">Currency: %1$s. Change</string>
     <string name="currency_search_placeholder">Search currency</string>
     <string name="calculator_title">Currency exchange</string>
     <string name="calculator_amount">Amount</string>

@@ -281,13 +281,15 @@ fun NameTextField(
     modifier: Modifier = Modifier.fillMaxWidth(),
     value: String,
     onValueChange: (String) -> Unit,
-    placeholder: String
+    placeholder: String,
+    trailingContent: @Composable (() -> Unit)? = null
 ) {
     DiviTextField(
         value = value,
         onValueChange = onValueChange,
         placeholder = placeholder,
         modifier = modifier.heightIn(min = DiviShareDimens.TextFieldHeight),
+        trailingIcon = trailingContent,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Words,
             imeAction = ImeAction.Next
