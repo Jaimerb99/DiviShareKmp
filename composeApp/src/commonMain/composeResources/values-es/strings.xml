@@ -222,6 +222,8 @@
     <string name="merge_dialog_message">Introduce la contraseña de %1$s para añadir lo que hiciste en este dispositivo a esa cuenta.</string>
     <string name="logout_local_title">¿Cerrar sesión y perder tus datos?</string>
     <string name="logout_local_message">Tu cuenta no está verificada, así que todo lo que hiciste solo existe en este dispositivo y se perderá.</string>
+    <string name="logout_title">¿Cerrar sesión?</string>
+    <string name="logout_message">Tendrás que iniciar sesión de nuevo para volver a tus grupos.</string>
     <string name="profile_edit">Editar perfil</string>
     <string name="profile_about">Sobre ti</string>
     <string name="profile_not_set">Sin indicar</string>

@@ -222,6 +222,8 @@
     <string name="merge_dialog_message">Enter the password of %1$s to add what you did on this device to that account.</string>
     <string name="logout_local_title">Log out and lose your data?</string>
     <string name="logout_local_message">Your account is not verified, so everything you did only exists on this device and will be lost.</string>
+    <string name="logout_title">Log out?</string>
+    <string name="logout_message">You will need to log in again to get back to your groups.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="profile_about">About you</string>
     <string name="profile_not_set">Not set</string>

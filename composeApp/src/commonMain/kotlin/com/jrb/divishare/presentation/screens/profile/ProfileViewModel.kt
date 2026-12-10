@@ -122,8 +122,8 @@ class ProfileViewModel(
             is ProfileUiIntent.PhotoPicked -> choosePhoto(intent.bytes)
             is ProfileUiIntent.RetryPhotoUpload -> uploadPhoto()
             is ProfileUiIntent.ClickSave -> save()
-            // A local account has nothing on the server: logging out loses it, so it is confirmed first
-            is ProfileUiIntent.ClickLogout -> if (currentState.isLocalAccount) updateState { copy(showLogoutWarning = true) } else logout()
+            // Logging out is always confirmed; for a local account, which has nothing on the server, it also loses the data
+            is ProfileUiIntent.ClickLogout -> updateState { copy(showLogoutWarning = true) }
             is ProfileUiIntent.ConfirmLogout -> logout()
             is ProfileUiIntent.DismissLogoutWarning -> updateState { copy(showLogoutWarning = false) }
             is ProfileUiIntent.ClickActivate -> updateState { copy(activation = ActivationStep.Password) }
