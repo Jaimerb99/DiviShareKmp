@@ -57,3 +57,20 @@ Output: `composeApp/build/compose/binaries/main/<dmg|msi|deb>/`.
 
 On macOS an app that is not notarized is blocked the first time: open it with right click > Open.
 The camera asks for permission the first time it is used.
+
+## Without your own machine (GitHub Actions)
+
+The workflows in `.github/workflows` build the app on clean GitHub runners, so you do not need a Mac for the `.dmg`
+or a Windows PC for the `.msi`. Open the **Actions** tab, pick the workflow, press **Run workflow**, and download the
+result from the **Artifacts** list of the finished run. They also run when a tag `v*` is pushed.
+
+| Workflow | Produces | Artifact |
+|:---------|:---------|:---------|
+| Android APK | debug APK (signed with the debug key, installs anywhere) | `DiviShare-android-apk` |
+| iOS build check | nothing: it only checks that the simulator build works | - |
+| Linux installer | `.deb` | `DiviShare-linux-deb` |
+| macOS installer | `.dmg` (not notarized) | `DiviShare-macos-dmg` |
+| Windows installer | `.msi` | `DiviShare-windows-msi` |
+
+The release APK/AAB for Google Play and the iOS TestFlight build are not made here: they need your keystore and Apple
+account, so they stay local steps (see the Android and iOS sections above).
