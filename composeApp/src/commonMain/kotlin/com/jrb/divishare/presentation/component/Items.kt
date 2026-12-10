@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -47,7 +48,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -152,9 +155,11 @@ private fun NumberField(
     val scheme = MaterialTheme.colorScheme
     val textColor = if (editable) scheme.onSurface else scheme.onSurfaceVariant
 
+    val field = rememberFieldValue(value)
+
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        value = field.value,
+        onValueChange = { field.edit(it, onValueChange) },
         readOnly = !editable,
         singleLine = true,
         textStyle = textStyle.copy(color = textColor, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
@@ -180,8 +185,8 @@ private fun NumberWithUnit(
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         NumberField(
-            value = value,
-            onValueChange = onValueChange,
+            value = field.value,
+            onValueChange = { field.edit(it, onValueChange) },
             editable = editable,
             modifier = Modifier
                 .width(fieldWidth)
@@ -624,10 +629,14 @@ fun ExpenseNameField(
         )
         BasicTextField(
             value = value,
+        val field = rememberFieldValue(value)
+        val focusManager = LocalFocusManager.current
             onValueChange = onValueChange,
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge.copy(
                 color = scheme.onPrimaryContainer,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                 fontWeight = FontWeight.Medium
             ),
             cursorBrush = SolidColor(scheme.onPrimaryContainer),

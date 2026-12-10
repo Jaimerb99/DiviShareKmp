@@ -39,7 +39,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextAlign
@@ -368,17 +371,22 @@ fun AddFromContactsSheet(
                         Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(DiviShareDimens.SpacingSmall))
                         Text(stringResource(Res.string.sync_contacts_btn))
+                    val searchField = rememberFieldValue(searchQuery)
+                    val focusManager = LocalFocusManager.current
                     }
                 }
             }
 
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             if (status == ContactsStatus.LOADED) {
                 if (availableContacts.isEmpty()) {
                     NoContactsOnApp(skippedLocalNumbers = skippedLocalNumbers, onAddManually = onAddManually)
                 } else {
                     OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = onSearchQueryChange,
+                        value = searchField.value,
+                        onValueChange = { searchField.edit(it, onSearchQueryChange) },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text(stringResource(Res.string.search_contacts_placeholder)) },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },

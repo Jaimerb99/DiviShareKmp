@@ -216,7 +216,6 @@ private fun EmailStep(state: ForgotPasswordUiState, onIntent: (ForgotPasswordUiI
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                 )
-                .clearFocusOnTap()
         ) {
             BackToolbar(
                 title = stringResource(Res.string.forgot_password_appbar),

@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -40,7 +41,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +79,36 @@ import org.jetbrains.compose.resources.vectorResource
 private val PREFIX_BOX_WIDTH = 110.dp
 private const val PHONE_MAX_LENGTH = 15
 private const val PHONE_GROUP_SIZE = 3
+private const val ECHO_GRACE_MS = 100L
+
+/**
+ * The text of a field, kept by the field itself. The screen state comes back through the view model a moment after
+ * each key, and a field that waits for it makes iOS put the cursor before the first letter. If the screen ends up
+ * with a different text (it refused or changed the input), the field follows it.
+ */
+@Composable
+internal fun rememberFieldValue(value: String): MutableState<TextFieldValue> {
+    val field = remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    LaunchedEffect(value, field.value.text) {
+        if (field.value.text != value) {
+            delay(ECHO_GRACE_MS)
+            if (field.value.text != value) field.value = TextFieldValue(value, TextRange(value.length))
+        }
+    }
+    return field
+}
+
+/** Takes what was typed and tells the screen only when the text changed, not when just the cursor moved. */
+internal fun MutableState<TextFieldValue>.edit(typed: TextFieldValue, onTextChange: (String) -> Unit) {
+    val changed = typed.text != value.text
+    value = typed
+    if (changed) onTextChange(typed.text)
+}
+
+// Enter moves to the next field or, when there is none, closes the keyboard
+internal fun FocusManager.moveOnOrClear() {
+    if (!moveFocus(FocusDirection.Next)) clearFocus()
+}
 
 internal val AmountRegex = Regex("^\\d*[.,]?\\d{0,2}\$")
 private val FieldShape = RoundedCornerShape(DiviShareDimens.CornerRadius)
@@ -136,10 +172,11 @@ private fun DiviTextField(
     trailingIcon: @Composable (() -> Unit)? = null
 ) {
     val focusManager = LocalFocusManager.current
+    val field = rememberFieldValue(value)
 
     TextField(
-        value = value,
-        onValueChange = onValueChange,
+        value = field.value,
+        onValueChange = { field.edit(it, onValueChange) },
         modifier = modifier,
         singleLine = true,
         isError = isError,
@@ -151,7 +188,10 @@ private fun DiviTextField(
         trailingIcon = trailingIcon,
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
-        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
+        keyboardActions = KeyboardActions(
+            onDone = { focusManager.clearFocus() },
+            onNext = { focusManager.moveOnOrClear() }
+        )
     )
 }
 
