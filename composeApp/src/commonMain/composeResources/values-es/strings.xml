@@ -269,8 +269,8 @@
     <string name="sync_pending_desc">Esperando para sincronizar</string>
     <string name="sync_failed_desc">No se pudo sincronizar</string>
     <plurals name="sync_pending">
-        <item quantity="one">Esperando conexión para sincronizar %1$d elemento</item>
-        <item quantity="other">Esperando conexión para sincronizar %1$d elementos</item>
+        <item quantity="one">Esperando conexión para sincronizar %1$d elemento. Se reintentará en cuanto haya red</item>
+        <item quantity="other">Esperando conexión para sincronizar %1$d elementos. Se reintentará en cuanto haya red</item>
     </plurals>
     <plurals name="sync_failed">
         <item quantity="one">No se pudo sincronizar %1$d cambio. Reinténtalo o vuelve a lo que tiene el servidor.</item>

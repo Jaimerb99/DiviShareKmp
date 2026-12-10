@@ -244,8 +244,11 @@ fun HomeScreen(
                 ) { paddingValues ->
                     // The content goes down to the bottom edge, behind the floating bar, so it shows up to the bar's rounded corners
                     Box(modifier = Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding())) {
-                        CompositionLocalProvider(LocalBottomBarInset provides paddingValues.calculateBottomPadding()) { content() }
-                        FeedbackSnackbarHost(snackbarHostState)
+                        // The messages go above the floating bar, so they need to know how tall it is as well
+                        CompositionLocalProvider(LocalBottomBarInset provides paddingValues.calculateBottomPadding()) {
+                            content()
+                            FeedbackSnackbarHost(snackbarHostState)
+                        }
                     }
                 }
             }

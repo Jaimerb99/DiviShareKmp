@@ -269,8 +269,8 @@
     <string name="sync_pending_desc">Waiting to sync</string>
     <string name="sync_failed_desc">Could not sync</string>
     <plurals name="sync_pending">
-        <item quantity="one">Waiting for a connection to sync %1$d item</item>
-        <item quantity="other">Waiting for a connection to sync %1$d items</item>
+        <item quantity="one">Waiting for a connection to sync %1$d item. It will retry as soon as you are online</item>
+        <item quantity="other">Waiting for a connection to sync %1$d items. It will retry as soon as you are online</item>
     </plurals>
     <plurals name="sync_failed">
         <item quantity="one">%1$d change could not be synced. Try again or go back to what the server has.</item>
