@@ -2,9 +2,8 @@ name: Windows installer
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
+  # Called by release.yml when a tag is pushed
+  workflow_call:
 
 jobs:
   msi:
@@ -29,8 +28,12 @@ jobs:
       - name: Build the installer
         run: ./gradlew.bat :composeApp:packageMsi --no-daemon --stacktrace
 
+      - name: Name the file after the version
+        shell: bash
+        run: .github/scripts/name-release-file.sh "composeApp/build/compose/binaries/main/msi/*.msi"
+
       - uses: actions/upload-artifact@v4
         with:
           name: DiviShare-windows-msi
-          path: composeApp/build/compose/binaries/main/msi/*.msi
+          path: dist/*
           if-no-files-found: error

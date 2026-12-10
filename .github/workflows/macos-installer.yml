@@ -2,9 +2,8 @@ name: macOS installer
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
+  # Called by release.yml when a tag is pushed
+  workflow_call:
 
 jobs:
   dmg:
@@ -29,8 +28,12 @@ jobs:
       - name: Build the installer
         run: ./gradlew :composeApp:packageDmg --no-daemon --stacktrace
 
+      - name: Name the file after the version
+        shell: bash
+        run: .github/scripts/name-release-file.sh "composeApp/build/compose/binaries/main/dmg/*.dmg"
+
       - uses: actions/upload-artifact@v4
         with:
           name: DiviShare-macos-dmg
-          path: composeApp/build/compose/binaries/main/dmg/*.dmg
+          path: dist/*
           if-no-files-found: error

@@ -2,9 +2,8 @@ name: Linux installer
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
+  # Called by release.yml when a tag is pushed
+  workflow_call:
 
 jobs:
   deb:
@@ -31,8 +30,12 @@ jobs:
       - name: Build the installer
         run: ./gradlew :composeApp:packageDeb --no-daemon --stacktrace
 
+      - name: Name the file after the version
+        shell: bash
+        run: .github/scripts/name-release-file.sh "composeApp/build/compose/binaries/main/deb/*.deb"
+
       - uses: actions/upload-artifact@v4
         with:
           name: DiviShare-linux-deb
-          path: composeApp/build/compose/binaries/main/deb/*.deb
+          path: dist/*
           if-no-files-found: error

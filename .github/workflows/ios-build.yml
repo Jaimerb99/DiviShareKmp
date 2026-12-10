@@ -2,9 +2,8 @@ name: iOS build check
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
+  # Called by release.yml when a tag is pushed
+  workflow_call:
 
 jobs:
   ios:
