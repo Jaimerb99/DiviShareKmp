@@ -283,7 +283,7 @@ private fun OnboardingBottomBar(
         PageIndicator(pageCount = pageCount, currentPage = currentPage)
 
         TextButtonBox(
-            modifier = Modifier.width(140.dp),
+            modifier = Modifier.widthIn(min = 140.dp),
             text = stringResource(
                 if (isLastPage) Res.string.onboarding_get_started else Res.string.onboarding_next
             ),

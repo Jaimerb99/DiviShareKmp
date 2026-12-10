@@ -101,7 +101,7 @@ fun NewProjectContent(
                 TextButtonBox(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
-                        .width(200.dp)
+                        .widthIn(min = 200.dp)
                         .height(48.dp),
                     text = stringResource(Res.string.create_btn),
                     enabled = state.isCreateButtonEnabled && !state.isLoading,

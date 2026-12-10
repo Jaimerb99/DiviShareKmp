@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -180,7 +179,7 @@ private fun EmailForm(state: ForgotPasswordUiState, onIntent: (ForgotPasswordUiI
     Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
 
     TextButtonBox(
-        modifier = Modifier.width(180.dp),
+        modifier = Modifier.widthIn(min = 180.dp),
         text = stringResource(Res.string.next_button),
         enabled = state.isEmailButtonEnabled && !state.isLoading,
         onClick = { onIntent(ForgotPasswordUiIntent.SubmitEmail) }
@@ -311,7 +310,7 @@ private fun ResetStep(state: ForgotPasswordUiState, onIntent: (ForgotPasswordUiI
         Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
 
         TextButtonBox(
-            modifier = Modifier.width(200.dp),
+            modifier = Modifier.widthIn(min = 200.dp),
             text = stringResource(Res.string.reset_password_button),
             enabled = state.isPinVerified && !state.isLoading,
             onClick = { onIntent(ForgotPasswordUiIntent.SubmitReset) }

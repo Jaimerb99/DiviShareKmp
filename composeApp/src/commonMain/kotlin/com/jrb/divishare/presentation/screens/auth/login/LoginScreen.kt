@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -127,7 +126,7 @@ fun LoginContent(
         Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
 
         TextButtonBox(
-            modifier = Modifier.width(180.dp),
+            modifier = Modifier.widthIn(min = 180.dp),
             text = stringResource(Res.string.log_in),
             enabled = state.isLoginButtonEnabled,
             onClick = { onIntent(LoginUiIntent.SubmitLogin) }
