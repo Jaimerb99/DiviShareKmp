@@ -15,6 +15,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.jrb.divishare.data.sync.LiveUpdateClient
 import com.jrb.divishare.domain.model.ThemeMode
 import com.jrb.divishare.domain.repo.SettingsRepository
+import com.jrb.divishare.platform.SystemBarsStyle
 import com.jrb.divishare.presentation.component.ProvideRootImeHeight
 import com.jrb.divishare.presentation.component.clearFocusOnTap
 import com.jrb.divishare.presentation.navigation.AppNavigation
@@ -31,6 +32,7 @@ fun App(settingsRepository: SettingsRepository = koinInject()) {
     }
     val themeMode by themeModeFlow.collectAsState(initial = ThemeMode.SYSTEM)
     DiviShareTheme(variant = themeVariantOf(themeMode, systemIsDark = isSystemInDarkTheme())) {
+        SystemBarsStyle(isDark = DiviShareTheme.isDark, followSystem = themeMode == ThemeMode.SYSTEM)
         KeepUpToDate()
         ProvideRootImeHeight { Box(modifier = Modifier.fillMaxSize().clearFocusOnTap()) { AppNavigation() } }
     }
