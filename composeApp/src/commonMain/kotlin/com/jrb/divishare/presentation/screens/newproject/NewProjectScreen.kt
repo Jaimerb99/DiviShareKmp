@@ -27,6 +27,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+private const val ICON_TILE_LIGHT_ALPHA = 0.6f
+private const val ICON_TILE_DARK_ALPHA = 0.8f
+
 @Composable
 fun NewProjectScreen(
     viewModel: NewProjectViewModel = koinViewModel(),
@@ -164,9 +167,10 @@ fun NewProjectContent(
                                 onClick = { onIntent(NewProjectUiIntent.ClickIconPicker) },
                                 modifier = Modifier.size(56.dp),
                                 shape = RoundedCornerShape(16.dp),
-                                // Faded over a light background; over a dark one it needs the full color to stand out
-                                color = if (DiviShareTheme.isDark) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                // Over a dark background the 60 % used on a light one looks dull, but the full color glares
+                                color = MaterialTheme.colorScheme.primary.copy(
+                                    alpha = if (DiviShareTheme.isDark) ICON_TILE_DARK_ALPHA else ICON_TILE_LIGHT_ALPHA
+                                ),
                                 contentColor = MaterialTheme.colorScheme.onPrimary
                             ) {
                                 Box(contentAlignment = Alignment.Center) {

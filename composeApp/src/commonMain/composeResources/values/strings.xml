@@ -137,7 +137,7 @@
     <string name="debt_detail_share">Share of the expenses</string>
     <string name="debt_detail_settled">Settled with payments</string>
     <string name="debt_detail_balance">Balance</string>
-    <string name="mark_as_paid">Mark as paid</string>
+    <string name="mark_as_paid">Paid</string>
     <string name="mark_as_waived">Waive</string>
     <string name="settlement_confirm_paid">Register that %1$s paid %2$s to %3$s?</string>
     <string name="settlement_confirm_waived">%1$s will not have to pay %2$s to %3$s. Register it?</string>
