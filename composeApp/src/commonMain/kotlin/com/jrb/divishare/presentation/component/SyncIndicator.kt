@@ -1,5 +1,6 @@
 package com.jrb.divishare.presentation.component
 
+import divishare.composeapp.generated.resources.illustration_call_service
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.IntSize
@@ -193,6 +194,7 @@ fun SyncFailedDialog(
         title = stringResource(Res.string.sync_failed_title),
         description = pluralStringResource(Res.plurals.sync_failed, failed, failed),
         icon = Icons.Default.Warning,
+        illustration = Res.drawable.illustration_call_service,
         confirmText = stringResource(Res.string.sync_retry),
         cancelText = stringResource(Res.string.sync_discard),
         onDismiss = onDismiss,

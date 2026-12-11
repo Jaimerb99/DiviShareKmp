@@ -2,9 +2,8 @@ name: Android APK
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
+  # Called by release.yml when a tag is pushed
+  workflow_call:
 
 jobs:
   apk:
@@ -30,8 +29,12 @@ jobs:
       - name: Build the APK
         run: ./gradlew :androidApp:assembleDebug --no-daemon --stacktrace
 
+      - name: Name the file after the version
+        shell: bash
+        run: .github/scripts/name-release-file.sh "androidApp/build/outputs/apk/debug/*.apk"
+
       - uses: actions/upload-artifact@v4
         with:
           name: DiviShare-android-apk
-          path: androidApp/build/outputs/apk/debug/*.apk
+          path: dist/*
           if-no-files-found: error

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -27,13 +28,14 @@ import com.jrb.divishare.presentation.screens.home.HomeUiIntent
 import com.jrb.divishare.presentation.screens.home.HomeUiState
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import divishare.composeapp.generated.resources.Res
-import divishare.composeapp.generated.resources.no_results_ilustration
+import divishare.composeapp.generated.resources.illustration_no_results
 import divishare.composeapp.generated.resources.no_shared_expenses_desc
 import divishare.composeapp.generated.resources.no_shared_expenses_title
 import org.jetbrains.compose.resources.stringResource
 
 private val GroupCardMinWidth = 320.dp
 private const val SKELETON_COUNT = 5
+private const val TIP_MAX_GROUPS = 1
 
 @Composable
 fun GroupsScreen(
@@ -50,29 +52,30 @@ fun GroupsScreen(
                 EmptyScreen(
                     title = stringResource(Res.string.no_shared_expenses_title),
                     description = stringResource(Res.string.no_shared_expenses_desc),
-                    image = Res.drawable.no_results_ilustration
+                    image = Res.drawable.illustration_no_results
                 )
             }
 
-            else -> {
-                GroupGrid(modifier = Modifier.weight(1f)) {
-                    items(state.groups, key = { it.id }) { group ->
-                        ProjectItem(
-                            projectName = group.name,
-                            icon = group.icon.toGroupIcon(),
-                            onProjectClick = { onIntent(HomeUiIntent.ClickGroup(group.id)) }
+            else -> GroupGrid {
+                items(state.groups, key = { it.id }) { group ->
+                    ProjectItem(
+                        projectName = group.name,
+                        icon = group.icon.toGroupIcon(),
+                        onProjectClick = { onIntent(HomeUiIntent.ClickGroup(group.id)) }
+                    )
+                }
+                // The tip is for people who are just starting; with more groups it would only cover the list
+                if (state.groups.size <= TIP_MAX_GROUPS) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(
+                            text = stringResource(Res.string.no_shared_expenses_desc),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)
                         )
                     }
                 }
-                Text(
-                    text = stringResource(Res.string.no_shared_expenses_desc),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 40.dp, end = 40.dp, top = 20.dp, bottom = 20.dp + LocalBottomBarInset.current)
-                )
             }
         }
     }

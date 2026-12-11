@@ -72,6 +72,7 @@ import divishare.composeapp.generated.resources.ic_project_sunglasses
 import divishare.composeapp.generated.resources.ic_project_syringe
 import divishare.composeapp.generated.resources.ic_project_two_people
 import divishare.composeapp.generated.resources.ic_project_water_drop
+import divishare.composeapp.generated.resources.illustration_security
 import divishare.composeapp.generated.resources.otp_sent_message
 import divishare.composeapp.generated.resources.select_birth_date
 import divishare.composeapp.generated.resources.select_icon_title
@@ -188,6 +189,7 @@ fun OtpDialog(
     shakeTrigger: Int = 0
 ) {
     DialogCard(onDismissRequest = onDismiss) {
+        IllustrationImage(Res.drawable.illustration_security)
         Text(
             text = stringResource(Res.string.verify_account),
             style = MaterialTheme.typography.headlineSmall,

@@ -137,8 +137,8 @@
     <string name="debt_detail_share">Parte de los gastos</string>
     <string name="debt_detail_settled">Saldado con pagos</string>
     <string name="debt_detail_balance">Balance</string>
-    <string name="mark_as_paid">Marcar como pagado</string>
-    <string name="mark_as_waived">Perdonar</string>
+    <string name="mark_as_paid">Pagado</string>
+    <string name="mark_as_waived">Invitar</string>
     <string name="settlement_confirm_paid">¿Registrar que %1$s pagó %2$s a %3$s?</string>
     <string name="settlement_confirm_waived">%1$s no tendrá que pagar %2$s a %3$s. ¿Registrarlo?</string>
     <string name="settlement_registered">Pago registrado</string>
@@ -160,8 +160,8 @@
     <string name="activity_payment_paid">%1$s pagó a %2$s</string>
     <string name="activity_payment_received">%1$s registró que %2$s le pagó</string>
     <string name="activity_payment_registered">%1$s registró que %2$s pagó a %3$s</string>
-    <string name="activity_payment_waived">%1$s perdonó lo que le debía %2$s</string>
-    <string name="activity_payment_waived_for">%1$s registró que %2$s perdonó lo que debía %3$s</string>
+    <string name="activity_payment_waived">%1$s invitó a %2$s</string>
+    <string name="activity_payment_waived_for">%1$s registró que %2$s invitó a %3$s</string>
     <string name="activity_member_create_named">%1$s añadió a %2$s</string>
     <string name="activity_member_delete_named">%1$s eliminó a %2$s del grupo</string>
     <string name="activity_expense_create_named">%1$s añadió el gasto “%2$s”</string>
@@ -222,6 +222,8 @@
     <string name="merge_dialog_message">Introduce la contraseña de %1$s para añadir lo que hiciste en este dispositivo a esa cuenta.</string>
     <string name="logout_local_title">¿Cerrar sesión y perder tus datos?</string>
     <string name="logout_local_message">Tu cuenta no está verificada, así que todo lo que hiciste solo existe en este dispositivo y se perderá.</string>
+    <string name="logout_title">¿Cerrar sesión?</string>
+    <string name="logout_message">Tendrás que iniciar sesión de nuevo para volver a tus grupos.</string>
     <string name="profile_edit">Editar perfil</string>
     <string name="profile_about">Sobre ti</string>
     <string name="profile_not_set">Sin indicar</string>
@@ -239,6 +241,12 @@
     <string name="stepper_increase">Aumentar</string>
     <string name="approx_amount">≈ %1$s %2$s</string>
     <string name="profile_total_approx">En total, unos %1$s %2$s</string>
+    <string name="currency_group_title">Moneda del grupo</string>
+    <string name="currency_locked_note">No se podrá cambiar después de crear el grupo</string>
+    <string name="currency_search_by_name">Nombre, código o símbolo</string>
+    <string name="currency_suggested">SUGERIDAS</string>
+    <string name="currency_all">TODAS</string>
+    <string name="currency_change_desc">Moneda: %1$s. Cambiar</string>
     <string name="currency_search_placeholder">Buscar moneda</string>
     <string name="calculator_title">Cambio de divisas</string>
     <string name="calculator_amount">Importe</string>
@@ -269,8 +277,8 @@
     <string name="sync_pending_desc">Esperando para sincronizar</string>
     <string name="sync_failed_desc">No se pudo sincronizar</string>
     <plurals name="sync_pending">
-        <item quantity="one">Esperando conexión para sincronizar %1$d elemento</item>
-        <item quantity="other">Esperando conexión para sincronizar %1$d elementos</item>
+        <item quantity="one">Esperando conexión para sincronizar %1$d elemento. Se reintentará en cuanto haya red</item>
+        <item quantity="other">Esperando conexión para sincronizar %1$d elementos. Se reintentará en cuanto haya red</item>
     </plurals>
     <plurals name="sync_failed">
         <item quantity="one">No se pudo sincronizar %1$d cambio. Reinténtalo o vuelve a lo que tiene el servidor.</item>

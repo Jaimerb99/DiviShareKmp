@@ -74,6 +74,7 @@ import com.jrb.divishare.presentation.component.flagOrCode
 import com.jrb.divishare.presentation.component.FloatingBackSize
 import com.jrb.divishare.presentation.component.DateBox
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -83,6 +84,8 @@ import com.jrb.divishare.presentation.component.DateDialog
 import com.jrb.divishare.presentation.component.OtpDialog
 import com.jrb.divishare.utils.isStrongPassword
 import divishare.composeapp.generated.resources.logout_local_message
+import divishare.composeapp.generated.resources.logout_message
+import divishare.composeapp.generated.resources.logout_title
 import divishare.composeapp.generated.resources.logout_local_title
 import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
 import com.jrb.divishare.presentation.component.FeedbackType
@@ -269,8 +272,11 @@ private fun ProfileContent(
 
     if (state.showLogoutWarning) {
         CustomAlertDialog(
-            title = stringResource(Res.string.logout_local_title),
-            description = stringResource(Res.string.logout_local_message),
+            title = stringResource(if (state.isLocalAccount) Res.string.logout_local_title else Res.string.logout_title),
+            description = stringResource(if (state.isLocalAccount) Res.string.logout_local_message else Res.string.logout_message),
+            icon = Icons.AutoMirrored.Filled.Logout,
+            confirmText = stringResource(Res.string.profile_logout),
+            destructive = state.isLocalAccount,
             onDismiss = { onIntent(ProfileUiIntent.DismissLogoutWarning) },
             onConfirm = { onIntent(ProfileUiIntent.ConfirmLogout) },
             onCancel = { onIntent(ProfileUiIntent.DismissLogoutWarning) }

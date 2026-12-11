@@ -19,6 +19,18 @@ private val CurrencySymbols = mapOf(
 
 fun currencySymbol(currency: String): String = CurrencySymbols[currency] ?: currency
 
+// Units of account and currencies that were replaced: the server still publishes them, but nobody keeps expenses in them
+val CurrenciesNotForExpenses = setOf("XDR", "CLF", "HRK", "SLL", "ZWL")
+
+// What the currency picker draws inside the circle: the symbols above plus the short ones people recognise for the
+// ambiguous currencies ("$" stands for every peso here; the name next to it tells them apart)
+private val CurrencyBadges = mapOf(
+    "AUD" to "A$", "CAD" to "C$", "BRL" to "R$", "NZD" to "NZ$", "HKD" to "HK$", "SGD" to "S$", "CHF" to "Fr",
+    "ARS" to "$", "CLP" to "$", "COP" to "$", "MXN" to "$", "UYU" to "$", "CUP" to "$"
+)
+
+fun currencyBadge(currency: String): String = CurrencySymbols[currency] ?: CurrencyBadges[currency] ?: currency
+
 /** [perUsd] holds how many units of each currency are worth one US dollar, as the server publishes them. */
 data class ExchangeRates(
     val perUsd: Map<String, Double>,

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import divishare.composeapp.generated.resources.illustration_deleted
 import org.jetbrains.compose.resources.painterResource
 import divishare.composeapp.generated.resources.expense_receipt_sheet_title
 import divishare.composeapp.generated.resources.expense_receipt_remove
@@ -127,6 +128,7 @@ fun ExpenseScreen(
     if (state.showDeleteConfirmation) {
         CustomAlertDialog(
             description = stringResource(Res.string.expense_delete_message),
+            illustration = Res.drawable.illustration_deleted,
             onDismiss = { viewModel.sendIntent(ExpenseUiIntent.DismissDelete) },
             onConfirm = { viewModel.sendIntent(ExpenseUiIntent.ConfirmDelete) },
             onCancel = { viewModel.sendIntent(ExpenseUiIntent.DismissDelete) }

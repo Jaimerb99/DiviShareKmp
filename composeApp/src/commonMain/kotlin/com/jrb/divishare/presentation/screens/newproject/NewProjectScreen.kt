@@ -27,6 +27,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+private const val ICON_TILE_LIGHT_ALPHA = 0.6f
+private const val ICON_TILE_DARK_ALPHA = 0.8f
+
 @Composable
 fun NewProjectScreen(
     viewModel: NewProjectViewModel = koinViewModel(),
@@ -101,7 +104,7 @@ fun NewProjectContent(
                 TextButtonBox(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
-                        .width(200.dp)
+                        .widthIn(min = 200.dp)
                         .height(48.dp),
                     text = stringResource(Res.string.create_btn),
                     enabled = state.isCreateButtonEnabled && !state.isLoading,
@@ -145,7 +148,18 @@ fun NewProjectContent(
                                 NameTextField(
                                     value = state.title,
                                     onValueChange = { onIntent(NewProjectUiIntent.TitleChanged(it)) },
-                                    placeholder = stringResource(Res.string.project_title_placeholder)
+                                    placeholder = stringResource(Res.string.project_title_placeholder),
+                                    trailingContent = {
+                                        CurrencySelector(
+                                            currency = state.currency,
+                                            currencies = state.currencies,
+                                            expanded = state.showCurrencyPicker,
+                                            asPopover = isDesktop || isShort,
+                                            onOpen = { onIntent(NewProjectUiIntent.ClickCurrency) },
+                                            onSelect = { onIntent(NewProjectUiIntent.CurrencySelected(it)) },
+                                            onDismiss = { onIntent(NewProjectUiIntent.DismissSheets) }
+                                        )
+                                    }
                                 )
                             }
 
@@ -153,7 +167,10 @@ fun NewProjectContent(
                                 onClick = { onIntent(NewProjectUiIntent.ClickIconPicker) },
                                 modifier = Modifier.size(56.dp),
                                 shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                // Over a dark background the 60 % used on a light one looks dull, but the full color glares
+                                color = MaterialTheme.colorScheme.primary.copy(
+                                    alpha = if (DiviShareTheme.isDark) ICON_TILE_DARK_ALPHA else ICON_TILE_LIGHT_ALPHA
+                                ),
                                 contentColor = MaterialTheme.colorScheme.onPrimary
                             ) {
                                 Box(contentAlignment = Alignment.Center) {

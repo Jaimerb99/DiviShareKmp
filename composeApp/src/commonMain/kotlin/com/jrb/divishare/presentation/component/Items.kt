@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -47,7 +48,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -152,9 +155,11 @@ private fun NumberField(
     val scheme = MaterialTheme.colorScheme
     val textColor = if (editable) scheme.onSurface else scheme.onSurfaceVariant
 
+    val field = rememberFieldValue(value)
+
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        value = field.value,
+        onValueChange = { field.edit(it, onValueChange) },
         readOnly = !editable,
         singleLine = true,
         textStyle = textStyle.copy(color = textColor, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
@@ -245,7 +250,7 @@ fun ProjectItem(
 @Composable
 private fun EmptyScreenText(
     title: String,
-    description: String,
+    description: String?,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -260,20 +265,22 @@ private fun EmptyScreenText(
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center
         )
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        if (description != null) {
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
 @Composable
 fun EmptyScreen(
     title: String,
-    description: String,
-    image: DrawableResource
+    image: DrawableResource,
+    description: String? = null
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (maxWidth > maxHeight) {
@@ -285,7 +292,7 @@ fun EmptyScreen(
                 horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingLarge)
             ) {
                 Image(
-                    painter = painterResource(image),
+                    painter = rememberIllustrationPainter(image),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
@@ -301,7 +308,7 @@ fun EmptyScreen(
             ) {
                 Spacer(modifier = Modifier.weight(1f))
                 Image(
-                    painter = painterResource(image),
+                    painter = rememberIllustrationPainter(image),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxWidth()
@@ -622,10 +629,14 @@ fun ExpenseNameField(
             fontWeight = FontWeight.Bold,
             color = scheme.onBackground
         )
+        val field = rememberFieldValue(value)
+        val focusManager = LocalFocusManager.current
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = field.value,
+            onValueChange = { field.edit(it, onValueChange) },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             textStyle = MaterialTheme.typography.bodyLarge.copy(
                 color = scheme.onPrimaryContainer,
                 fontWeight = FontWeight.Medium

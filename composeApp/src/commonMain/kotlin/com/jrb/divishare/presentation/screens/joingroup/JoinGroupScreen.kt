@@ -1,6 +1,7 @@
 package com.jrb.divishare.presentation.screens.joingroup
 
 import androidx.compose.foundation.layout.Arrangement
+import com.jrb.divishare.presentation.component.IllustrationImage
 import com.jrb.divishare.presentation.component.sheetImePadding
 import com.jrb.divishare.presentation.component.CloseKeyboardOnBack
 import com.jrb.divishare.platform.PlatformBackHandler
@@ -51,6 +52,7 @@ import com.jrb.divishare.presentation.model.toGroupIcon
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.presentation.theme.DiviShareTheme
 import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.illustration_friends
 import divishare.composeapp.generated.resources.join_btn
 import divishare.composeapp.generated.resources.join_claim_hint
 import divishare.composeapp.generated.resources.join_claim_new
@@ -136,6 +138,7 @@ private fun CodeStep(
     state: JoinGroupUiState,
     onIntent: (JoinGroupUiIntent) -> Unit
 ) {
+    IllustrationImage(Res.drawable.illustration_friends)
     Labeled(label = stringResource(Res.string.join_code_label)) {
         NameTextField(
             value = state.code,

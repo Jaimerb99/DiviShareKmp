@@ -100,14 +100,21 @@ fun FullResourceLibraryPreview() {
                     "Water Drop" to Res.drawable.ic_project_water_drop,
 
                     // --- Ilustraciones y Onboarding ---
-                    "Empty Inbox" to Res.drawable.ic_empty_inbox,
-                    "No Results" to Res.drawable.no_results_ilustration,
-                    "Login Image" to Res.drawable.logini_image,
-                    "Onboarding 1" to Res.drawable.onboarding1,
-                    "Onboarding 2" to Res.drawable.onboarding2,
-                    "Onboarding 3" to Res.drawable.onboarding3,
-                    "Onboarding 4" to Res.drawable.onboarding4,
-                    "Onboarding 5" to Res.drawable.onboarding5
+                    "Inbox" to Res.drawable.illustration_inbox,
+                    "No Results" to Res.drawable.illustration_no_results,
+                    "Login" to Res.drawable.illustration_login,
+                    "Finances" to Res.drawable.illustration_finances,
+                    "Windows" to Res.drawable.illustration_windows,
+                    "Puzzle" to Res.drawable.illustration_puzzle,
+                    "Globe" to Res.drawable.illustration_globe,
+                    "Security" to Res.drawable.illustration_security,
+                    "Friends" to Res.drawable.illustration_friends,
+                    "Empty List" to Res.drawable.illustration_empty_list,
+                    "Nobody Home" to Res.drawable.illustration_nobody_home,
+                    "Search" to Res.drawable.illustration_search,
+                    "Not Found" to Res.drawable.illustration_not_found,
+                    "Deleted" to Res.drawable.illustration_deleted,
+                    "Call Service" to Res.drawable.illustration_call_service
                 )
 
                 items(allResources) { (name, res) ->

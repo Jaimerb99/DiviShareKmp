@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +35,7 @@ import com.jrb.divishare.presentation.component.Labeled
 import com.jrb.divishare.presentation.component.LoginToolbar
 import com.jrb.divishare.presentation.component.PasswordTextField
 import com.jrb.divishare.presentation.component.TextButtonBox
+import com.jrb.divishare.presentation.component.rememberIllustrationPainter
 import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.presentation.theme.DiviShareTheme
@@ -45,12 +45,11 @@ import divishare.composeapp.generated.resources.email
 import divishare.composeapp.generated.resources.forgot_password
 import divishare.composeapp.generated.resources.log_in
 import divishare.composeapp.generated.resources.login_image_desc
-import divishare.composeapp.generated.resources.logini_image
+import divishare.composeapp.generated.resources.illustration_login
 import divishare.composeapp.generated.resources.password
 import divishare.composeapp.generated.resources.sign_up
 import divishare.composeapp.generated.resources.welcome_aboard
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -108,7 +107,7 @@ fun LoginContent(
             )
             Spacer(modifier = Modifier.height(DiviShareDimens.SpacingLarge))
             Image(
-                painter = painterResource(Res.drawable.logini_image),
+                painter = rememberIllustrationPainter(Res.drawable.illustration_login),
                 contentDescription = stringResource(Res.string.login_image_desc),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
@@ -127,7 +126,7 @@ fun LoginContent(
         Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
 
         TextButtonBox(
-            modifier = Modifier.width(180.dp),
+            modifier = Modifier.widthIn(min = 180.dp),
             text = stringResource(Res.string.log_in),
             enabled = state.isLoginButtonEnabled,
             onClick = { onIntent(LoginUiIntent.SubmitLogin) }

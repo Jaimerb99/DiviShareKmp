@@ -51,6 +51,7 @@ import com.jrb.divishare.presentation.component.ProjectBadge
 import com.jrb.divishare.presentation.component.approximateAmountText
 import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.theme.DiviShareDimens
+import divishare.composeapp.generated.resources.illustration_deleted
 import divishare.composeapp.generated.resources.remove_member_confirm
 import divishare.composeapp.generated.resources.remove_member_message
 import divishare.composeapp.generated.resources.remove_member
@@ -344,6 +345,7 @@ private fun ProjectDialogs(
             title = stringResource(Res.string.remove_member),
             description = stringResource(Res.string.remove_member_message, state.selectedMember?.displayName.orEmpty()),
             icon = Icons.Default.PersonRemove,
+            illustration = Res.drawable.illustration_deleted,
             confirmText = stringResource(Res.string.remove_member_confirm),
             destructive = true,
             onDismiss = { onIntent(ProjectUiIntent.DismissRemoveMember) },

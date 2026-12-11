@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -179,7 +179,7 @@ private fun RegistrationContent(
         Spacer(modifier = Modifier.height(DiviShareDimens.SpacingLarge))
 
         TextButtonBox(
-            modifier = Modifier.width(180.dp),
+            modifier = Modifier.widthIn(min = 180.dp),
             text = stringResource(Res.string.sign_up_button),
             enabled = state.isRegisterButtonEnabled && !state.isLoading,
             onClick = { onIntent(RegistrationUiIntent.SubmitRegistration) }

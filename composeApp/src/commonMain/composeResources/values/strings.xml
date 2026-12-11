@@ -137,7 +137,7 @@
     <string name="debt_detail_share">Share of the expenses</string>
     <string name="debt_detail_settled">Settled with payments</string>
     <string name="debt_detail_balance">Balance</string>
-    <string name="mark_as_paid">Mark as paid</string>
+    <string name="mark_as_paid">Paid</string>
     <string name="mark_as_waived">Waive</string>
     <string name="settlement_confirm_paid">Register that %1$s paid %2$s to %3$s?</string>
     <string name="settlement_confirm_waived">%1$s will not have to pay %2$s to %3$s. Register it?</string>
@@ -222,6 +222,8 @@
     <string name="merge_dialog_message">Enter the password of %1$s to add what you did on this device to that account.</string>
     <string name="logout_local_title">Log out and lose your data?</string>
     <string name="logout_local_message">Your account is not verified, so everything you did only exists on this device and will be lost.</string>
+    <string name="logout_title">Log out?</string>
+    <string name="logout_message">You will need to log in again to get back to your groups.</string>
     <string name="profile_edit">Edit profile</string>
     <string name="profile_about">About you</string>
     <string name="profile_not_set">Not set</string>
@@ -239,6 +241,12 @@
     <string name="stepper_increase">Increase</string>
     <string name="approx_amount">≈ %1$s %2$s</string>
     <string name="profile_total_approx">In total, about %1$s %2$s</string>
+    <string name="currency_group_title">Group currency</string>
+    <string name="currency_locked_note">It cannot be changed after the group is created</string>
+    <string name="currency_search_by_name">Name, code or symbol</string>
+    <string name="currency_suggested">SUGGESTED</string>
+    <string name="currency_all">ALL</string>
+    <string name="currency_change_desc">Currency: %1$s. Change</string>
     <string name="currency_search_placeholder">Search currency</string>
     <string name="calculator_title">Currency exchange</string>
     <string name="calculator_amount">Amount</string>
@@ -269,8 +277,8 @@
     <string name="sync_pending_desc">Waiting to sync</string>
     <string name="sync_failed_desc">Could not sync</string>
     <plurals name="sync_pending">
-        <item quantity="one">Waiting for a connection to sync %1$d item</item>
-        <item quantity="other">Waiting for a connection to sync %1$d items</item>
+        <item quantity="one">Waiting for a connection to sync %1$d item. It will retry as soon as you are online</item>
+        <item quantity="other">Waiting for a connection to sync %1$d items. It will retry as soon as you are online</item>
     </plurals>
     <plurals name="sync_failed">
         <item quantity="one">%1$d change could not be synced. Try again or go back to what the server has.</item>

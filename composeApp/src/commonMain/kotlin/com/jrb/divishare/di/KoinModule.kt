@@ -126,7 +126,7 @@ val appModule: Module = module {
     viewModel { ForgotPasswordViewModel(get(), get(), get()) }
     viewModel { OnboardingViewModel(get()) }
     viewModel { HomeViewModel(get(), get(), get(), get(), get()) }
-    viewModel { NewProjectViewModel(get(), get(), get()) }
+    viewModel { NewProjectViewModel(get(), get(), get(), get()) }
     viewModel { JoinGroupViewModel(get()) }
     viewModel { ProjectViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { ActivityViewModel(get(), get(), get()) }

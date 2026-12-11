@@ -14,6 +14,19 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Exposes appVersionName (gradle.properties) to the shared code, so screens never hardcode the version
+val generateAppVersion by tasks.registering {
+    val version = rootProject.extra["appVersionName"] as String
+    val outputDir = layout.buildDirectory.dir("generated/appVersion")
+    inputs.property("version", version)
+    outputs.dir(outputDir)
+    doLast {
+        val file = outputDir.get().asFile.resolve("com/jrb/divishare/AppVersion.kt")
+        file.parentFile.mkdirs()
+        file.writeText("package com.jrb.divishare\n\n/** Generated from appVersionName in gradle.properties. */\nconst val APP_VERSION = \"$version\"\n")
+    }
+}
+
 kotlin {
 
     compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes") // avoid compilation warning on expect/actual classes
@@ -57,6 +70,7 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.work.runtime)
         }
+        commonMain.configure { kotlin.srcDir(generateAppVersion) }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -135,7 +149,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "DiviShare"
-            packageVersion = "1.0.0"
+            // MSI and DMG only accept numeric x.y.z with a major of at least 1
+            packageVersion = rootProject.extra["appVersionName"] as String
             description = "Share expenses and settle up with friends"
             vendor = "DiviShare"
 

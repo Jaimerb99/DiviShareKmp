@@ -60,7 +60,7 @@ fun AdaptiveScreen(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().clearFocusOnTap()) {
+        Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
             topBar()
             AdaptiveLayout(Modifier.weight(1f).fillMaxWidth()) { widthClass ->
                 if (hero != null && widthClass == WindowWidthClass.Expanded) {

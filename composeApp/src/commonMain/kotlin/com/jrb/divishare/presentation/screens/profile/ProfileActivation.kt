@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.jrb.divishare.presentation.component.DialogCard
+import com.jrb.divishare.presentation.component.IllustrationImage
 import com.jrb.divishare.presentation.component.Labeled
 import com.jrb.divishare.presentation.component.PasswordRequirements
 import com.jrb.divishare.presentation.component.PasswordTextField
@@ -36,6 +37,7 @@ import divishare.composeapp.generated.resources.email_exists_merge
 import divishare.composeapp.generated.resources.email_exists_message
 import divishare.composeapp.generated.resources.email_exists_recover
 import divishare.composeapp.generated.resources.email_exists_title
+import divishare.composeapp.generated.resources.illustration_security
 import divishare.composeapp.generated.resources.merge_dialog_message
 import divishare.composeapp.generated.resources.password
 import org.jetbrains.compose.resources.stringResource
@@ -85,6 +87,7 @@ internal fun ActivationPasswordDialog(
     onDismiss: () -> Unit
 ) {
     DialogCard(onDismissRequest = onDismiss) {
+        IllustrationImage(Res.drawable.illustration_security)
         Text(
             text = stringResource(Res.string.activation_dialog_title),
             style = MaterialTheme.typography.headlineSmall,
