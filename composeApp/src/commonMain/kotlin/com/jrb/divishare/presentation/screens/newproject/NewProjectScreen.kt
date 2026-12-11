@@ -3,6 +3,8 @@ package com.jrb.divishare.presentation.screens.newproject
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -154,10 +156,14 @@ fun NewProjectContent(
                                             currency = state.currency,
                                             currencies = state.currencies,
                                             expanded = state.showCurrencyPicker,
-                                            asPopover = isDesktop || isShort,
+                                            title = stringResource(Res.string.currency_group_title),
+                                            note = stringResource(Res.string.currency_locked_note),
+                                            noteIcon = Icons.Default.Lock,
                                             onOpen = { onIntent(NewProjectUiIntent.ClickCurrency) },
                                             onSelect = { onIntent(NewProjectUiIntent.CurrencySelected(it)) },
-                                            onDismiss = { onIntent(NewProjectUiIntent.DismissSheets) }
+                                            onDismiss = { onIntent(NewProjectUiIntent.DismissSheets) },
+                                            // Keeps the pill off the edge of the field
+                                            modifier = Modifier.padding(end = 8.dp)
                                         )
                                     }
                                 )

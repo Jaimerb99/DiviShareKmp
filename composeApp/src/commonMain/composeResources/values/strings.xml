@@ -247,7 +247,6 @@
     <string name="currency_suggested">SUGGESTED</string>
     <string name="currency_all">ALL</string>
     <string name="currency_change_desc">Currency: %1$s. Change</string>
-    <string name="currency_search_placeholder">Search currency</string>
     <string name="calculator_title">Currency exchange</string>
     <string name="calculator_amount">Amount</string>
     <string name="calculator_converted">Converted amount</string>

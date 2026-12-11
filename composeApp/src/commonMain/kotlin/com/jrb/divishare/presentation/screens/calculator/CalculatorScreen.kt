@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -40,8 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jrb.divishare.presentation.component.AmountRegex
-import com.jrb.divishare.presentation.component.CurrencyChip
-import com.jrb.divishare.presentation.component.CurrencyPickerSheet
+import com.jrb.divishare.presentation.component.CurrencySelector
 import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
 import com.jrb.divishare.presentation.component.FeedbackType
 import com.jrb.divishare.presentation.component.LocalBottomBarInset
@@ -126,15 +127,6 @@ private fun CalculatorContent(state: CalculatorUiState, onIntent: (CalculatorUiI
             RateInfo(state = state, onRetry = { onIntent(CalculatorUiIntent.LoadRates) })
         }
     }
-
-    state.pickingSlot?.let { slot ->
-        CurrencyPickerSheet(
-            currencies = state.currencies,
-            selected = if (slot == CurrencySlot.FROM) state.from else state.to,
-            onSelect = { onIntent(CalculatorUiIntent.CurrencySelected(it)) },
-            onDismiss = { onIntent(CalculatorUiIntent.DismissPicker) }
-        )
-    }
 }
 
 @Composable
@@ -147,14 +139,14 @@ private fun ConversionCard(state: CalculatorUiState, onIntent: (CalculatorUiInte
     ) {
         Column(modifier = Modifier.padding(DiviShareDimens.SpacingLarge)) {
             Text(text = stringResource(Res.string.calculator_amount), style = MaterialTheme.typography.labelMedium)
-            CurrencyRow(currency = state.from, onCurrencyClick = { onIntent(CalculatorUiIntent.ClickCurrency(CurrencySlot.FROM)) }) {
+            CurrencyRow(selector = { SlotSelector(CurrencySlot.FROM, state, onIntent) }) {
                 AmountInput(value = state.amount, onValueChange = { onIntent(CalculatorUiIntent.AmountChanged(it)) })
             }
 
             SwapDivider(onClick = { onIntent(CalculatorUiIntent.SwapCurrencies) })
 
             Text(text = stringResource(Res.string.calculator_converted), style = MaterialTheme.typography.labelMedium)
-            CurrencyRow(currency = state.to, onCurrencyClick = { onIntent(CalculatorUiIntent.ClickCurrency(CurrencySlot.TO)) }) {
+            CurrencyRow(selector = { SlotSelector(CurrencySlot.TO, state, onIntent) }) {
                 Text(
                     text = state.converted?.toCents()?.formatCents() ?: stringResource(Res.string.value_unavailable),
                     style = MaterialTheme.typography.headlineMedium,
@@ -168,13 +160,28 @@ private fun ConversionCard(state: CalculatorUiState, onIntent: (CalculatorUiInte
 }
 
 @Composable
-private fun CurrencyRow(currency: String, onCurrencyClick: () -> Unit, value: @Composable RowScope.() -> Unit) {
+private fun SlotSelector(slot: CurrencySlot, state: CalculatorUiState, onIntent: (CalculatorUiIntent) -> Unit) {
+    CurrencySelector(
+        currency = if (slot == CurrencySlot.FROM) state.from else state.to,
+        currencies = state.currencies,
+        expanded = state.pickingSlot == slot,
+        title = stringResource(if (slot == CurrencySlot.FROM) Res.string.calculator_amount else Res.string.calculator_converted),
+        note = stringResource(Res.string.calculator_rate_title),
+        noteIcon = Icons.Default.Info,
+        onOpen = { onIntent(CalculatorUiIntent.ClickCurrency(slot)) },
+        onSelect = { onIntent(CalculatorUiIntent.CurrencySelected(it)) },
+        onDismiss = { onIntent(CalculatorUiIntent.DismissPicker) }
+    )
+}
+
+@Composable
+private fun CurrencyRow(selector: @Composable () -> Unit, value: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = DiviShareDimens.SpacingMedium),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)
     ) {
-        CurrencyChip(currency = currency, onClick = onCurrencyClick)
+        selector()
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             Row(verticalAlignment = Alignment.CenterVertically, content = value)
         }

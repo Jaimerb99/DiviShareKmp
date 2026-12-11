@@ -8,8 +8,9 @@ import com.jrb.divishare.domain.repo.SettingsRepository
 import com.jrb.divishare.presentation.common.BaseViewModel
 import com.jrb.divishare.presentation.common.toUiText
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
@@ -30,11 +31,15 @@ class CalculatorViewModel(
             .onEach { rates -> updateState { copy(rates = rates) } }
             .launchIn(viewModelScope)
 
-        // Starts from the person's own currency, to the dollar (or to the euro when that already is the dollar)
-        viewModelScope.launch {
-            val from = settingsRepository.observeSettings().first().defaultCurrency
-            updateState { copy(from = from, to = if (from == USD) FALLBACK_TARGET else USD) }
-        }
+        // Starts from the person's own currency, and follows it when it changes in the settings. The target stays as
+        // chosen unless it is the same currency, which goes to the dollar (or to the euro when that is the dollar)
+        settingsRepository.observeSettings()
+            .map { it.defaultCurrency }
+            .distinctUntilChanged()
+            .onEach { from ->
+                updateState { copy(from = from, to = to.takeIf { it != from } ?: if (from == USD) FALLBACK_TARGET else USD) }
+            }
+            .launchIn(viewModelScope)
         refresh()
     }
 

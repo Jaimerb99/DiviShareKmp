@@ -247,7 +247,6 @@
     <string name="currency_suggested">SUGERIDAS</string>
     <string name="currency_all">TODAS</string>
     <string name="currency_change_desc">Moneda: %1$s. Cambiar</string>
-    <string name="currency_search_placeholder">Buscar moneda</string>
     <string name="calculator_title">Cambio de divisas</string>
     <string name="calculator_amount">Importe</string>
     <string name="calculator_converted">Importe convertido</string>

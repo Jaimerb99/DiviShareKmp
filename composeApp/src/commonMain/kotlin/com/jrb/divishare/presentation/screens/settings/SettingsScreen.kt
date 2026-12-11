@@ -6,6 +6,7 @@ import divishare.composeapp.generated.resources.settings_sync_indicator_hint
 import divishare.composeapp.generated.resources.settings_sync_indicator
 import divishare.composeapp.generated.resources.settings_continue
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.BorderStroke
@@ -50,8 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jrb.divishare.domain.model.ThemeMode
-import com.jrb.divishare.presentation.component.CurrencyChip
-import com.jrb.divishare.presentation.component.CurrencyPickerSheet
+import com.jrb.divishare.presentation.component.CurrencySelector
 import com.jrb.divishare.presentation.component.CustomAlertDialog
 import com.jrb.divishare.presentation.component.LocalBottomBarInset
 import com.jrb.divishare.presentation.theme.DiviShareDimens
@@ -147,7 +147,17 @@ private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent)
                     hint = stringResource(Res.string.settings_currency_hint),
                     onClick = { onIntent(SettingsUiIntent.ClickCurrency) }
                 ) {
-                    CurrencyChip(currency = state.settings.defaultCurrency, onClick = { onIntent(SettingsUiIntent.ClickCurrency) })
+                    CurrencySelector(
+                        currency = state.settings.defaultCurrency,
+                        currencies = state.currencies,
+                        expanded = state.showCurrencyPicker,
+                        title = stringResource(Res.string.settings_currency),
+                        note = stringResource(Res.string.settings_currency_hint),
+                        noteIcon = Icons.Default.Info,
+                        onOpen = { onIntent(SettingsUiIntent.ClickCurrency) },
+                        onSelect = { onIntent(SettingsUiIntent.CurrencySelected(it)) },
+                        onDismiss = { onIntent(SettingsUiIntent.DismissCurrencyPicker) }
+                    )
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 ThemeModeRow(selected = state.settings.themeMode, onSelect = { onIntent(SettingsUiIntent.ThemeModeSelected(it)) })
@@ -209,15 +219,6 @@ private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent)
                 )
             }
         }
-    }
-
-    if (state.showCurrencyPicker) {
-        CurrencyPickerSheet(
-            currencies = state.currencies,
-            selected = state.settings.defaultCurrency,
-            onSelect = { onIntent(SettingsUiIntent.CurrencySelected(it)) },
-            onDismiss = { onIntent(SettingsUiIntent.DismissCurrencyPicker) }
-        )
     }
 
     if (state.showPasswordConfirmation) {

@@ -25,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,6 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -59,8 +61,6 @@ import com.jrb.divishare.presentation.theme.DiviShareDimens
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.currency_all
 import divishare.composeapp.generated.resources.currency_change_desc
-import divishare.composeapp.generated.resources.currency_group_title
-import divishare.composeapp.generated.resources.currency_locked_note
 import divishare.composeapp.generated.resources.currency_search_by_name
 import divishare.composeapp.generated.resources.currency_suggested
 import org.jetbrains.compose.resources.stringResource
@@ -68,7 +68,6 @@ import org.jetbrains.compose.resources.stringResource
 private val SuggestedCurrencies = listOf("EUR", "USD", "GBP", "CHF")
 
 private val PillHeight = 40.dp
-private val PillEndMargin = 8.dp
 private val BadgeSize = 26.dp
 private val PopoverWidth = 340.dp
 private val PopoverListMaxHeight = 200.dp
@@ -77,10 +76,14 @@ private val SheetRowHeight = 52.dp
 private val SuggestionHeight = 64.dp
 private val SuggestionBadgeSize = 34.dp
 private val CodeColumnWidth = 44.dp
+private val POPOVER_MIN_WIDTH = 800.dp
+private val POPOVER_MAX_HEIGHT = 500.dp
 private const val SHEET_HEIGHT_FRACTION = 0.85f
 private const val SELECTED_ALPHA = 0.14f
 
 private data class CurrencyOption(val code: String, val name: String, val badge: String)
+
+private data class CurrencyNote(val text: String, val icon: ImageVector)
 
 // The currencies the server publishes that the device can name: the others would show up as a bare code
 @Composable
@@ -109,29 +112,33 @@ private fun List<CurrencyOption>.matching(query: String): List<CurrencyOption> {
 }
 
 /**
- * The currency of a group as a pill to put inside a field. It opens a popover under the pill when [asPopover]
- * (wide or short windows) and a bottom sheet otherwise.
+ * A currency as a pill to put inside a field or a row. It opens a popover under the pill in wide or short windows and
+ * a bottom sheet otherwise. [title] heads the sheet and [note] (with [noteIcon]) explains what the choice affects.
  */
 @Composable
 fun CurrencySelector(
     currency: String,
     currencies: List<String>,
     expanded: Boolean,
-    asPopover: Boolean,
+    title: String,
+    note: String,
+    noteIcon: ImageVector,
     onOpen: () -> Unit,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val options = rememberCurrencyOptions(currencies)
-    // Keeps the pill off the edge of the field it sits in
-    Box(modifier = modifier.padding(end = PillEndMargin)) {
+    val window = LocalWindowInfo.current.containerSize
+    val asPopover = with(LocalDensity.current) { window.width.toDp() >= POPOVER_MIN_WIDTH || window.height.toDp() < POPOVER_MAX_HEIGHT }
+    val footer = CurrencyNote(text = note, icon = noteIcon)
+    Box(modifier = modifier) {
         CurrencyPill(currency = currency, expanded = expanded, onClick = onOpen)
         if (expanded) {
             if (asPopover) {
-                CurrencyPopover(options, currency, onSelect, onDismiss)
+                CurrencyPopover(options, currency, footer, onSelect, onDismiss)
             } else {
-                CurrencySheet(options, currency, onSelect, onDismiss)
+                CurrencySheet(options, currency, title, footer, onSelect, onDismiss)
             }
         }
     }
@@ -143,7 +150,7 @@ private fun CurrencyPill(currency: String, expanded: Boolean, onClick: () -> Uni
     Surface(
         onClick = onClick,
         modifier = Modifier.height(PillHeight),
-        shape = CircleShape,
+        shape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
@@ -206,16 +213,16 @@ private fun CurrencySearchField(query: String, onQueryChange: (String) -> Unit, 
 }
 
 @Composable
-private fun LockedNote(modifier: Modifier = Modifier) {
+private fun NoteLine(note: CurrencyNote, modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Icon(
-            imageVector = Icons.Default.Lock,
+            imageVector = note.icon,
             contentDescription = null,
             modifier = Modifier.size(14.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = stringResource(Res.string.currency_locked_note),
+            text = note.text,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -260,6 +267,7 @@ private fun CurrencyRow(option: CurrencyOption, selected: Boolean, height: Dp, o
 private fun CurrencyPopover(
     options: List<CurrencyOption>,
     selected: String,
+    note: CurrencyNote,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -292,7 +300,7 @@ private fun CurrencyPopover(
                     CurrencyRow(option, option.code == selected, PopoverRowHeight) { onSelect(option.code) }
                 }
             }
-            LockedNote(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
+            NoteLine(note, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
         }
     }
 }
@@ -301,7 +309,7 @@ private fun CurrencyPopover(
 private fun SuggestionChip(option: CurrencyOption, selected: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        shape = CircleShape,
+        shape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall),
         color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_ALPHA) else Color.Transparent,
         border = BorderStroke(
             1.5.dp,
@@ -323,6 +331,8 @@ private fun SuggestionChip(option: CurrencyOption, selected: Boolean, onClick: (
 private fun CurrencySheet(
     options: List<CurrencyOption>,
     selected: String,
+    title: String,
+    note: CurrencyNote,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -342,12 +352,8 @@ private fun CurrencySheet(
             verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = stringResource(Res.string.currency_group_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                LockedNote()
+                Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                NoteLine(note)
             }
             CurrencySearchField(query = query, onQueryChange = { query = it })
 

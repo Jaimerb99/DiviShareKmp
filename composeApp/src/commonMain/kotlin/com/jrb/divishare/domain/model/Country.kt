@@ -14,20 +14,6 @@ data class Country(
 // Flags are the two regional indicator symbols of the ISO code
 fun flagEmoji(isoCode: String): String = isoCode.uppercase().map { regionalIndicator(it) }.joinToString("")
 
-private const val EURO_FLAG_ISO = "EU"
-private const val ISO_LENGTH = 2
-
-/**
- * Flag of the country a currency belongs to: the first two letters of a currency code are the ISO code of its
- * country (USD, GBP, JPY), and the euro has the European flag. Currencies shared by several countries (XOF, XAF),
- * metals and the like have no flag.
- */
-fun currencyFlagIso(currency: String): String? {
-    val iso = currency.take(ISO_LENGTH).uppercase()
-    val isKnown = iso == EURO_FLAG_ISO || AllCountries.any { it.isoCode == iso }
-    return iso.takeIf { isKnown }
-}
-
 private const val REGIONAL_INDICATOR_A = 0x1F1E6
 private const val SUPPLEMENTARY_BASE = 0x10000
 private const val SURROGATE_SHIFT = 10
