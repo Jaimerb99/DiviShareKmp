@@ -1,9 +1,59 @@
-# Building DiviShare for real devices
+# Building and Releasing DiviShare
 
 All commands run from the project root. The app talks to the server set in
 `composeApp/src/commonMain/kotlin/com/jrb/divishare/data/remote/config/ApiConfig.kt`
 (`BASE_URL`). A device cannot reach `localhost`: to test against a server on your computer use its
 address in the local network.
+
+## Setting up to develop
+
+### Prerequisites
+
+- **JDK 17 or newer** (the Android Studio bundled JBR works).
+- **Android Studio** recent enough for AGP 9.5 (the Kotlin Multiplatform plugin is recommended).
+- For iOS: a Mac with **Xcode** and an Apple developer team (a free one is enough for a personal device).
+- For the desktop installers: see [Desktop](#desktop).
+
+### Clone and open
+
+```bash
+git clone https://github.com/<your-user>/DiviShareKmp.git
+cd DiviShareKmp
+```
+
+Open the folder in Android Studio and let Gradle sync. There is no secret to configure to run the app: it talks to the
+public server set in `ApiConfig` (see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#3-configuration)).
+
+### Run it
+
+| Platform | How                                                                                                           |
+|:---------|:--------------------------------------------------------------------------------------------------------------|
+| Desktop  | `./gradlew :composeApp:desktopRun` (fastest loop for UI work)                                                 |
+| Android  | Run the `androidApp` configuration on an emulator or device, or `./gradlew :androidApp:installDebug`          |
+| iOS      | Open `iosApp/iosApp.xcodeproj` in Xcode, choose a simulator or device and press Run                           |
+
+For iOS, put your team in `iosApp/Configuration/Config.xcconfig` (`TEAM_ID=`). The Xcode build phase runs
+`./gradlew :composeApp:embedAndSignAppleFrameworkForXcode` by itself, so Gradle does not have to be run first. The version Xcode shows comes from
+`Version.xcconfig`, which Gradle keeps up to date (see [Versions and releases](#versions-and-releases)).
+
+### Gradle tasks
+
+| Task                                              | Purpose                                                  |
+|:--------------------------------------------------|:---------------------------------------------------------|
+| `./gradlew :composeApp:desktopRun`                | Runs the desktop app                                     |
+| `./gradlew :androidApp:assembleDebug`             | Debug APK                                                |
+| `./gradlew :androidApp:assembleRelease`           | Release APK                                              |
+| `./gradlew :androidApp:bundleRelease`             | Android App Bundle for Google Play                       |
+| `./gradlew :composeApp:packageDistributionForCurrentOS` | Desktop installer for the current system           |
+| `./gradlew :composeApp:desktopTest`               | Runs the shared tests on the JVM                         |
+| `./gradlew syncIosVersion`                        | Writes the app version into `iosApp/Configuration/Version.xcconfig` |
+
+### Testing against a local server
+
+A phone or an emulator cannot reach your computer through `localhost`. Change `BASE_URL` in `ApiConfig` to the address of
+your machine in the local network (for the Android emulator, `http://10.0.2.2:8080/`). `ApiConfig.LOCAL_API_URL` holds the
+`localhost` address for the desktop app. Plain `http` addresses may need a cleartext exception on Android and
+iOS; the production server uses HTTPS.
 
 ## Android
 
@@ -63,13 +113,7 @@ The workflows in `.github/workflows` build the app on clean GitHub runners, so y
 or a Windows PC for the `.msi`. Open the **Actions** tab, pick the workflow, press **Run workflow**, and download the
 result from the **Artifacts** list of the finished run. The files are named `DiviShare-v<version>.<extension>`.
 
-| Workflow | Produces | Artifact |
-|:---------|:---------|:---------|
-| Android APK | debug APK (signed with the debug key, installs anywhere) | `DiviShare-android-apk` |
-| iOS build check | nothing: it only checks that the simulator build works | - |
-| Linux installer | `.deb` | `DiviShare-linux-deb` |
-| macOS installer | `.dmg` (not notarized) | `DiviShare-macos-dmg` |
-| Windows installer | `.msi` | `DiviShare-windows-msi` |
+The workflows and what each one produces are listed in [Continuous integration details](#continuous-integration-details).
 
 The release APK/AAB for Google Play and the iOS TestFlight build are not made here: they need your keystore and Apple
 account, so they stay local steps (see the Android and iOS sections above).
@@ -102,3 +146,26 @@ git push origin HEAD v1.2.0
 The `Release` workflow starts with the tag, refuses it if it does not match `appVersionName`, builds the four
 installers (and checks the iOS build), and attaches them to a GitHub release with generated notes. The APK is the debug
 build, signed with the debug key. `-PappVersionName=1.2.0` on a Gradle command overrides the file for a single local build.
+
+## Continuous integration details
+
+Six workflows in `.github/workflows` build the app on clean machines. They do not run on every push.
+
+| Workflow                | Runner           | Command                                                  | Artifact                                  |
+|:------------------------|:-----------------|:---------------------------------------------------------|:------------------------------------------|
+| `android-apk.yml`       | `ubuntu-latest`  | `./gradlew :androidApp:assembleDebug`                    | `DiviShare-android-apk` (`DiviShare-v<version>.apk`) |
+| `ios-build.yml`         | `macos-latest`   | `xcodebuild build` for the simulator, `ARCHS=arm64`      | none (it only checks that the build works) |
+| `linux-installer.yml`   | `ubuntu-latest`  | `./gradlew :composeApp:packageDeb`                       | `DiviShare-linux-deb` (`DiviShare-v<version>.deb`) |
+| `macos-installer.yml`   | `macos-latest`   | `./gradlew :composeApp:packageDmg`                       | `DiviShare-macos-dmg` (`DiviShare-v<version>.dmg`) |
+| `windows-installer.yml` | `windows-latest` | `./gradlew.bat :composeApp:packageMsi`                   | `DiviShare-windows-msi` (`DiviShare-v<version>.msi`) |
+| `release.yml`           | `ubuntu-latest`  | calls the five above and publishes                       | a GitHub release with the four installers  |
+
+The five build workflows start by hand (**Actions > Run workflow**) or when `release.yml` calls them. Each one renames its file with
+`.github/scripts/name-release-file.sh`, which reads the version from `gradle.properties`.
+
+- All of them use JDK 21 (Temurin) and `setup-android` with `packages: ''`: `composeApp` also configures the Android target, so Gradle
+  needs an SDK with its licenses accepted even for a desktop installer.
+- The Android APK is the **debug** build, signed with the debug key, so it needs no secrets and installs on any device. The release
+  signing (`keystore.properties`) stays a local step.
+- The iOS job is not signed (`CODE_SIGNING_ALLOWED=NO`) and does not produce an `.ipa`: TestFlight and ad hoc builds still go through Xcode.
+- The macOS installer is not notarized (see [Desktop](#desktop)). The Windows runner already includes WiX Toolset 3.
