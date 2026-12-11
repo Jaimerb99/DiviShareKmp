@@ -4,7 +4,7 @@ package com.jrb.divishare.domain.model
 enum class ThemeMode { SYSTEM, LIGHT, DARK, DRACULA, PAPER }
 
 data class AppSettings(
-    // Currency of the groups created from now on, and the one the calculator starts from
+    // Currency offered when a group is created, and the one the calculator starts from and follows
     val defaultCurrency: String = DEFAULT_CURRENCY,
     // Claiming a former member renames it to "Account (Previous)"; this shows the old name in the member list
     val showPreviousNames: Boolean = true,
