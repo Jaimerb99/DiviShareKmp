@@ -24,7 +24,9 @@
     <string name="birthday_label">Fecha de nacimiento</string>
     <string name="confirm_password_label">Confirmar contraseña</string>
     <string name="terms_agreement_part1">Al continuar, aceptas los\n</string>
-    <string name="terms_agreement_bold">Términos de uso y la Política de privacidad.</string>
+    <string name="terms_of_use">Términos de uso</string>
+    <string name="terms_agreement_and">y la</string>
+    <string name="privacy_policy">Política de privacidad</string>
     <string name="sign_up_button">Registrarse</string>
 
     <string name="reset_password_title">¿Restablecer la contraseña?</string>
@@ -314,4 +316,7 @@
     <string name="settings_delete_account_hint">Elimina tu cuenta. Puedes recuperarla durante 30 días restableciendo tu contraseña</string>
     <string name="settings_delete_account_action">Eliminar</string>
     <string name="settings_delete_account_confirm">Tu cuenta se eliminará y se cerrará la sesión. Tienes 30 días para recuperarla restableciendo tu contraseña; pasado ese plazo tus datos personales se borran de forma definitiva. En los grupos en los que estabas tu nombre pasa a \"Usuario eliminado\" y se conserva lo que pagaste y debes. ¿Continuar?</string>
+    <string name="settings_legal">Legal</string>
+    <string name="settings_privacy_hint">Qué datos usamos y cómo controlarlos</string>
+    <string name="settings_terms_hint">Las normas de uso de DiviShare</string>
 </resources>

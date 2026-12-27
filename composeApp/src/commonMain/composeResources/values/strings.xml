@@ -24,7 +24,9 @@
     <string name="birthday_label">Birth Day</string>
     <string name="confirm_password_label">Confirm Password</string>
     <string name="terms_agreement_part1">By continuing, you agree to\n</string>
-    <string name="terms_agreement_bold">Terms of Use and Privacy Policy.</string>
+    <string name="terms_of_use">Terms of Use</string>
+    <string name="terms_agreement_and">and</string>
+    <string name="privacy_policy">Privacy Policy</string>
     <string name="sign_up_button">Sign Up</string>
 
     <string name="reset_password_title">Reset Password?</string>
@@ -314,4 +316,7 @@
     <string name="settings_delete_account_hint">Removes your account. You can recover it for 30 days by resetting your password</string>
     <string name="settings_delete_account_action">Delete</string>
     <string name="settings_delete_account_confirm">Your account will be deleted and you will be signed out. You have 30 days to recover it by resetting your password; after that your personal data is erased for good. In the groups you were in, your name becomes \"Deleted User\" and what you paid and owe is kept. Continue?</string>
+    <string name="settings_legal">Legal</string>
+    <string name="settings_privacy_hint">What data we use and how to control it</string>
+    <string name="settings_terms_hint">The rules for using DiviShare</string>
 </resources>

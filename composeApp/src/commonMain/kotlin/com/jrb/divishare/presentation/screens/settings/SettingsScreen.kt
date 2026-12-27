@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.draw.clip
 import com.jrb.divishare.APP_VERSION
+import com.jrb.divishare.data.remote.config.ApiConfig
 import com.jrb.divishare.presentation.theme.paletteOf
 import com.jrb.divishare.presentation.theme.themeVariantOf
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,7 +69,12 @@ import divishare.composeapp.generated.resources.settings_delete_account_action
 import divishare.composeapp.generated.resources.settings_delete_account_confirm
 import divishare.composeapp.generated.resources.settings_delete_account_hint
 import divishare.composeapp.generated.resources.settings_currency_hint
+import divishare.composeapp.generated.resources.privacy_policy
+import divishare.composeapp.generated.resources.settings_legal
 import divishare.composeapp.generated.resources.settings_preferences
+import divishare.composeapp.generated.resources.settings_privacy_hint
+import divishare.composeapp.generated.resources.settings_terms_hint
+import divishare.composeapp.generated.resources.terms_of_use
 import divishare.composeapp.generated.resources.settings_previous_names
 import divishare.composeapp.generated.resources.settings_previous_names_hint
 import divishare.composeapp.generated.resources.settings_theme
@@ -120,6 +127,8 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent) -> Unit) {
+    val uriHandler = LocalUriHandler.current
+
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -197,6 +206,20 @@ private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent)
                     hint = stringResource(Res.string.settings_delete_account_hint),
                     titleColor = MaterialTheme.colorScheme.error,
                     onClick = { onIntent(SettingsUiIntent.ClickDeleteAccount) }
+                )
+            }
+
+            SettingsSection(title = stringResource(Res.string.settings_legal)) {
+                SettingsRow(
+                    title = stringResource(Res.string.privacy_policy),
+                    hint = stringResource(Res.string.settings_privacy_hint),
+                    onClick = { uriHandler.openUri(ApiConfig.PRIVACY_URL) }
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                SettingsRow(
+                    title = stringResource(Res.string.terms_of_use),
+                    hint = stringResource(Res.string.settings_terms_hint),
+                    onClick = { uriHandler.openUri(ApiConfig.TERMS_URL) }
                 )
             }
 

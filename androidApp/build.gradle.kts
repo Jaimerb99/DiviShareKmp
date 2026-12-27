@@ -52,6 +52,15 @@ android {
     }
 }
 
+// Google Play rejects a bundle signed with the debug key, so it is not built without the real one
+val hasReleaseKeystore = keystoreProperties.isNotEmpty()
+tasks.matching { it.name == "bundleRelease" }.configureEach {
+    val signed = hasReleaseKeystore
+    doFirst {
+        check(signed) { "Missing keystore.properties: the bundle for Google Play needs the release key (see BUILDING.md)" }
+    }
+}
+
 dependencies {
     implementation(projects.composeApp)
     implementation(libs.androidx.activity.compose)

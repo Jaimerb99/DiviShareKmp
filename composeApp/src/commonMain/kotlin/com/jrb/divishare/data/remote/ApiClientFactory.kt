@@ -22,6 +22,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 
@@ -56,7 +58,8 @@ fun createApiClient(config: ApiConfig, session: SessionLocalDataSource): HttpCli
                 session.getSession()?.let { BearerTokens(it.accessToken, it.refreshToken) }
             }
             refreshTokens {
-                requestTokenRefresh(session)
+                // Leaving a screen halfway must not cancel it: the server would have changed the token already
+                withContext(NonCancellable) { requestTokenRefresh(session) }
             }
             sendWithoutRequest { request ->
                 !ApiRoutes.isPublic(request.url.build().encodedPath)
