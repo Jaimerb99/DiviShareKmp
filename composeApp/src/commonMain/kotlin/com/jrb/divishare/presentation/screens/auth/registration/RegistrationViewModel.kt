@@ -53,7 +53,7 @@ class RegistrationViewModel(
         if (phoneNumber.isBlank()) null else phoneKeyOf(phoneNumber, countryOf(phoneCountryIso).dialCode)
 
     private fun RegistrationUiState.validate(): RegistrationUiState {
-        return copy(isRegisterButtonEnabled = name.isNotEmpty() && isValidEmail(email))
+        return copy(isRegisterButtonEnabled = name.isNotBlank() && isValidEmail(email))
     }
 
     // The password rules are shown on the chips when it is not valid, so the button only waits for the other fields

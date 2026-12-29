@@ -7,6 +7,7 @@ import com.jrb.divishare.data.remote.dto.RefreshTokenRequestDto
 import com.jrb.divishare.platform.deviceLanguageTag
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.auth.*
 import io.ktor.client.plugins.auth.providers.*
@@ -22,6 +23,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 
@@ -33,6 +36,19 @@ internal val apiJson = Json {
     ignoreUnknownKeys = true
     isLenient = true
     encodeDefaults = true
+}
+
+private class UnreachableServerException(cause: Throwable) : Exception(cause.message, cause)
+
+/** For addresses that are not of the API: it knows nothing about the session. */
+fun createPlainClient(): HttpClient = HttpClient {
+    install(HttpTimeout) {
+        connectTimeoutMillis = CONNECT_TIMEOUT_MS
+        requestTimeoutMillis = REQUEST_TIMEOUT_MS
+    }
+    HttpResponseValidator {
+        handleResponseExceptionWithRequest { cause, _ -> if (cause is Error) throw UnreachableServerException(cause) }
+    }
 }
 
 fun createApiClient(config: ApiConfig, session: SessionLocalDataSource): HttpClient = HttpClient {
@@ -50,13 +66,20 @@ fun createApiClient(config: ApiConfig, session: SessionLocalDataSource): HttpCli
         requestTimeoutMillis = REQUEST_TIMEOUT_MS
     }
 
+    // In a browser a call that finds no connection fails with an Error, which on the other platforms means that something is
+    // broken and nobody catches. Here it is the same as there: an exception
+    HttpResponseValidator {
+        handleResponseExceptionWithRequest { cause, _ -> if (cause is Error) throw UnreachableServerException(cause) }
+    }
+
     install(Auth) {
         bearer {
             loadTokens {
                 session.getSession()?.let { BearerTokens(it.accessToken, it.refreshToken) }
             }
             refreshTokens {
-                requestTokenRefresh(session)
+                // Leaving a screen halfway must not cancel it: the server would have changed the token already
+                withContext(NonCancellable) { requestTokenRefresh(session) }
             }
             sendWithoutRequest { request ->
                 !ApiRoutes.isPublic(request.url.build().encodedPath)
@@ -90,7 +113,7 @@ private suspend fun RefreshTokensParams.requestTokenRefresh(session: SessionLoca
     return when {
         response.status == HttpStatusCode.Unauthorized -> {
             // The session flow tells the UI, which sends the user back to the login screen
-            session.clearSession()
+            session.expireSession()
             null
         }
         response.status.isSuccess() -> {
@@ -104,6 +127,11 @@ private suspend fun RefreshTokensParams.requestTokenRefresh(session: SessionLoca
                 BearerTokens(accessToken, refreshToken)
             }
         }
-        else -> null
+        // The server is busy or restarting. Answering null would leave the call as refused (401) and the app would take the
+        // session for closed: it is a call that did not get through, and it is tried again
+        else -> throw ServerUnavailableException(response.status)
     }
 }
+
+/** The session could not be renewed for a reason that has nothing to do with it. */
+class ServerUnavailableException(status: HttpStatusCode) : Exception("The session could not be renewed: HTTP ${status.value}")

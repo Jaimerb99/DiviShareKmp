@@ -22,10 +22,11 @@ fun computeProfileStats(userId: String, groups: List<Group>, expenses: List<Expe
     val memberIdByGroup = own.associate { (group, member) -> group.id to member.id }
     val currencyByGroup = own.associate { (group, _) -> group.id to group.currency }
 
-    val paid = expenses.filter { memberIdByGroup[it.groupId] == it.paidById }
+    // Of what several paid, only the part of the person
+    val paid = expenses.mapNotNull { expense -> expense.paidCents[memberIdByGroup[expense.groupId]]?.let { expense to it } }
     val paidByCurrency = paid
-        .groupBy { currencyByGroup.getValue(it.groupId) }
-        .map { (currency, list) -> CurrencyAmount(currency, list.sumOf { it.amountCents }) }
+        .groupBy { (expense, _) -> currencyByGroup.getValue(expense.groupId) }
+        .map { (currency, list) -> CurrencyAmount(currency, list.sumOf { (_, cents) -> cents }) }
         .sortedByDescending { it.cents }
 
     val people = own

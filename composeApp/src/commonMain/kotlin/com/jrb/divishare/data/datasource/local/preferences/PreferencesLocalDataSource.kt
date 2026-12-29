@@ -4,8 +4,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 
@@ -17,6 +20,10 @@ class PreferencesLocalDataSource(
     private val showPreviousNamesKey = booleanPreferencesKey("SHOW_PREVIOUS_NAMES")
     private val showSyncIndicatorKey = booleanPreferencesKey("SHOW_SYNC_INDICATOR")
     private val themeModeKey = stringPreferencesKey("THEME_MODE")
+    private val noticesOnKey = booleanPreferencesKey("NOTICES_ON")
+    private val noticesOfferedKey = booleanPreferencesKey("NOTICES_OFFERED")
+    private val lastNoticeKey = longPreferencesKey("LAST_NOTICE")
+    private val lockAppKey = booleanPreferencesKey("LOCK_APP")
     private val ratesKey = stringPreferencesKey("EXCHANGE_RATES")
 
     suspend fun getHasSeenOnboarding(): Boolean {
@@ -56,6 +63,31 @@ class PreferencesLocalDataSource(
 
     suspend fun saveRates(json: String) {
         dataStore.edit { it[ratesKey] = json }
+    }
+
+    fun observeNoticesOn(): Flow<Boolean> = dataStore.data.map { it[noticesOnKey] == true }.distinctUntilChanged()
+
+    suspend fun setNoticesOn(isOn: Boolean) {
+        dataStore.edit { it[noticesOnKey] = isOn }
+    }
+
+    fun observeNoticesOffered(): Flow<Boolean> = dataStore.data.map { it[noticesOfferedKey] == true }.distinctUntilChanged()
+
+    suspend fun setNoticesOffered() {
+        dataStore.edit { it[noticesOfferedKey] = true }
+    }
+
+    /** The last thing this device was told, for asking only what came after. */
+    suspend fun getLastNotice(): Long? = dataStore.data.first()[lastNoticeKey]
+
+    suspend fun setLastNotice(id: Long) {
+        dataStore.edit { it[lastNoticeKey] = id }
+    }
+
+    fun observeLockApp(): Flow<Boolean> = dataStore.data.map { it[lockAppKey] == true }.distinctUntilChanged()
+
+    suspend fun setLockApp(lock: Boolean) {
+        dataStore.edit { it[lockAppKey] = lock }
     }
 
     suspend fun clearPreferences() {

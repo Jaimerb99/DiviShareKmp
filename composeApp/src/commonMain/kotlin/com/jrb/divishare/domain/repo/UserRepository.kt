@@ -1,5 +1,8 @@
 package com.jrb.divishare.domain.repo
 
+import com.jrb.divishare.domain.model.GoogleStart
+import com.jrb.divishare.domain.model.GoogleReturn
+import com.jrb.divishare.domain.model.GoogleResult
 import com.jrb.divishare.domain.model.DiviResult
 import com.jrb.divishare.domain.model.Profile
 import com.jrb.divishare.domain.model.ProfileChanges
@@ -15,6 +18,17 @@ interface UserRepository {
     ): DiviResult<Unit>
 
     suspend fun loginWithEmail(email: String, password: String): DiviResult<String>
+
+    /** Whether the server offers signing in with Google. */
+    suspend fun canUseGoogle(): Boolean
+
+    /** [returnTo] is where the browser has to come back once they have chosen their account. */
+    suspend fun startGoogle(returnTo: String): DiviResult<GoogleStart>
+
+    suspend fun finishGoogle(back: GoogleReturn, password: String? = null): DiviResult<GoogleResult>
+
+    /** The email of whoever was signed in until the server stopped accepting their session. It is given only once. */
+    suspend fun takeExpiredSession(): String?
 
     suspend fun logout()
 

@@ -28,6 +28,10 @@ class SettlementRemoteDataSource(private val client: HttpClient) {
         client.post(ApiRoutes.SETTLEMENTS) { setBody(request) }.ensureSuccess()
     }
 
+    suspend fun confirmSettlement(settlementId: String) {
+        client.post(ApiRoutes.settlementConfirm(settlementId)).ensureSuccess()
+    }
+
     suspend fun deleteSettlement(settlementId: String) {
         client.delete(ApiRoutes.settlement(settlementId)).ensureSuccess()
     }

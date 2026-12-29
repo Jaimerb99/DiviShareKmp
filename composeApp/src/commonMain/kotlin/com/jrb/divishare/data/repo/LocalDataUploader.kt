@@ -5,16 +5,22 @@ import com.jrb.divishare.data.datasource.local.db.dao.GroupDao
 import com.jrb.divishare.data.datasource.local.db.dao.SettlementDao
 import com.jrb.divishare.data.datasource.local.preferences.SessionLocalDataSource
 import com.jrb.divishare.data.mapper.toEntity
+import com.jrb.divishare.data.mapper.toItemDtos
+import com.jrb.divishare.data.mapper.toPayerDtos
 import com.jrb.divishare.data.remote.apiJson
 import com.jrb.divishare.data.remote.datasource.ExpenseRemoteDataSource
 import com.jrb.divishare.data.remote.datasource.GroupRemoteDataSource
 import com.jrb.divishare.data.remote.datasource.SettlementRemoteDataSource
+import com.jrb.divishare.data.remote.dto.ArchiveGroupRequestDto
 import com.jrb.divishare.data.remote.dto.CreateExpenseRequestDto
 import com.jrb.divishare.data.remote.dto.CreateExpenseSplitRequestDto
 import com.jrb.divishare.data.remote.dto.CreateGroupRequestDto
 import com.jrb.divishare.data.remote.dto.CreateMemberRequestDto
 import com.jrb.divishare.data.remote.dto.CreateSettlementRequestDto
+import com.jrb.divishare.data.remote.dto.ExpenseItemDto
 import com.jrb.divishare.data.remote.dto.GroupDto
+import com.jrb.divishare.data.remote.dto.PayerShareDto
+import com.jrb.divishare.data.remote.dto.UpdateGroupRequestDto
 import com.jrb.divishare.data.remote.safeApiCall
 import com.jrb.divishare.domain.model.DiviResult
 import com.jrb.divishare.utils.toAmount
@@ -35,11 +41,12 @@ internal class LocalGroup(
     val createdAt: Long,
     val members: List<LocalMember>,
     val expenses: List<LocalExpense>,
-    val settlements: List<LocalSettlement>
+    val settlements: List<LocalSettlement>,
+    val isArchived: Boolean = false
 )
 
 @Serializable
-internal class LocalMember(val id: String, val userId: String?, val name: String)
+internal class LocalMember(val id: String, val userId: String?, val name: String, val weight: Double = 1.0)
 
 @Serializable
 internal class LocalExpense(
@@ -50,7 +57,9 @@ internal class LocalExpense(
     val category: String,
     val receiptUrl: String?,
     val createdAt: Long,
-    val splits: List<LocalSplit>
+    val splits: List<LocalSplit>,
+    val payers: List<PayerShareDto> = emptyList(),
+    val items: List<ExpenseItemDto> = emptyList()
 )
 
 @Serializable
@@ -94,12 +103,14 @@ class LocalDataUploader(
                 currency = group.currency,
                 icon = group.icon,
                 createdAt = group.createdAt,
-                members = members.map { LocalMember(it.id, it.userId, it.name) },
+                isArchived = group.isArchived,
+                members = members.map { LocalMember(it.id, it.userId, it.name, it.weight) },
                 expenses = expenses.filter { it.expense.groupId == group.id }.map { (expense, splits) ->
                     LocalExpense(
                         expense.id, expense.paidById, expense.description, expense.amountCents, expense.category,
                         expense.receiptUrl, expense.createdAt,
-                        splits.map { LocalSplit(it.id, it.owedById, it.amountCents, it.percentage) }
+                        splits.map { LocalSplit(it.id, it.owedById, it.amountCents, it.percentage) },
+                        expense.payers.toPayerDtos(), expense.items.toItemDtos()
                     )
                 },
                 settlements = settlements.filter { it.groupId == group.id }.map {
@@ -134,7 +145,7 @@ class LocalDataUploader(
                     // The server adds the signed-in user as the first member by itself
                     initialMembers = group.members
                         .filter { it.userId != snapshot.localUserId }
-                        .map { CreateMemberRequestDto(it.userId, it.name) }
+                        .map { CreateMemberRequestDto(it.userId, it.name, weight = it.weight) }
                 )
             )
         }
@@ -143,11 +154,18 @@ class LocalDataUploader(
         val ownId = session.getUserId().orEmpty()
         snapshot.groups.forEach { group ->
             val serverGroup = created.firstOrNull { it.id == group.id } ?: return@forEach
-            uploadLedger(group, memberIdsOf(group, serverGroup, snapshot.localUserId, ownId))
+            val memberIds = memberIdsOf(group, serverGroup, snapshot.localUserId, ownId)
+            if (group.members.any { it.weight != 1.0 }) {
+                val weights = group.members.mapNotNull { member -> memberIds[member.id]?.let { it to member.weight } }.toMap()
+                groupRemote.updateGroup(group.id, UpdateGroupRequestDto(group.name, group.icon, weights))
+            }
+            if (group.isArchived) groupRemote.setArchived(group.id, ArchiveGroupRequestDto(true))
+            uploadLedger(group, memberIds)
         }
 
         // The cache goes back to what the server has, now that it has everything
-        groupDao.replaceAll(created.map { it.toEntity() }, created.flatMap { group -> group.members.map { it.toEntity() } })
+        val stored = groupRemote.getGroups()
+        groupDao.replaceAll(stored.map { it.toEntity() }, stored.flatMap { group -> group.members.map { it.toEntity() } })
         snapshot.groups.forEach { group ->
             val expenses = expenseRemote.getExpenses(group.id)
             expenseDao.replaceForGroup(group.id, expenses.map { it.toEntity() }, expenses.flatMap { e -> e.splits.map { it.toEntity() } })
@@ -170,6 +188,8 @@ class LocalDataUploader(
                     category = expense.category,
                     receiptUrl = expense.receiptUrl,
                     createdAt = expense.createdAt,
+                    payers = expense.payers.map { it.copy(memberId = idOf(it.memberId)) },
+                    items = expense.items.map { item -> item.copy(memberIds = item.memberIds.map(::idOf)) },
                     splits = expense.splits.map {
                         CreateExpenseSplitRequestDto(it.id, idOf(it.owedById), it.amountCents.toAmount(), it.percentage)
                     }

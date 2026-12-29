@@ -1,9 +1,8 @@
 # Building and Releasing DiviShare
 
 All commands run from the project root. The app talks to the server set in
-`composeApp/src/commonMain/kotlin/com/jrb/divishare/data/remote/config/ApiConfig.kt`
-(`BASE_URL`). A device cannot reach `localhost`: to test against a server on your computer use its
-address in the local network.
+`gradle.properties` (`apiEnvironment`: `cloud` or `local`). A device cannot reach `localhost`: to test against a server on your
+computer use its address in the local network.
 
 ## Setting up to develop
 
@@ -22,12 +21,13 @@ cd DiviShareKmp
 ```
 
 Open the folder in Android Studio and let Gradle sync. There is no secret to configure to run the app: it talks to the
-public server set in `ApiConfig` (see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#3-configuration)).
+public server set in `gradle.properties` (see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#3-configuration)).
 
 ### Run it
 
 | Platform | How                                                                                                           |
 |:---------|:--------------------------------------------------------------------------------------------------------------|
+| Web      | `./gradlew :composeApp:wasmJsBrowserDevelopmentRun`, then open `http://localhost:8081` (see [`docs/WEB.md`](docs/WEB.md)) |
 | Desktop  | `./gradlew :composeApp:desktopRun` (fastest loop for UI work)                                                 |
 | Android  | Run the `androidApp` configuration on an emulator or device, or `./gradlew :androidApp:installDebug`          |
 | iOS      | Open `iosApp/iosApp.xcodeproj` in Xcode, choose a simulator or device and press Run                           |
@@ -50,10 +50,10 @@ For iOS, put your team in `iosApp/Configuration/Config.xcconfig` (`TEAM_ID=`). T
 
 ### Testing against a local server
 
-A phone or an emulator cannot reach your computer through `localhost`. Change `BASE_URL` in `ApiConfig` to the address of
-your machine in the local network (for the Android emulator, `http://10.0.2.2:8080/`). `ApiConfig.LOCAL_API_URL` holds the
-`localhost` address for the desktop app. Plain `http` addresses may need a cleartext exception on Android and
-iOS; the production server uses HTTPS.
+Add `-PapiEnvironment=local` to the Gradle command to use `apiUrlLocal` of `gradle.properties` (`http://localhost:8080/`), which works for
+the desktop and the browser. A phone or an emulator cannot reach your computer through `localhost`: change `apiUrlLocal` to the address
+of your machine in the local network (for the Android emulator, `http://10.0.2.2:8080/`). Plain `http` addresses may need a cleartext
+exception on Android and iOS; the production server uses HTTPS.
 
 ## Android
 
@@ -136,20 +136,20 @@ To publish a version:
 # 1. Change appVersionName in gradle.properties, then refresh the iOS file and commit both
 ./gradlew syncIosVersion
 git add gradle.properties iosApp/Configuration/Version.xcconfig
-git commit -m "chore: release 1.2.0"
+git commit -m "chore: release 1.1.0"
 
 # 2. Tag it with a v in front and push
-git tag v1.2.0
-git push origin HEAD v1.2.0
+git tag v1.1.0
+git push origin HEAD v1.1.0
 ```
 
 The `Release` workflow starts with the tag, refuses it if it does not match `appVersionName`, builds the four
 installers (and checks the iOS build), and attaches them to a GitHub release with generated notes. The APK is the debug
-build, signed with the debug key. `-PappVersionName=1.2.0` on a Gradle command overrides the file for a single local build.
+build, signed with the debug key. `-PappVersionName=1.1.0` on a Gradle command overrides the file for a single local build.
 
 ## Continuous integration details
 
-Six workflows in `.github/workflows` build the app on clean machines. They do not run on every push.
+Seven workflows in `.github/workflows` build the app on clean machines. Only `web-build.yml` runs by itself, when something of the app changes in `main`.
 
 | Workflow                | Runner           | Command                                                  | Artifact                                  |
 |:------------------------|:-----------------|:---------------------------------------------------------|:------------------------------------------|
@@ -158,9 +158,10 @@ Six workflows in `.github/workflows` build the app on clean machines. They do no
 | `linux-installer.yml`   | `ubuntu-latest`  | `./gradlew :composeApp:packageDeb`                       | `DiviShare-linux-deb` (`DiviShare-v<version>.deb`) |
 | `macos-installer.yml`   | `macos-latest`   | `./gradlew :composeApp:packageDmg`                       | `DiviShare-macos-dmg` (`DiviShare-v<version>.dmg`) |
 | `windows-installer.yml` | `windows-latest` | `./gradlew.bat :composeApp:packageMsi`                   | `DiviShare-windows-msi` (`DiviShare-v<version>.msi`) |
+| `web-build.yml`         | `ubuntu-latest`  | the production build for the browser                     | `web-app` (the folder to publish, see [`docs/WEB.md`](docs/WEB.md)) |
 | `release.yml`           | `ubuntu-latest`  | calls the five above and publishes                       | a GitHub release with the four installers  |
 
-The five build workflows start by hand (**Actions > Run workflow**) or when `release.yml` calls them. Each one renames its file with
+The five that make installers or check iOS start by hand (**Actions > Run workflow**) or when `release.yml` calls them. Each one renames its file with
 `.github/scripts/name-release-file.sh`, which reads the version from `gradle.properties`.
 
 - All of them use JDK 21 (Temurin) and `setup-android` with `packages: ''`: `composeApp` also configures the Android target, so Gradle

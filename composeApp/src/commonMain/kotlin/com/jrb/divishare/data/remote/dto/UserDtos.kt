@@ -64,6 +64,33 @@ data class AuthResponseDto(
 )
 
 @Serializable
+data class GoogleStatusDto(val enabled: Boolean = false)
+
+@Serializable
+data class GoogleStartRequestDto(val returnTo: String)
+
+@Serializable
+data class GoogleStartDto(val url: String, val ticket: String)
+
+@Serializable
+data class GoogleFinishRequestDto(val ticket: String, val code: String, val deviceId: String, val password: String? = null)
+
+/** With [needsPassword] there is no session yet: that email has an account already, and its password joins them. */
+@Serializable
+data class GoogleFinishDto(
+    val success: Boolean,
+    val message: String,
+    val email: String,
+    val needsPassword: Boolean = false,
+    val userId: String? = null,
+    val token: String? = null,
+    val refreshToken: String? = null
+)
+
+@Serializable
+data class LiveTicketDto(val ticket: String)
+
+@Serializable
 data class UserDto(
     val id: String,
     val email: String,

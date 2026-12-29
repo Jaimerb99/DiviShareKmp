@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jrb.divishare.presentation.component.EmptyScreen
 import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
@@ -28,12 +27,20 @@ import com.jrb.divishare.presentation.component.FeedbackType
 import com.jrb.divishare.presentation.component.LocalBottomBarInset
 import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.theme.DiviShareDimens
+import com.jrb.divishare.utils.atThisTime
+import com.jrb.divishare.utils.dayOf
+import com.jrb.divishare.utils.formatMillisDateOnly
+import com.jrb.divishare.utils.nowMillis
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.activity_empty
 import divishare.composeapp.generated.resources.activity_load_more
-import divishare.composeapp.generated.resources.activity_open
+import divishare.composeapp.generated.resources.day_today
+import divishare.composeapp.generated.resources.day_yesterday
 import divishare.composeapp.generated.resources.illustration_nobody_home
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -75,15 +82,12 @@ fun ActivityScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)
             ) {
-                item {
-                    Text(
-                        text = stringResource(Res.string.activity_open),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                state.entries.groupBy { dayOf(it.createdAt) }.forEach { (day, entries) ->
+                    item(key = day.toString()) { DayHeader(day) }
+                    items(entries, key = { it.id }) { entry ->
+                        ActivityRow(entry, creatorId = state.creatorId, members = state.members, settlements = state.settlements, currency = state.currency)
+                    }
                 }
-                items(state.entries, key = { it.id }) { entry -> ActivityRow(entry, creatorId = state.creatorId, members = state.members, settlements = state.settlements) }
                 if (state.hasMore) {
                     item {
                         TextButton(
@@ -97,4 +101,19 @@ fun ActivityScreen(
         }
         FeedbackSnackbarHost(snackbarHostState)
     }
+}
+
+@Composable
+private fun DayHeader(day: LocalDate) {
+    val today = dayOf(nowMillis())
+    Text(
+        text = when (day) {
+            today -> stringResource(Res.string.day_today)
+            today.minus(DatePeriod(days = 1)) -> stringResource(Res.string.day_yesterday)
+            else -> formatMillisDateOnly(atThisTime(day), withYear = false)
+        },
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary
+    )
 }

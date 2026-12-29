@@ -1,5 +1,7 @@
 package com.jrb.divishare.presentation.component
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,13 +19,13 @@ import com.jrb.divishare.presentation.theme.DiviShareDimens
 fun DestructiveButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth()) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(DiviShareDimens.ButtonHeight),
+        modifier = modifier.heightIn(min = DiviShareDimens.ButtonHeight),
         shape = RoundedCornerShape(DiviShareDimens.CornerRadius),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.errorContainer,
             contentColor = MaterialTheme.colorScheme.onErrorContainer
         )
     ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        Text(text = text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }

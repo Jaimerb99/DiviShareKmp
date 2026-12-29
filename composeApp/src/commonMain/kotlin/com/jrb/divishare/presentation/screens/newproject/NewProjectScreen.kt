@@ -2,35 +2,35 @@ package com.jrb.divishare.presentation.screens.newproject
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jrb.divishare.domain.model.DEFAULT_GROUP_ICON
 import com.jrb.divishare.domain.model.Profile
 import com.jrb.divishare.platform.sideSafeArea
 import com.jrb.divishare.presentation.component.*
-import com.jrb.divishare.presentation.model.toGroupIcon
+import com.jrb.divishare.presentation.component.FieldLabel
+import com.jrb.divishare.presentation.component.GroupIconButton
+import com.jrb.divishare.presentation.screens.importgroup.ImportGroupSheet
 import com.jrb.divishare.presentation.screens.joingroup.JoinGroupSheet
 import com.jrb.divishare.presentation.theme.DiviShareTheme
 import divishare.composeapp.generated.resources.*
-import org.jetbrains.compose.resources.painterResource
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-private const val ICON_TILE_LIGHT_ALPHA = 0.6f
-private const val ICON_TILE_DARK_ALPHA = 0.8f
+
+private val FormWidth = 560.dp
 
 @Composable
 fun NewProjectScreen(
@@ -69,6 +69,12 @@ fun NewProjectScreen(
                 onJoined = onNavigateToProject
             )
         }
+        if (state.showImportSheet) {
+            ImportGroupSheet(
+                onDismiss = { viewModel.sendIntent(NewProjectUiIntent.DismissSheets) },
+                onImported = onNavigateToProject
+            )
+        }
         FeedbackSnackbarHost(snackbarHostState)
     }
 }
@@ -98,16 +104,13 @@ fun NewProjectContent(
                 .padding(padding)
                 .sideSafeArea()
         ) {
-            val isDesktop = maxWidth >= 800.dp
-            val isShort = maxHeight < 500.dp
+            val isShort = maxHeight < 560.dp
 
             // Fixed under the form, or scrolling with it when there is little height
             val actions: @Composable ColumnScope.() -> Unit = {
                 TextButtonBox(
                     modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .widthIn(min = 200.dp)
-                        .height(48.dp),
+                        .fillMaxWidth(),
                     text = stringResource(Res.string.create_btn),
                     enabled = state.isCreateButtonEnabled && !state.isLoading,
                     onClick = { onIntent(NewProjectUiIntent.ClickCreate) }
@@ -119,20 +122,20 @@ fun NewProjectContent(
                 ) {
                     Text(stringResource(Res.string.have_invitation_code))
                 }
+
+                TextButton(
+                    onClick = { onIntent(NewProjectUiIntent.ClickImport) },
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text(stringResource(Res.string.import_open))
+                }
             }
 
             Column(
                 modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .widthIn(max = FormWidth)
                     .fillMaxSize()
-                    .then(
-                        if (isDesktop) {
-                            Modifier
-                                .widthIn(max = 500.dp)
-                                .align(Alignment.TopCenter)
-                        } else {
-                            Modifier
-                        }
-                    )
                     .padding(24.dp)
             ) {
                 Column(
@@ -146,81 +149,58 @@ fun NewProjectContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                NameTextField(
-                                    value = state.title,
-                                    onValueChange = { onIntent(NewProjectUiIntent.TitleChanged(it)) },
-                                    placeholder = stringResource(Res.string.project_title_placeholder),
-                                    trailingContent = {
-                                        CurrencySelector(
-                                            currency = state.currency,
-                                            currencies = state.currencies,
-                                            expanded = state.showCurrencyPicker,
-                                            title = stringResource(Res.string.currency_group_title),
-                                            note = stringResource(Res.string.currency_locked_note),
-                                            noteIcon = Icons.Default.Lock,
-                                            onOpen = { onIntent(NewProjectUiIntent.ClickCurrency) },
-                                            onSelect = { onIntent(NewProjectUiIntent.CurrencySelected(it)) },
-                                            onDismiss = { onIntent(NewProjectUiIntent.DismissSheets) },
-                                            // Keeps the pill off the edge of the field
-                                            modifier = Modifier.padding(end = 8.dp)
-                                        )
-                                    }
-                                )
-                            }
-
-                            Surface(
-                                onClick = { onIntent(NewProjectUiIntent.ClickIconPicker) },
-                                modifier = Modifier.size(56.dp),
-                                shape = RoundedCornerShape(16.dp),
-                                // Over a dark background the 60 % used on a light one looks dull, but the full color glares
-                                color = MaterialTheme.colorScheme.primary.copy(
-                                    alpha = if (DiviShareTheme.isDark) ICON_TILE_DARK_ALPHA else ICON_TILE_LIGHT_ALPHA
-                                ),
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        painter = painterResource(state.projectType.toGroupIcon()),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(32.dp)
-                                    )
-                                }
-                            }
+                            GroupIconButton(icon = state.projectType, onClick = { onIntent(NewProjectUiIntent.ClickIconPicker) })
+                            NameTextField(
+                                value = state.title,
+                                onValueChange = { onIntent(NewProjectUiIntent.TitleChanged(it)) },
+                                placeholder = stringResource(Res.string.project_title_placeholder),
+                                modifier = Modifier.weight(1f)
+                            )
                         }
+                    }
+
+                    Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FieldLabel(stringResource(Res.string.currency_label), Modifier.weight(1f))
+                        CurrencySelector(
+                            currency = state.currency,
+                            currencies = state.currencies,
+                            expanded = state.showCurrencyPicker,
+                            title = stringResource(Res.string.currency_group_title),
+                            note = stringResource(Res.string.currency_locked_note),
+                            noteIcon = Icons.Default.Lock,
+                            onOpen = { onIntent(NewProjectUiIntent.ClickCurrency) },
+                            onSelect = { onIntent(NewProjectUiIntent.CurrencySelected(it)) },
+                            onDismiss = { onIntent(NewProjectUiIntent.DismissSheets) }
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Text(
-                        text = stringResource(Res.string.participants_label),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+                    FieldLabel(stringResource(Res.string.participants_label))
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .padding(16.dp)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            // The two of the same height, the one of the longest text
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             ParticipantActionBox(
                                 label = stringResource(Res.string.add_manually_btn),
                                 icon = Res.drawable.ic_add_contact,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).fillMaxHeight()
                             ) { onIntent(NewProjectUiIntent.ClickAddManually) }
 
                             ParticipantActionBox(
                                 label = stringResource(Res.string.add_from_contacts_btn),
                                 icon = Res.drawable.ic_contacts,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).fillMaxHeight()
                             ) { onIntent(NewProjectUiIntent.ClickAddFromContacts) }
                         }
 
@@ -228,7 +208,7 @@ fun NewProjectContent(
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 16.dp),
                                 thickness = 1.dp,
-                                color = Color.White.copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.outlineVariant
                             )
 
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

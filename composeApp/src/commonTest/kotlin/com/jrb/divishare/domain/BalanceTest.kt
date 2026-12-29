@@ -1,5 +1,7 @@
 package com.jrb.divishare.domain
 
+import com.jrb.divishare.domain.model.ownBalances
+import com.jrb.divishare.domain.model.Group
 import com.jrb.divishare.domain.model.computeBalances
 import com.jrb.divishare.domain.model.memberBalanceDetail
 import kotlin.test.Test
@@ -53,5 +55,18 @@ class BalanceTest {
         assertEquals(1000L, detail.shareCents)
         assertEquals(600L, detail.settledCents)
         assertEquals(-400L, detail.balanceCents)
+    }
+
+    @Test
+    fun theOwnBalanceOfEachGroupLeavesOutTheOnesWithoutExpenses() {
+        fun group(id: String) = Group(
+            id = id, name = id, currency = "EUR", icon = "general", createdById = "user-a", createdAt = 0L, updatedAt = 0L,
+            members = listOf(member("a"), member("b"))
+        )
+        val expenses = listOf(expense("e1", "a", 1L, "a" to 500L, "b" to 500L))
+
+        val balances = ownBalances("user-b", listOf(group(GROUP_ID), group("empty")), expenses, listOf(payment("b", "a", 200L)))
+
+        assertEquals(mapOf(GROUP_ID to -300L), balances)
     }
 }

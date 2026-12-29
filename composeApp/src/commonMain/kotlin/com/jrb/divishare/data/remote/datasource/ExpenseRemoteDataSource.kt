@@ -1,12 +1,12 @@
 package com.jrb.divishare.data.remote.datasource
 
-import com.jrb.divishare.data.remote.dto.UploadReceiptRequestDto
 import com.jrb.divishare.data.remote.ApiRoutes
 import com.jrb.divishare.data.remote.PAGE_SIZE
 import com.jrb.divishare.data.remote.dto.CreateExpenseRequestDto
 import com.jrb.divishare.data.remote.dto.ExpenseDto
 import com.jrb.divishare.data.remote.dto.PaginatedResponseDto
 import com.jrb.divishare.data.remote.dto.UpdateExpenseRequestDto
+import com.jrb.divishare.data.remote.dto.UploadReceiptRequestDto
 import com.jrb.divishare.data.remote.ensureSuccess
 import com.jrb.divishare.data.remote.fetchAllPages
 import io.ktor.client.HttpClient
@@ -26,6 +26,14 @@ class ExpenseRemoteDataSource(private val client: HttpClient) {
             parameter("limit", PAGE_SIZE)
             parameter("includeDeleted", false)
         }.ensureSuccess().body<PaginatedResponseDto<ExpenseDto>>()
+    }
+
+    /** The last ones that were deleted, the newest first. */
+    suspend fun getDeleted(groupId: String): List<ExpenseDto> =
+        client.get(ApiRoutes.expensesDeleted(groupId)).ensureSuccess().body()
+
+    suspend fun restore(expenseId: String) {
+        client.post(ApiRoutes.expenseRestore(expenseId)).ensureSuccess()
     }
 
     suspend fun createExpense(request: CreateExpenseRequestDto) {

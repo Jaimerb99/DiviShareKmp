@@ -56,4 +56,23 @@ class ExpenseSettlementTest {
     fun anUnknownExpenseCountsAsUnsettled() {
         assertEquals(ExpenseSettlement.UNSETTLED, settlementOf("missing", listOf(dinner), emptyList()))
     }
+
+    @Test
+    fun aDebtSettledThroughSomebodyElseIsSettled() {
+        // b owes a, and a owes c the same: the app suggests that b pays c
+        val dinnerOfA = expense("e", "a", 1L, "b" to 1000L)
+        val taxiOfC = expense("t", "c", 2L, "a" to 1000L)
+        val payments = listOf(payment("b", "c", 1000L, createdAt = 3L))
+
+        assertEquals(ExpenseSettlement.SETTLED, settlementOf("e", listOf(dinnerOfA, taxiOfC), payments))
+        assertEquals(ExpenseSettlement.SETTLED, settlementOf("t", listOf(dinnerOfA, taxiOfC), payments))
+    }
+
+    @Test
+    fun expensesThatCancelEachOtherOutWithoutPaymentsAreNotSettled() {
+        val one = expense("one", "a", 1L, "b" to 1000L)
+        val other = expense("other", "b", 2L, "a" to 1000L)
+
+        assertEquals(ExpenseSettlement.UNSETTLED, settlementOf("one", listOf(one, other), emptyList()))
+    }
 }

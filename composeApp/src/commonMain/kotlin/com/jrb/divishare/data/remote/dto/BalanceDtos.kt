@@ -34,5 +34,13 @@ data class ActivityLogDto(
     val entityId: String,
     val action: String,
     val changesSummary: String? = null,
-    val createdAt: Long
+    val createdAt: Long,
+    val changes: List<ChangeDto> = emptyList(),
+    val payment: ActivityPaymentDto? = null
 )
+
+@Serializable
+data class ActivityPaymentDto(val payerId: String, val receiverId: String, val amount: Double, val method: String)
+
+@Serializable
+data class ChangeDto(val field: String, val before: String? = null, val after: String? = null)

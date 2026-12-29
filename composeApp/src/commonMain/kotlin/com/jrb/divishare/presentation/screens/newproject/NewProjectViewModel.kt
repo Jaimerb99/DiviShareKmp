@@ -15,6 +15,7 @@ import com.jrb.divishare.presentation.common.lookUpContacts
 import com.jrb.divishare.presentation.common.searchByEmail
 import com.jrb.divishare.presentation.common.toUiText
 import com.jrb.divishare.utils.GROUP_NAME_MAX_LENGTH
+import com.jrb.divishare.utils.cutTo
 import com.jrb.divishare.utils.generateUuid
 import com.jrb.divishare.utils.isValidEmail
 import com.jrb.divishare.utils.isValidPersonName
@@ -48,7 +49,7 @@ class NewProjectViewModel(
     override fun reduce(intent: NewProjectUiIntent) {
         when (intent) {
             is NewProjectUiIntent.TitleChanged ->
-                updateState { copy(title = intent.title.take(GROUP_NAME_MAX_LENGTH)).validate() }
+                updateState { copy(title = intent.title.cutTo(GROUP_NAME_MAX_LENGTH)).validate() }
             is NewProjectUiIntent.TypeChanged -> updateState { copy(projectType = intent.type, showIconPicker = false) }
             is NewProjectUiIntent.ClickIconPicker -> updateState { copy(showIconPicker = true) }
             is NewProjectUiIntent.ClickCurrency -> updateState { copy(showCurrencyPicker = true) }
@@ -59,7 +60,8 @@ class NewProjectViewModel(
                     showContactsSheet = false,
                     showIconPicker = false,
                     showCurrencyPicker = false,
-                    showJoinSheet = false
+                    showJoinSheet = false,
+                    showImportSheet = false
                 )
             }
             is NewProjectUiIntent.ManualNameChanged -> updateState {
@@ -75,6 +77,7 @@ class NewProjectViewModel(
             is NewProjectUiIntent.ClickBack -> sendEffect(NewProjectUiEffect.NavigateBack)
             is NewProjectUiIntent.ClickCreate -> createProject()
             is NewProjectUiIntent.ClickJoinWithCode -> updateState { copy(showJoinSheet = true) }
+            is NewProjectUiIntent.ClickImport -> updateState { copy(showImportSheet = true) }
             is NewProjectUiIntent.ClickAddManually ->
                 updateState { copy(showManualAddSheet = true, manualEmail = "", emailSearch = EmailSearch.Idle) }
             is NewProjectUiIntent.ClickAddFromContacts -> updateState { copy(showContactsSheet = true) }
@@ -101,10 +104,13 @@ class NewProjectViewModel(
                 otherMembers = currentState.participants.map { it.toNewMember() }
             )
 
-            updateState { copy(isLoading = false) }
             when (result) {
+                // It goes on loading until the screen is gone: another tap meanwhile would make a second group
                 is DiviResult.Success -> sendEffect(NewProjectUiEffect.NavigateToProject(result.data))
-                is DiviResult.Error -> sendEffect(NewProjectUiEffect.ShowError(result.error.toUiText()))
+                is DiviResult.Error -> {
+                    updateState { copy(isLoading = false) }
+                    sendEffect(NewProjectUiEffect.ShowError(result.error.toUiText()))
+                }
             }
         }
     }

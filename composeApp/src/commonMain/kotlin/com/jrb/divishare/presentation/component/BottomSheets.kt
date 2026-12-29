@@ -1,29 +1,27 @@
 package com.jrb.divishare.presentation.component
 
-import androidx.compose.material3.Surface
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,24 +32,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jrb.divishare.domain.model.ContactMatch
+import com.jrb.divishare.platform.BrowserBackCloses
 import com.jrb.divishare.platform.PlatformBackHandler
 import com.jrb.divishare.presentation.common.EmailSearch
 import com.jrb.divishare.presentation.common.UiText
@@ -64,6 +60,8 @@ import com.jrb.divishare.utils.isValidEmail
 import com.jrb.divishare.utils.thumbnailUrl
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.add_btn
+import divishare.composeapp.generated.resources.add_from_contacts_btn
+import divishare.composeapp.generated.resources.add_manually_btn
 import divishare.composeapp.generated.resources.add_participant_title
 import divishare.composeapp.generated.resources.contacts_denied
 import divishare.composeapp.generated.resources.contacts_empty_action
@@ -75,16 +73,14 @@ import divishare.composeapp.generated.resources.contacts_unavailable
 import divishare.composeapp.generated.resources.email_search_btn
 import divishare.composeapp.generated.resources.email_search_hint
 import divishare.composeapp.generated.resources.email_search_not_found
+import divishare.composeapp.generated.resources.ic_add_contact
+import divishare.composeapp.generated.resources.ic_contacts
 import divishare.composeapp.generated.resources.illustration_search
 import divishare.composeapp.generated.resources.name_no_parentheses
 import divishare.composeapp.generated.resources.name_placeholder
 import divishare.composeapp.generated.resources.search_contacts_placeholder
 import divishare.composeapp.generated.resources.select_contacts_title
 import divishare.composeapp.generated.resources.sync_contacts_btn
-import divishare.composeapp.generated.resources.add_from_contacts_btn
-import divishare.composeapp.generated.resources.add_manually_btn
-import divishare.composeapp.generated.resources.ic_add_contact
-import divishare.composeapp.generated.resources.ic_contacts
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -104,7 +100,7 @@ internal fun CloseKeyboardOnBack() {
 }
 
 @Composable
-private fun SheetTitle(text: String) {
+internal fun SheetTitle(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
@@ -120,6 +116,7 @@ fun AddMemberOptionsSheet(
     onAddFromContacts: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    BrowserBackCloses(onDismiss)
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
         Column(modifier = Modifier.padding(horizontal = DiviShareDimens.ScreenPadding).padding(bottom = DiviShareDimens.SpacingExtraLarge)) {
             SheetTitle(stringResource(Res.string.add_participant_title))
@@ -158,6 +155,7 @@ fun AddManualParticipantSheet(
 ) {
     val found = (emailSearch as? EmailSearch.Found)?.match
 
+    BrowserBackCloses(onDismiss)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         CloseKeyboardOnBack()
         Column(
@@ -219,9 +217,7 @@ fun AddManualParticipantSheet(
                 else -> Unit
             }
             TextButtonBox(
-                modifier = Modifier
-                    .padding(top = DiviShareDimens.SpacingSmall)
-                    .width(160.dp),
+                modifier = Modifier.padding(top = DiviShareDimens.SpacingSmall).fillMaxWidth(),
                 text = stringResource(Res.string.add_btn),
                 enabled = found != null || (manualName.isNotBlank() && !isNameInvalid),
                 onClick = onAddClick
@@ -251,7 +247,7 @@ private fun NoContactsOnApp(skippedLocalNumbers: Boolean, onAddManually: () -> U
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        FilledTonalButton(onClick = onAddManually, modifier = Modifier.padding(top = DiviShareDimens.SpacingSmall)) {
+        FilledTonalButton(shape = ButtonShape, onClick = onAddManually, modifier = Modifier.padding(top = DiviShareDimens.SpacingSmall)) {
             Icon(
                 painter = painterResource(Res.drawable.ic_add_contact),
                 contentDescription = null,
@@ -333,6 +329,7 @@ fun AddFromContactsSheet(
     }
     val isLoading = status == ContactsStatus.LOADING
 
+    BrowserBackCloses(onDismiss)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         CloseKeyboardOnBack()
         Column(
@@ -353,6 +350,7 @@ fun AddFromContactsSheet(
 
             if (status != ContactsStatus.UNAVAILABLE) {
                 FilledTonalButton(
+                    shape = ButtonShape,
                     onClick = onSearchContactsClick,
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isLoading
@@ -376,7 +374,7 @@ fun AddFromContactsSheet(
                     OutlinedTextField(
                         value = searchField.value,
                         onValueChange = { searchField.edit(it, onSearchQueryChange) },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().fieldName(stringResource(Res.string.search_contacts_placeholder)),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),

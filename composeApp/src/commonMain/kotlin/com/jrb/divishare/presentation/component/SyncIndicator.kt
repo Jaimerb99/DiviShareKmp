@@ -1,55 +1,52 @@
 package com.jrb.divishare.presentation.component
 
-import divishare.composeapp.generated.resources.illustration_call_service
-import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.jrb.divishare.domain.model.SyncStatus
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.presentation.theme.DiviShareTheme
 import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.illustration_call_service
 import divishare.composeapp.generated.resources.sync_discard
 import divishare.composeapp.generated.resources.sync_failed
+import divishare.composeapp.generated.resources.sync_failed_desc
 import divishare.composeapp.generated.resources.sync_failed_title
 import divishare.composeapp.generated.resources.sync_pending_desc
-import divishare.composeapp.generated.resources.sync_failed_desc
 import divishare.composeapp.generated.resources.sync_retry
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -112,7 +109,8 @@ fun MovableSyncIndicator(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val margin = with(density) { DiviShareDimens.ScreenPadding.toPx() }
-        val bottomGap = with(density) { (bottomInset + DiviShareDimens.SpacingMedium).toPx() }
+        // Above the button of the screen, never over it
+        val bottomGap = with(density) { (bottomInset + AddButtonRoom).toPx() }
         val width = constraints.maxWidth.toFloat()
         val height = constraints.maxHeight.toFloat()
         var size by remember { mutableStateOf(IntSize.Zero) }

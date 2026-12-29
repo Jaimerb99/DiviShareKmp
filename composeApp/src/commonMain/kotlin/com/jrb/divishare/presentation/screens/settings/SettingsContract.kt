@@ -24,6 +24,7 @@ sealed class SettingsUiIntent : BaseContract.UiIntent {
     data object DismissCurrencyPicker : SettingsUiIntent()
     data class PreviousNamesToggled(val show: Boolean) : SettingsUiIntent()
     data class SyncIndicatorToggled(val show: Boolean) : SettingsUiIntent()
+    data class LockToggled(val lock: Boolean) : SettingsUiIntent()
     data class ThemeModeSelected(val mode: ThemeMode) : SettingsUiIntent()
     data object ClickChangePassword : SettingsUiIntent()
     data object DismissPasswordConfirmation : SettingsUiIntent()

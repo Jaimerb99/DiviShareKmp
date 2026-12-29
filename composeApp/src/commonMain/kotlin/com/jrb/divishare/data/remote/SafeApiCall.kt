@@ -34,6 +34,15 @@ suspend fun <T> safeApiCall(block: suspend () -> T): DiviResult<T> =
         DiviResult.Error(DiviError.NetworkError)
     }
 
+/** For what is done without a session: there a 401 is a wrong code or password, and the server says which. */
+suspend fun <T> safePublicCall(block: suspend () -> T): DiviResult<T> = safeApiCall {
+    try {
+        block()
+    } catch (e: ApiException) {
+        throw if (e.status == HttpStatusCode.Unauthorized && e.serverMessage != null) ApiException(HttpStatusCode.BadRequest, e.serverMessage) else e
+    }
+}
+
 suspend fun HttpResponse.ensureSuccess(): HttpResponse {
     if (!status.isSuccess()) throw ApiException(status, serverMessage())
     return this

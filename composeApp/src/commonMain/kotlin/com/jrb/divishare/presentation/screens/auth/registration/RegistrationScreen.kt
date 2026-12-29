@@ -3,6 +3,7 @@ package com.jrb.divishare.presentation.screens.auth.registration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
@@ -13,28 +14,31 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jrb.divishare.data.remote.config.ApiConfig
+import com.jrb.divishare.domain.model.countryOf
 import com.jrb.divishare.presentation.component.AdaptiveScreen
 import com.jrb.divishare.presentation.component.BackToolbar
+import com.jrb.divishare.presentation.component.CustomAlertDialog
 import com.jrb.divishare.presentation.component.DateBox
 import com.jrb.divishare.presentation.component.DateDialog
 import com.jrb.divishare.presentation.component.EmailTextField
 import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
 import com.jrb.divishare.presentation.component.FeedbackType
 import com.jrb.divishare.presentation.component.Labeled
-import com.jrb.divishare.presentation.component.CustomAlertDialog
 import com.jrb.divishare.presentation.component.NameTextField
 import com.jrb.divishare.presentation.component.OtpDialog
 import com.jrb.divishare.presentation.component.PasswordRequirements
 import com.jrb.divishare.presentation.component.PasswordTextField
-import com.jrb.divishare.domain.model.countryOf
 import com.jrb.divishare.presentation.component.PhoneTextField
 import com.jrb.divishare.presentation.component.TextButtonBox
 import com.jrb.divishare.presentation.component.showFeedback
@@ -46,14 +50,17 @@ import divishare.composeapp.generated.resources.confirm_password_label
 import divishare.composeapp.generated.resources.create_account
 import divishare.composeapp.generated.resources.email
 import divishare.composeapp.generated.resources.name_label
+import divishare.composeapp.generated.resources.name_placeholder
 import divishare.composeapp.generated.resources.offline_signup_message
 import divishare.composeapp.generated.resources.offline_signup_title
-import divishare.composeapp.generated.resources.name_placeholder
+import divishare.composeapp.generated.resources.optional_field
 import divishare.composeapp.generated.resources.password
 import divishare.composeapp.generated.resources.phone_label
+import divishare.composeapp.generated.resources.privacy_policy
 import divishare.composeapp.generated.resources.sign_up_button
-import divishare.composeapp.generated.resources.terms_agreement_bold
+import divishare.composeapp.generated.resources.terms_agreement_and
 import divishare.composeapp.generated.resources.terms_agreement_part1
+import divishare.composeapp.generated.resources.terms_of_use
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -124,7 +131,10 @@ private fun RegistrationContent(
     onBack: () -> Unit
 ) {
     val termsIntro = stringResource(Res.string.terms_agreement_part1)
-    val termsLink = stringResource(Res.string.terms_agreement_bold)
+    val termsAnd = stringResource(Res.string.terms_agreement_and)
+    val termsLink = stringResource(Res.string.terms_of_use)
+    val privacyLink = stringResource(Res.string.privacy_policy)
+    val linkStyles = TextLinkStyles(SpanStyle(fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline))
 
     AdaptiveScreen(
         topBar = { BackToolbar(title = stringResource(Res.string.create_account), onBack = onBack) }
@@ -139,7 +149,7 @@ private fun RegistrationContent(
         Labeled(label = stringResource(Res.string.email)) {
             EmailTextField(value = state.email, onValueChange = { onIntent(RegistrationUiIntent.EmailChanged(it)) })
         }
-        Labeled(label = stringResource(Res.string.phone_label)) {
+        Labeled(label = stringResource(Res.string.optional_field, stringResource(Res.string.phone_label))) {
             PhoneTextField(
                 country = countryOf(state.phoneCountryIso),
                 phoneValue = state.phoneNumber,
@@ -147,7 +157,7 @@ private fun RegistrationContent(
                 onPhoneNumberChange = { onIntent(RegistrationUiIntent.PhoneNumberChanged(it)) }
             )
         }
-        Labeled(label = stringResource(Res.string.birthday_label)) {
+        Labeled(label = stringResource(Res.string.optional_field, stringResource(Res.string.birthday_label))) {
             DateBox(dateText = state.birthDate, onClick = { onIntent(RegistrationUiIntent.ClickDateBox) })
         }
         Labeled(label = stringResource(Res.string.password)) {
@@ -169,7 +179,10 @@ private fun RegistrationContent(
         Text(
             text = buildAnnotatedString {
                 append(termsIntro)
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(termsLink) }
+                withLink(LinkAnnotation.Url(ApiConfig.TERMS_URL, linkStyles)) { append(termsLink) }
+                append(" $termsAnd ")
+                withLink(LinkAnnotation.Url(ApiConfig.PRIVACY_URL, linkStyles)) { append(privacyLink) }
+                append(".")
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -179,7 +192,7 @@ private fun RegistrationContent(
         Spacer(modifier = Modifier.height(DiviShareDimens.SpacingLarge))
 
         TextButtonBox(
-            modifier = Modifier.widthIn(min = 180.dp),
+            modifier = Modifier.widthIn(max = DiviShareDimens.FormMaxWidth).fillMaxWidth(),
             text = stringResource(Res.string.sign_up_button),
             enabled = state.isRegisterButtonEnabled && !state.isLoading,
             onClick = { onIntent(RegistrationUiIntent.SubmitRegistration) }

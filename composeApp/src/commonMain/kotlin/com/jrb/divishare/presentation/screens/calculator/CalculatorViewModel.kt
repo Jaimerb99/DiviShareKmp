@@ -6,7 +6,6 @@ import com.jrb.divishare.domain.model.USD
 import com.jrb.divishare.domain.repo.CurrencyRepository
 import com.jrb.divishare.domain.repo.SettingsRepository
 import com.jrb.divishare.presentation.common.BaseViewModel
-import com.jrb.divishare.presentation.common.toUiText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
@@ -66,7 +65,6 @@ class CalculatorViewModel(
         refreshJob = viewModelScope.launch {
             val result = currencyRepository.refreshRates()
             updateState { copy(isRefreshing = false, refreshFailed = result is DiviResult.Error) }
-            if (result is DiviResult.Error) sendEffect(CalculatorUiEffect.ShowError(result.error.toUiText()))
         }
     }
 }

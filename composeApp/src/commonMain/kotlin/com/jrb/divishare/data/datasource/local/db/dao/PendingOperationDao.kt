@@ -1,8 +1,8 @@
 package com.jrb.divishare.data.datasource.local.db.dao
 
-import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.Query
+import androidx.room3.Dao
+import androidx.room3.Insert
+import androidx.room3.Query
 import com.jrb.divishare.data.datasource.local.db.entity.PendingOperationEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -27,6 +27,9 @@ interface PendingOperationDao {
     @Query("SELECT DISTINCT entityId FROM pending_operation_table")
     suspend fun entityIds(): List<String>
 
+    @Query("SELECT COUNT(*) FROM pending_operation_table WHERE groupId = :groupId")
+    suspend fun countOfGroup(groupId: String): Int
+
     @Query("SELECT COUNT(*) FROM pending_operation_table WHERE entityId = :entityId")
     suspend fun countFor(entityId: String): Int
 
@@ -40,8 +43,11 @@ interface PendingOperationDao {
     @Query("UPDATE pending_operation_table SET attempts = attempts + 1, state = 0 WHERE id = :id")
     suspend fun recordAttempt(id: Long)
 
-    @Query("UPDATE pending_operation_table SET state = 2 WHERE id = :id")
-    suspend fun markSending(id: Long)
+    @Query("UPDATE pending_operation_table SET state = 2 WHERE id = :id AND state != 1")
+    suspend fun markSending(id: Long): Int
+
+    @Query("SELECT * FROM pending_operation_table WHERE id = :id")
+    suspend fun get(id: Long): PendingOperationEntity?
 
     @Query("SELECT * FROM pending_operation_table WHERE entityId = :entityId AND type = :type AND state = 0 ORDER BY id DESC LIMIT 1")
     suspend fun findWaiting(entityId: String, type: String): PendingOperationEntity?
@@ -54,9 +60,6 @@ interface PendingOperationDao {
     @Query("UPDATE pending_operation_table SET payload = :payload WHERE id = :id AND state = 0")
     suspend fun replacePayload(id: Long, payload: String): Int
 
-    @Query("SELECT type FROM pending_operation_table WHERE entityId = :entityId AND state = 0")
-    suspend fun waitingTypes(entityId: String): List<String>
-
     @Query("DELETE FROM pending_operation_table WHERE entityId = :entityId AND state = 0")
     suspend fun deleteWaiting(entityId: String)
 
@@ -66,11 +69,17 @@ interface PendingOperationDao {
     @Query("UPDATE pending_operation_table SET state = 0, lastError = NULL WHERE userId = :userId AND state = 1")
     suspend fun retryFailed(userId: String)
 
+    @Query("UPDATE pending_operation_table SET state = 0, attempts = 0, lastError = NULL WHERE entityId = :entityId AND state = 1")
+    suspend fun reviveRefused(entityId: String)
+
     @Query("DELETE FROM pending_operation_table WHERE userId = :userId AND state = 1")
     suspend fun deleteFailed(userId: String)
 
     @Query("DELETE FROM pending_operation_table WHERE userId != :userId")
     suspend fun deleteOfOthers(userId: String)
+
+    @Query("DELETE FROM pending_operation_table WHERE groupId = :groupId")
+    suspend fun deleteOfGroup(groupId: String)
 
     @Query("DELETE FROM pending_operation_table")
     suspend fun deleteAll()

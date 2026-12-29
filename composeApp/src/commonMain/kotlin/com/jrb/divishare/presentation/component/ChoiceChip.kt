@@ -22,6 +22,7 @@ fun ChoiceChip(
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(
+        selected = selected,
         onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall),

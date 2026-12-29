@@ -22,6 +22,19 @@
 	<string>DiviShare looks in your contacts for friends who already use the app, so you can add them to a group.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>DiviShare uses the camera to take your profile photo.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>DiviShare uses Face ID to open the app when you choose to lock it.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.jrb.divishare</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>divishare</string>
+			</array>
+		</dict>
+	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.jrb.divishare.sync</string>

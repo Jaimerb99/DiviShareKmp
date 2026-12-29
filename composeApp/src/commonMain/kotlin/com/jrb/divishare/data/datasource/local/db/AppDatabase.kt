@@ -1,9 +1,9 @@
 package com.jrb.divishare.data.datasource.local.db
 
-import androidx.room.AutoMigration
-import androidx.room.ConstructedBy
-import androidx.room.Database
-import androidx.room.RoomDatabase
+import androidx.room3.AutoMigration
+import androidx.room3.ConstructedBy
+import androidx.room3.Database
+import androidx.room3.RoomDatabase
 import com.jrb.divishare.data.datasource.local.db.dao.ExpenseDao
 import com.jrb.divishare.data.datasource.local.db.dao.GroupDao
 import com.jrb.divishare.data.datasource.local.db.dao.PendingOperationDao
@@ -14,6 +14,7 @@ import com.jrb.divishare.data.datasource.local.db.entity.GroupEntity
 import com.jrb.divishare.data.datasource.local.db.entity.GroupMemberEntity
 import com.jrb.divishare.data.datasource.local.db.entity.PendingOperationEntity
 import com.jrb.divishare.data.datasource.local.db.entity.SettlementEntity
+import com.jrb.divishare.data.datasource.local.db.entity.SyncedGroupEntity
 
 internal const val dbFileName = "divishare.db"
 
@@ -24,10 +25,11 @@ internal const val dbFileName = "divishare.db"
         ExpenseEntity::class,
         ExpenseSplitEntity::class,
         SettlementEntity::class,
-        PendingOperationEntity::class
+        PendingOperationEntity::class,
+        SyncedGroupEntity::class
     ],
-    version = 7,
-    autoMigrations = [AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7)]
+    version = 11,
+    autoMigrations = [AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 10, to = 11)]
 )
 @ConstructedBy(AppDatabaseConstructor::class) // don't use actual(keyword) reference of DbFactory object as it is used with ConstructedBy
 abstract class AppDatabase : RoomDatabase() {

@@ -1,53 +1,64 @@
 package com.jrb.divishare.presentation.component
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.jrb.divishare.domain.model.DEFAULT_GROUP_ICON
+import com.jrb.divishare.platform.BrowserBackCloses
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.utils.Constants
+import com.jrb.divishare.utils.dayOf
 import com.jrb.divishare.utils.nowMillis
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.accept
-import divishare.composeapp.generated.resources.date_picker_no_selection
 import divishare.composeapp.generated.resources.cancel
+import divishare.composeapp.generated.resources.date_picker_no_selection
 import divishare.composeapp.generated.resources.ic_project_airplane
 import divishare.composeapp.generated.resources.ic_project_bag
 import divishare.composeapp.generated.resources.ic_project_bandaids
@@ -56,8 +67,8 @@ import divishare.composeapp.generated.resources.ic_project_beer
 import divishare.composeapp.generated.resources.ic_project_cake
 import divishare.composeapp.generated.resources.ic_project_car
 import divishare.composeapp.generated.resources.ic_project_cloud
-import divishare.composeapp.generated.resources.ic_project_coconut_tree
 import divishare.composeapp.generated.resources.ic_project_cocktail
+import divishare.composeapp.generated.resources.ic_project_coconut_tree
 import divishare.composeapp.generated.resources.ic_project_confetti
 import divishare.composeapp.generated.resources.ic_project_cross
 import divishare.composeapp.generated.resources.ic_project_gift
@@ -74,18 +85,20 @@ import divishare.composeapp.generated.resources.ic_project_two_people
 import divishare.composeapp.generated.resources.ic_project_water_drop
 import divishare.composeapp.generated.resources.illustration_security
 import divishare.composeapp.generated.resources.otp_sent_message
+import divishare.composeapp.generated.resources.resend_code
 import divishare.composeapp.generated.resources.select_birth_date
 import divishare.composeapp.generated.resources.select_icon_title
-import divishare.composeapp.generated.resources.resend_code
 import divishare.composeapp.generated.resources.verify
 import divishare.composeapp.generated.resources.verify_account
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Instant
 
 private val DialogMaxWidth = 420.dp
 private val CategoryShape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall)
@@ -95,6 +108,7 @@ internal fun DialogCard(
     onDismissRequest: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    BrowserBackCloses(onDismissRequest)
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -109,6 +123,8 @@ internal fun DialogCard(
         ) {
             Column(
                 modifier = Modifier
+                    // On a phone on its side not everything fits
+                    .verticalScroll(rememberScrollState())
                     .padding(DiviShareDimens.SpacingLarge)
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -123,6 +139,37 @@ private fun Long.toDateString(): String {
     val day = date.day.toString().padStart(2, '0')
     val month = date.month.number.toString().padStart(2, '0')
     return "$day/$month/${date.year}"
+}
+
+private val CalendarWidth = 360.dp
+private val CalendarHeight = 568.dp
+private val ShortCalendarHeight = 456.dp
+private val CalendarMargin = 16.dp
+
+/**
+ * The calendar of the library has a fixed size, larger than a small phone or than one on its side: there it is drawn smaller.
+ * [content] gets whether it has to do without the title and the date in large.
+ */
+@Composable
+private fun CalendarDialog(onDismiss: () -> Unit, onAccept: () -> Unit, content: @Composable (isShort: Boolean) -> Unit) {
+    val window = windowSize()
+    val isShort = window.height < CalendarHeight + CalendarMargin
+    val scale = minOf(1f, (window.width - CalendarMargin) / CalendarWidth, (window.height - CalendarMargin) / (if (isShort) ShortCalendarHeight else CalendarHeight))
+    BrowserBackCloses(onDismiss)
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+            Surface(modifier = Modifier.width(CalendarWidth), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Column {
+                    Box(modifier = Modifier.weight(1f, fill = false)) { content(isShort) }
+                    Row(modifier = Modifier.fillMaxWidth().padding(end = DiviShareDimens.SpacingSmall, bottom = DiviShareDimens.SpacingSmall), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+                        TextButton(onClick = onAccept) { Text(stringResource(Res.string.accept)) }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -141,39 +188,51 @@ fun DateDialog(
         }
     )
 
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    datePickerState.selectedDateMillis?.let { onDateSelected(it.toDateString()) }
-                    onDismiss()
-                }
-            ) {
-                Text(stringResource(Res.string.accept))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+    CalendarDialog(
+        onDismiss = onDismiss,
+        onAccept = {
+            datePickerState.selectedDateMillis?.let { onDateSelected(it.toDateString()) }
+            onDismiss()
         }
-    ) {
-        DatePicker(
-            state = datePickerState,
-            headline = {
-                Text(
-                    text = datePickerState.selectedDateMillis?.toDateString() ?: stringResource(Res.string.date_picker_no_selection),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(start = DiviShareDimens.SpacingMedium, bottom = DiviShareDimens.SpacingMedium)
-                )
-            },
-            title = {
-                Text(
-                    text = stringResource(Res.string.select_birth_date),
-                    modifier = Modifier.padding(DiviShareDimens.SpacingMedium)
-                )
-            }
-        )
-    }
+    ) { isShort -> Calendar(datePickerState, stringResource(Res.string.select_birth_date), stringResource(Res.string.date_picker_no_selection), isShort) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Calendar(state: DatePickerState, title: String, nothing: String, isShort: Boolean) = DatePicker(
+    state = state,
+    colors = DatePickerDefaults.colors(containerColor = Color.Transparent),
+    title = if (isShort) null else {
+        { Text(text = title, modifier = Modifier.padding(DiviShareDimens.SpacingMedium)) }
+    },
+    headline = if (isShort) null else {
+        {
+            Text(
+                text = state.selectedDateMillis?.toDateString() ?: nothing,
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(start = DiviShareDimens.SpacingMedium, bottom = DiviShareDimens.SpacingMedium)
+            )
+        }
+    },
+    showModeToggle = !isShort
+)
+
+/** Asks for a day that has already come; the last one that can be chosen is today. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DayDialog(title: String, day: LocalDate, onSelect: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    // The calendar gives and takes the days as midnight in UTC, wherever the device is
+    val today = remember { dayOf(nowMillis()).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() }
+    val picker = rememberDatePickerState(
+        initialSelectedDateMillis = day.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis <= today
+        }
+    )
+    CalendarDialog(
+        onDismiss = onDismiss,
+        onAccept = { picker.selectedDateMillis?.let { onSelect(Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.UTC).date) } ?: onDismiss() }
+    ) { isShort -> Calendar(picker, title, nothing = "", isShort = isShort) }
 }
 
 @Composable
@@ -233,7 +292,7 @@ fun OtpDialog(
                 Button(
                     onClick = onConfirm,
                     enabled = otpValue.length == otpLength,
-                    shape = MaterialTheme.shapes.medium
+                    shape = ButtonShape
                 ) {
                     Text(stringResource(Res.string.verify))
                 }
@@ -250,6 +309,7 @@ fun IconPickerDialog(
 ) {
     val scheme = MaterialTheme.colorScheme
 
+    BrowserBackCloses(onDismiss)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {

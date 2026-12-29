@@ -10,5 +10,7 @@ data class AppSettings(
     val showPreviousNames: Boolean = true,
     // The floating mark that tells changes are waiting for a connection
     val showSyncIndicator: Boolean = true,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    // Asks for the fingerprint or the code of the phone when the app is opened
+    val lockApp: Boolean = false
 )

@@ -17,13 +17,15 @@ class SettingsRepositoryImpl(
         preferences.observeDefaultCurrency(),
         preferences.observeShowPreviousNames(),
         preferences.observeShowSyncIndicator(),
-        preferences.observeThemeMode()
-    ) { currency, showPreviousNames, showSyncIndicator, themeMode ->
+        preferences.observeThemeMode(),
+        preferences.observeLockApp()
+    ) { currency, showPreviousNames, showSyncIndicator, themeMode, lockApp ->
         AppSettings(
             defaultCurrency = currency ?: defaults.defaultCurrency,
             showPreviousNames = showPreviousNames ?: defaults.showPreviousNames,
             showSyncIndicator = showSyncIndicator ?: defaults.showSyncIndicator,
-            themeMode = ThemeMode.entries.firstOrNull { it.name == themeMode } ?: defaults.themeMode
+            themeMode = ThemeMode.entries.firstOrNull { it.name == themeMode } ?: defaults.themeMode,
+            lockApp = lockApp
         )
     }
 
@@ -32,6 +34,8 @@ class SettingsRepositoryImpl(
     override suspend fun setShowPreviousNames(show: Boolean) = preferences.setShowPreviousNames(show)
 
     override suspend fun setShowSyncIndicator(show: Boolean) = preferences.setShowSyncIndicator(show)
+
+    override suspend fun setLockApp(lock: Boolean) = preferences.setLockApp(lock)
 
     override suspend fun setThemeMode(mode: ThemeMode) = preferences.setThemeMode(mode.name)
 }

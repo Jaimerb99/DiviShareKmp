@@ -14,3 +14,7 @@ actual fun countryDisplayName(isoCode: String): String =
     NSLocale.currentLocale.displayNameForKey(NSLocaleCountryCode, value = isoCode) ?: isoCode
 
 actual fun supportsFlagEmoji(): Boolean = true
+
+actual val webSocketSendsHeaders: Boolean = true
+
+actual val fieldNameHidesItsText: Boolean = false

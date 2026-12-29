@@ -178,7 +178,7 @@ private fun EmailForm(state: ForgotPasswordUiState, onIntent: (ForgotPasswordUiI
     Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
 
     TextButtonBox(
-        modifier = Modifier.widthIn(min = 180.dp),
+        modifier = Modifier.widthIn(max = DiviShareDimens.FormMaxWidth).fillMaxWidth(),
         text = stringResource(Res.string.next_button),
         enabled = state.isEmailButtonEnabled && !state.isLoading,
         onClick = { onIntent(ForgotPasswordUiIntent.SubmitEmail) }
@@ -309,7 +309,7 @@ private fun ResetStep(state: ForgotPasswordUiState, onIntent: (ForgotPasswordUiI
         Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
 
         TextButtonBox(
-            modifier = Modifier.widthIn(min = 200.dp),
+            modifier = Modifier.widthIn(max = DiviShareDimens.FormMaxWidth).fillMaxWidth(),
             text = stringResource(Res.string.reset_password_button),
             enabled = state.isPinVerified && !state.isLoading,
             onClick = { onIntent(ForgotPasswordUiIntent.SubmitReset) }

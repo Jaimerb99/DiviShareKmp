@@ -15,4 +15,6 @@ interface SettingsRepository {
     suspend fun setShowSyncIndicator(show: Boolean)
 
     suspend fun setThemeMode(mode: ThemeMode)
+
+    suspend fun setLockApp(lock: Boolean)
 }

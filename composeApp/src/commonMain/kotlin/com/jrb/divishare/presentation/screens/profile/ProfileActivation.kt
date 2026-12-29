@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.jrb.divishare.presentation.component.ButtonShape
 import com.jrb.divishare.presentation.component.DialogCard
 import com.jrb.divishare.presentation.component.IllustrationImage
 import com.jrb.divishare.presentation.component.Labeled
@@ -65,7 +66,7 @@ internal fun UnverifiedAccountCard(onActivate: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onTertiaryContainer
             )
-            Button(onClick = onActivate, shape = MaterialTheme.shapes.medium) {
+            Button(onClick = onActivate, shape = ButtonShape) {
                 Text(stringResource(Res.string.activation_banner_action))
             }
         }
@@ -125,7 +126,7 @@ internal fun ActivationPasswordDialog(
                 horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall, Alignment.End)
             ) {
                 androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
-                Button(onClick = onSubmit, enabled = canSubmit, shape = MaterialTheme.shapes.medium) {
+                Button(onClick = onSubmit, enabled = canSubmit, shape = ButtonShape) {
                     Text(stringResource(Res.string.activation_banner_action))
                 }
             }
@@ -161,7 +162,7 @@ internal fun EmailExistsDialog(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
         ) {
-            Button(onClick = onMerge, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+            Button(onClick = onMerge, modifier = Modifier.fillMaxWidth(), shape = ButtonShape) {
                 Text(stringResource(Res.string.email_exists_merge))
             }
             androidx.compose.material3.TextButton(onClick = onRecoverPassword, modifier = Modifier.fillMaxWidth()) {

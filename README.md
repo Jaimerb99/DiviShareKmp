@@ -1,7 +1,7 @@
 # DiviShare
 
 Split expenses with friends, family or flatmates and settle up without arguments, in the spirit of Tricount or Splitwise.
-One app for **Android, iOS and Desktop** (Windows, macOS and Linux), written 100% in Kotlin.
+One app for **Android, iOS, Desktop** (Windows, macOS and Linux) and the **browser**, written 100% in Kotlin.
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="19%" alt="Groups">
@@ -31,14 +31,20 @@ Installers for every release are in the [**Releases**](../../releases) section o
 **Groups**
 - Create a group with a name, an icon and a **currency**. Add the people from your contacts (if they already use DiviShare),
   by searching their email, or just by typing a name. The currency cannot be changed afterwards, because every amount of the group is kept in it.
-- Invite others with a code that works for 12 hours. Whoever joins can say "I am this person" to take over a name you had already added.
+- Invite others with a link, a QR code or a code that works for 12 hours. Whoever joins can say "I am this person" to take over a name you had already added.
 - Add people later, rename the group, leave it or remove a member.
-- Follow everything that happens in the group in its activity log, and see changes made by others as they happen.
+- Follow everything that happens in the group in its activity log, with who paid whom and how much, and see changes made by others as they happen.
 
 **Expenses and balances**
-- Register who paid and split the amount equally, by percentage or by exact amounts. The parts always add up to the total.
-- Attach a photo of the receipt.
-- See at any moment who owes what, get the suggested transfers ("who pays whom") and register payments or forgive a debt.
+- Register who paid, one person or several, and split the amount equally, by percentage, by exact amounts, by the products of the ticket
+  or with the usual split of the group. The parts always add up to the total.
+- Attach a photo of the receipt, and turn it when it comes out on its side.
+- Expenses that repeat every week, month or year, and deleted ones that can be brought back.
+- See at any moment who owes what, get the suggested transfers ("who pays whom") and register payments, whole or in part, or forgive a debt.
+- What is paid in full moves to **settled accounts** with the day it was finished: it can be looked at, but not changed.
+- Choose whether the payments others say they made to you count at once or only when you confirm them.
+- Reminders of a debt, in the app or with a message.
+- Charts of who pays and who spends, for the whole group or for one person, by month and by category. Search, and export to a spreadsheet.
 - Deleting an expense that was already paid back archives it instead, so the balances stay right.
 - See the total spent per group, with an approximate value in your preferred currency.
 
@@ -49,9 +55,11 @@ Installers for every release are in the [**Releases**](../../releases) section o
 
 **Everything else**
 - Currency calculator with the exchange rates of the server, also available offline.
+- Notices of new expenses, payments and reminders: at once in the browser, every 15 minutes or more on Android, without Firebase.
+- Lock with the fingerprint, the face or the code of the phone.
 - Four themes (follow the system, the opposite of the system, Dracula and Paper), English and Spanish.
 - A layout that adapts: bottom navigation on the phone, list and detail side by side on tablets and desktop.
-- Account with email verification, password recovery, profile picture and account deletion.
+- Account with email verification or with Google (when the server has it on), password recovery, profile picture and account deletion.
 
 <p align="center">
   <img src="docs/screenshots/theme-dark.png" width="19%" alt="Dark theme">
@@ -74,6 +82,7 @@ git clone https://github.com/<your-user>/DiviShareKmp.git
 cd DiviShareKmp
 ./gradlew :composeApp:desktopRun        # desktop
 ./gradlew :androidApp:installDebug      # Android, with a device or emulator connected
+./gradlew :composeApp:wasmJsBrowserDevelopmentRun   # browser, then open http://localhost:8081
 ```
 
 For iOS, open `iosApp/iosApp.xcodeproj` in Xcode. The full guide (signing, installers, versions and how a release is published)
@@ -82,6 +91,7 @@ is in [`BUILDING.md`](BUILDING.md).
 ## Documentation
 
 - [`BUILDING.md`](BUILDING.md): build the app, produce installers, versions and releases.
+- [`docs/WEB.md`](docs/WEB.md): the web version, how to try it and how to publish it.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the app is built (technologies, layers, offline sync, screens, tests, conventions, known limitations).
 
 ## Backend

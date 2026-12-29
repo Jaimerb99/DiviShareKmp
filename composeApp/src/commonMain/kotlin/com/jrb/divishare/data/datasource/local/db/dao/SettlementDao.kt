@@ -1,9 +1,9 @@
 package com.jrb.divishare.data.datasource.local.db.dao
 
-import androidx.room.Dao
-import androidx.room.Query
-import androidx.room.Transaction
-import androidx.room.Upsert
+import androidx.room3.Dao
+import androidx.room3.Query
+import androidx.room3.Transaction
+import androidx.room3.Upsert
 import com.jrb.divishare.data.datasource.local.db.entity.SettlementEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -17,7 +17,16 @@ interface SettlementDao {
     suspend fun getSettlementsOf(groupId: String): List<SettlementEntity>
 
     @Query("SELECT * FROM settlement_table")
+    fun observeAll(): Flow<List<SettlementEntity>>
+
+    @Query("SELECT * FROM settlement_table")
     suspend fun getAll(): List<SettlementEntity>
+
+    @Query("UPDATE settlement_table SET closedAt = :closedAt WHERE id IN (:ids)")
+    suspend fun close(ids: List<String>, closedAt: Long)
+
+    @Query("UPDATE settlement_table SET closedAt = NULL WHERE groupId = :groupId AND closedAt = :closedAt")
+    suspend fun reopen(groupId: String, closedAt: Long)
 
     @Upsert
     suspend fun upsertSettlements(settlements: List<SettlementEntity>)
@@ -27,6 +36,9 @@ interface SettlementDao {
 
     @Query("UPDATE settlement_table SET syncState = :syncState WHERE id = :settlementId")
     suspend fun setSyncState(settlementId: String, syncState: Int)
+
+    @Query("UPDATE settlement_table SET isPending = 0, syncState = :syncState WHERE id = :settlementId")
+    suspend fun confirm(settlementId: String, syncState: Int)
 
     @Query("SELECT groupId FROM settlement_table WHERE id = :settlementId")
     suspend fun groupOf(settlementId: String): String?

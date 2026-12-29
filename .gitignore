@@ -37,3 +37,8 @@ captures/
 keystore.properties
 *.jks
 *.keystore
+
+# --- Web (Kotlin/Wasm) ---
+# kotlin-js-store/ holds the yarn.lock of the npm packages: it IS committed. These are only local leftovers.
+node_modules/
+.kotlin/

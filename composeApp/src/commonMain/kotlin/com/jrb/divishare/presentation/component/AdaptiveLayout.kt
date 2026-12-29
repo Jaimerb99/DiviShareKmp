@@ -22,8 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 
@@ -38,13 +41,26 @@ fun windowWidthClassOf(width: Dp): WindowWidthClass = when {
     else -> WindowWidthClass.Compact
 }
 
+// Below this height, a phone on its side has no room to put one thing under another
+private val ShortHeight = 480.dp
+
+/** On its side, with little height. The keyboard does not count: opening it must not change where things are, or what is being written would lose the focus. */
+@Composable
+fun isOnItsSide(width: Dp, height: Dp): Boolean = (height + LocalRootImeHeight.current).let { it < ShortHeight && width > it }
+
+/** The size of the whole window, for what is drawn over it. */
+@Composable
+internal fun windowSize(): DpSize = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.let { DpSize(it.width.toDp(), it.height.toDp()) } }
+
 // Classifies the width actually available, so it reacts to folding, rotation and split-screen
 @Composable
 fun AdaptiveLayout(
     modifier: Modifier = Modifier,
     content: @Composable (WindowWidthClass) -> Unit
 ) {
-    BoxWithConstraints(modifier) { content(windowWidthClassOf(maxWidth)) }
+    BoxWithConstraints(modifier) {
+        content(if (isOnItsSide(maxWidth, maxHeight)) WindowWidthClass.Expanded else windowWidthClassOf(maxWidth))
+    }
 }
 
 /**

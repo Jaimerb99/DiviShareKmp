@@ -1,14 +1,17 @@
 package com.jrb.divishare.data.datasource.local.db.entity
 
-import androidx.room.Entity
-import androidx.room.Index
-import androidx.room.PrimaryKey
+import androidx.room3.Entity
+import androidx.room3.Index
+import androidx.room3.PrimaryKey
 
 /** What a queued change does to the server; the payload is the request body it will send. */
 enum class OperationType {
-    CREATE_GROUP, UPDATE_GROUP, ADD_MEMBERS,
+    CREATE_GROUP, UPDATE_GROUP, ADD_MEMBERS, ARCHIVE_GROUP, REVIEW_PAYMENTS,
     CREATE_EXPENSE, UPDATE_EXPENSE, DELETE_EXPENSE, UPLOAD_RECEIPT,
-    CREATE_SETTLEMENT, DELETE_SETTLEMENT
+    CREATE_SETTLEMENT, CONFIRM_SETTLEMENT, DELETE_SETTLEMENT;
+
+    /** The server refuses a second one with the same id (409), which is how it says that it has it already. */
+    val isCreation: Boolean get() = this == CREATE_GROUP || this == CREATE_EXPENSE || this == CREATE_SETTLEMENT
 }
 
 object OperationStates {

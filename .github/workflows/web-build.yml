@@ -1,0 +1,48 @@
+name: Web build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "composeApp/**"
+      - "gradle/**"
+      - "gradle.properties"
+      - "kotlin-js-store/**"
+      - ".github/workflows/web-build.yml"
+
+# The web build talks to the deployed backend, whatever gradle.properties says
+env:
+  ORG_GRADLE_PROJECT_apiEnvironment: cloud
+
+# The newest push is the one that counts
+concurrency:
+  group: web-build
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Build the static site
+        run: ./gradlew :composeApp:wasmJsBrowserDistribution --no-daemon --stacktrace
+
+      # The folder to upload to any static hosting. The hosting must send the two headers of docs/WEB.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-app
+          path: composeApp/build/dist/wasmJs/productionExecutable

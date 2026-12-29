@@ -23,12 +23,12 @@ internal fun expense(id: String, paidBy: String, createdAt: Long, vararg owed: P
     }
 )
 
-internal fun payment(payer: String, receiver: String, cents: Long, id: String = "$payer-$receiver-$cents") = Settlement(
+internal fun payment(payer: String, receiver: String, cents: Long, id: String = "$payer-$receiver-$cents", createdAt: Long = 0L) = Settlement(
     id = id,
     groupId = GROUP_ID,
     payerId = payer,
     receiverId = receiver,
     amountCents = cents,
     method = "PAID",
-    createdAt = 0L
+    createdAt = createdAt
 )

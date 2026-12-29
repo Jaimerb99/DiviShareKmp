@@ -55,6 +55,7 @@ class SettingsViewModel(
                 viewModelScope.launch { settingsRepository.setShowPreviousNames(intent.show) }
             is SettingsUiIntent.SyncIndicatorToggled ->
                 viewModelScope.launch { settingsRepository.setShowSyncIndicator(intent.show) }
+            is SettingsUiIntent.LockToggled -> viewModelScope.launch { settingsRepository.setLockApp(intent.lock) }
             is SettingsUiIntent.ThemeModeSelected ->
                 viewModelScope.launch { settingsRepository.setThemeMode(intent.mode) }
             // Changing the password signs out, which would lose an account that only exists on this device

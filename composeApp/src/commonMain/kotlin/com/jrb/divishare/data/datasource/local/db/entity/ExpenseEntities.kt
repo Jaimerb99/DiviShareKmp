@@ -1,12 +1,12 @@
 package com.jrb.divishare.data.datasource.local.db.entity
 
-import androidx.room.ColumnInfo
-import androidx.room.Embedded
-import androidx.room.Entity
-import androidx.room.ForeignKey
-import androidx.room.Index
-import androidx.room.PrimaryKey
-import androidx.room.Relation
+import androidx.room3.ColumnInfo
+import androidx.room3.Embedded
+import androidx.room3.Entity
+import androidx.room3.ForeignKey
+import androidx.room3.Index
+import androidx.room3.PrimaryKey
+import androidx.room3.Relation
 
 @Entity(
     tableName = "expense_table",
@@ -32,7 +32,12 @@ data class ExpenseEntity(
     val updatedAt: Long,
     @ColumnInfo(defaultValue = "0") val syncState: Int = SyncStates.SYNCED,
     // A paid-off expense that left the list: it still counts in the balances
-    val archivedAt: Long? = null
+    val archivedAt: Long? = null,
+    // Several payers and the products of the ticket, as the JSON the server sends; null when there are none
+    val payers: String? = null,
+    val items: String? = null,
+    // The day everything it went with was paid in full
+    val closedAt: Long? = null
 )
 
 @Entity(
@@ -58,6 +63,6 @@ data class ExpenseSplitEntity(
 
 data class ExpenseWithSplits(
     @Embedded val expense: ExpenseEntity,
-    @Relation(parentColumn = "id", entityColumn = "expenseId")
+    @Relation(parentColumns = ["id"], entityColumns = ["expenseId"])
     val splits: List<ExpenseSplitEntity>
 )

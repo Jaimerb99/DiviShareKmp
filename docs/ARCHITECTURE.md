@@ -60,8 +60,8 @@ Versions come from `gradle/libs.versions.toml`.
 | Serialization       | `kotlinx.serialization` JSON                                 | `1.10.0`                         |
 | Coroutines          | `kotlinx.coroutines` (Swing dispatcher on Desktop)           | `1.10.2`                         |
 | Date and time       | `kotlinx-datetime`                                           | `0.7.1`                          |
-| Local database      | Room (KMP) with the bundled SQLite driver, KSP               | Room `2.8.4`, SQLite `2.6.2`, KSP `2.3.12` |
-| Preferences         | DataStore Preferences                                        | `1.1.1`                          |
+| Local database      | Room 3 (KMP) with the bundled SQLite driver (a Web Worker in the browser), KSP | Room `3.0.3`, SQLite `2.7.1`, KSP `2.3.12` |
+| Preferences         | DataStore Preferences                                        | `1.3.0`                          |
 | Background sync     | AndroidX WorkManager (Android; iOS uses `BGTaskScheduler`)   | `2.10.1`                         |
 | Images              | Coil 3 (`coil-compose`, `coil-network-ktor3`)                | `3.6.3`                          |
 | Desktop camera      | `webcam-capture` with the native driver (works on Apple Silicon) | `0.3.12`, driver `1.3.1`     |
@@ -78,7 +78,7 @@ There are no environment variables or `.properties` files to run the app. Everyt
 
 | What                          | Where                                                                                          |
 |:------------------------------|:-----------------------------------------------------------------------------------------------|
-| Server address                | `data/remote/config/ApiConfig.kt` (`BASE_URL`, currently `https://divishare.duckdns.org/`)     |
+| Server address                | `gradle.properties` (`apiEnvironment`, `apiUrlCloud`, `apiUrlLocal`); `ApiConfig` reads it |
 | Timeouts                      | `data/remote/ApiClientFactory.kt` (connect 10 s, request 30 s)                                 |
 | Public (no token) endpoints   | `data/remote/ApiRoutes.kt` (`publicRoutes`)                                                    |
 | Android release signing       | `keystore.properties` (ignored by Git, template in `keystore.properties.example`)              |
@@ -265,7 +265,7 @@ own picture, settings, exchange rates). Screens first show the cache and then re
 - `refreshExpenses(groupId)` and `refreshSettlements(groupId)` download every page (50 items each) and replace the cache of that group.
 - Writes of groups, members, expenses and settlements (create, edit, delete) go to Room first and are queued to be sent
   to the server (see [Offline writes and sync](#offline-writes-and-sync)); they work without a connection.
-- The database also holds queued changes, so it is migrated (`AutoMigration` 5 → 6). Only a database older than version 5, which
+- The database also holds queued changes, so it is migrated (`AutoMigration`, from version 5 to 11). Only a database older than version 5, which
   was a pure cache, falls back to being dropped.
 
 ### Offline writes and sync
@@ -345,6 +345,13 @@ Choosing a picture always saves a small local copy (256 px, JPEG quality 80) use
 quality 70) kept as pending when it cannot be uploaded. The profile shows an upload icon at the corner of the avatar while a
 picture is pending; tapping it retries (`uploadPendingAvatar`). The upload also runs when the profile screen opens and after activation.
 
+### Settled accounts and payments to confirm
+
+When the expenses and payments that are still open among some people add up to zero and somebody has paid, all of them get the same `closedAt`
+(`SettledAccounts.kt`, the same steps as the server). `AccountCloser` does it in Room as soon as the change is made, so it works offline. A closed expense
+is not edited; undoing one of its payments opens the account again. A payment to a member with `reviewsPayments` is stored with `isPending` and does not
+count in the balances until they confirm it (`POST settlements/{id}/confirm`).
+
 ## 7. Data Layer
 
 ### Local database (Room)
@@ -418,7 +425,7 @@ then enters the emailed code and `ConfirmRegistrationUseCase` calls `users/regis
 |:--------------------------|:-----------------------------|:------------------------------------------------------------------------------------------|
 | `UserRepository`          | `UserRepositoryImpl`         | Auth, session, profile cache, avatar (local copy + pending upload), account deletion        |
 | `GroupRepository`         | `GroupRepositoryImpl`        | Groups, members, invitations, balance, joining; local mode through `LocalLedger`             |
-| `ExpenseRepository`       | `ExpenseRepositoryImpl`      | CRUD with cache refresh; the payer cannot change after creation                              |
+| `ExpenseRepository`       | `ExpenseRepositoryImpl`      | CRUD with cache refresh                              |
 | `SettlementRepository`    | `SettlementRepositoryImpl`   | Create and delete payments                                                                   |
 | `ActivityRepository`      | `ActivityRepositoryImpl`     | Paged audit log (an empty page for local accounts)                                           |
 | `ContactsRepository`      | `ContactsRepositoryImpl`     | Contacts that use the app and account search by email                                        |
@@ -666,9 +673,6 @@ database, the workers and the tests. The contract that matters to the app:
 
 ## 15. Known Limitations and Roadmap
 
-- **Tokens in plain DataStore.** `SessionLocalDataSource` has a `FIXME`: the access and refresh tokens are stored unencrypted in the app's private storage. On Android and iOS
-  that storage is sandboxed, but on a rooted or jailbroken device, or in a backup, they could be read. The fix is platform secure storage (Android Keystore, iOS Keychain);
-  on desktop the file is only protected by the user's account. It is the main security risk of the app.
 - **Contacts on Desktop.** There is no address book integration: the contacts option reports it is not available.
 - **Release shrinking.** `isMinifyEnabled` is `false`; enabling R8 needs keep rules for serialization and Room.
 - **Tests.** The shared tests cover the domain rules, not the ViewModels or the repositories (see [Testing](#13-testing)).
@@ -676,7 +680,6 @@ database, the workers and the tests. The contract that matters to the app:
 - **Group currency.** It is fixed when the group is created; there is no conversion of existing amounts.
 - **Flags on Windows** come from a public image service (`flagcdn.com`), so they need a connection the first time; until they load, the country code is shown.
 - **Gradle.** A deprecation in `composeApp/build.gradle.kts` will need attention for Gradle 10.
-- **Expense categories.** They exist in the API and in the models but are not exposed in the UI (the category is kept as `general`).
 - **Amounts on the wire.** Amounts travel as decimal numbers (`Double`) and the server stores them as `double precision`; both sides always compute with whole cents, so balances do not drift. See the backend README.
 - **Sync model.** The cache is replaced on every refresh (no incremental `since` use yet). Conflicts are last-write-wins, there is no version check on the server, and the desktop app only syncs while it is open.
 

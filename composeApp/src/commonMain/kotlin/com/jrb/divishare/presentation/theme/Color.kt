@@ -63,7 +63,7 @@ val OceanContainerDark = Color(0xFF004C69)
 val OceanOnContainerDark = Color(0xFFC4E7FF)
 
 // Semantic states (light)
-val ErrorCore = Color(0xFFEF4444)
+val ErrorCore = Color(0xFFDC2626)
 val ErrorContainer = Color(0xFFFEE2E2)
 val ErrorOnContainer = Color(0xFF7F1D1D)
 

@@ -10,6 +10,10 @@ sealed interface DiviError {
     data class Conflict(val message: String?) : DiviError
     // Some people have paid the expense and others have not, so it cannot be deleted yet
     data object ExpensePartlySettled : DiviError
+    // Somebody else has deleted it meanwhile
+    data object ExpenseGone : DiviError
+    // Everybody has paid it: what is finished is not changed
+    data object ExpenseClosed : DiviError
     data object Unknown : DiviError
     data class Custom(val message: String) : DiviError
 }
