@@ -7,6 +7,9 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+// Firebase, that wakes the app up when there is news. Without its file the app is the same and asks by itself (see BUILDING.md)
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 // Release signing comes from keystore.properties (see BUILDING.md); the file is never committed
 val keystoreProperties = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
@@ -69,6 +72,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.koin.android)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     implementation(libs.compose.uiToolingPreview)
 
     // Needed so Android Studio can render @Preview composables from the shared module

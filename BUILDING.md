@@ -66,6 +66,11 @@ exception on Android and iOS; the production server uses HTTPS.
 Install on a phone with USB debugging on: `adb install -r <apk>`. Or copy the APK to the phone and open it
 (allow installing from that source).
 
+### Notices at once (Firebase)
+
+Put the `google-services.json` of your Firebase project (package `com.jrb.divishare`) in `androidApp/`. Git ignores it. Without it the app
+builds the same and asks for news every 15 minutes or more. The server needs its own key: see `docs/AVISOS.md` in the backend.
+
 ### Signing the release build
 
 Without a keystore the release APK is signed with the debug key: fine to test, not for Google Play.

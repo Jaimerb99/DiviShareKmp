@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 
-// It asks by itself every so often (sync/NoticeWorker.kt), so it needs neither Firebase nor a Google account
+// It asks by itself every so often (sync/NoticeWorker.kt), and at once when Firebase wakes it up (NoticeAlarm)
 actual fun createPushGateway(): PushGateway? = null
 
 @Composable

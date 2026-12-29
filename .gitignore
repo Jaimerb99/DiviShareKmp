@@ -33,6 +33,8 @@ Thumbs.db
 
 # --- Misc ---
 captures/
+# --- Firebase of Android (BUILDING.md) ---
+google-services.json
 # --- Release signing ---
 keystore.properties
 *.jks

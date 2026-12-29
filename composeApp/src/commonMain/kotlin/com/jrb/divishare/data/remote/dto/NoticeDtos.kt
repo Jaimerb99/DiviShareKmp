@@ -3,7 +3,7 @@ package com.jrb.divishare.data.remote.dto
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class PushKeyDto(val publicKey: String)
+data class PushKeyDto(val publicKey: String, /** Whether the server can wake Android up. */ val hasFirebase: Boolean = false)
 
 @Serializable
 data class RegisterPushRequestDto(val deviceId: String, val address: String, val publicKey: String, val authSecret: String)

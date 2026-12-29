@@ -30,6 +30,15 @@ interface NoticePoller {
     fun stop()
 }
 
+/**
+ * What wakes the device up as soon as there is something to ask for, instead of waiting for [NoticePoller]. Only Android has it, with
+ * Firebase, and only if the app was built with its file (BUILDING.md).
+ */
+fun interface NoticeAlarm {
+    /** Gives [onResult] the address of this device, or null when there is none: an app without the file, or a phone without Google. */
+    fun address(onResult: (String?) -> Unit)
+}
+
 /** Asks for the permission of the system to show notifications. Where there is none, or it is asked later, the answer is yes. */
 @Composable
 expect fun rememberNoticePermission(onResult: (Boolean) -> Unit): () -> Unit

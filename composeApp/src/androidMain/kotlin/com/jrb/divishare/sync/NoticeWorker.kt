@@ -18,6 +18,8 @@ import com.jrb.divishare.domain.repo.Notice
 import com.jrb.divishare.domain.repo.NoticeRepository
 import com.jrb.divishare.platform.NoticePoller
 import com.jrb.divishare.platform.deviceLanguageTag
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.mp.KoinPlatform
 import java.util.concurrent.TimeUnit
 
@@ -46,18 +48,35 @@ class WorkManagerNoticePoller(private val context: Context) : NoticePoller {
     }
 }
 
-/** Asks the server what is new and shows it, one notification per group. */
 class NoticeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-
     override suspend fun doWork(): Result {
-        val news = KoinPlatform.getKoin().get<NoticeRepository>().takeNews()
-        // Whoever has the app open is already seeing it
-        if (!NoticeSettings.isAppInFront) news.forEach(::show)
+        NoticeNews.tell(applicationContext)
         return Result.success()
     }
+}
 
-    private fun show(notice: Notice) {
-        val context = applicationContext
+/** Asks the server what is new and shows it, one notification per group. */
+object NoticeNews {
+    // Firebase leaves about twenty seconds. What does not arrive in time is told by NoticeWorker
+    private const val WAIT_MS = 15_000L
+
+    /** Firebase says that there is something new. It blocks, so never from the main thread. */
+    fun arrived(context: Context) {
+        runBlocking { withTimeoutOrNull(WAIT_MS) { tell(context) } }
+    }
+
+    /** Firebase has given this phone another address. */
+    fun addressChanged() {
+        runBlocking { withTimeoutOrNull(WAIT_MS) { KoinPlatform.getKoin().get<NoticeRepository>().keep() } }
+    }
+
+    internal suspend fun tell(context: Context) {
+        val news = KoinPlatform.getKoin().get<NoticeRepository>().takeNews()
+        // Whoever has the app open is already seeing it
+        if (!NoticeSettings.isAppInFront) news.forEach { show(context, it) }
+    }
+
+    private fun show(context: Context, notice: Notice) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val name = if (deviceLanguageTag().startsWith("es")) "Tus grupos" else "Your groups"
