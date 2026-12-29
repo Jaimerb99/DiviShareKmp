@@ -3,9 +3,11 @@ package com.jrb.divishare
 import android.app.Application
 import com.jrb.divishare.di.appModule
 import com.jrb.divishare.di.dbModuleAndroid
+import com.jrb.divishare.platform.NoticeAlarm
 import com.jrb.divishare.sync.NoticeSettings
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
+import org.koin.dsl.module
 
 class MyApp : Application() {
 
@@ -18,7 +20,8 @@ class MyApp : Application() {
 
             modules(
                 dbModuleAndroid, // Android-specific modules
-                appModule // Common Koin modules
+                appModule, // Common Koin modules
+                module { single<NoticeAlarm> { FirebaseAlarm(androidContext()) } }
             )
         }
     }

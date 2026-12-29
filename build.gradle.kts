@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform) apply false
     alias(libs.plugins.composeCompiler) apply false
     alias(libs.plugins.kotlinMultiplatform) apply false
+    alias(libs.plugins.googleServices) apply false
 }
 
 // Single source of truth for the app version: appVersionName in gradle.properties (x.y.z, -PappVersionName overrides it)

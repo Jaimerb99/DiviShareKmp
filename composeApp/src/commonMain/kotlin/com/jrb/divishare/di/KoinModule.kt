@@ -110,7 +110,7 @@ val appModule: Module = module {
     single<ActivityRepository> { ActivityRepositoryImpl(get(), get()) }
     single<UserRepository> { UserRepositoryImpl(get(), get(), get(), get(), get(), get()) }
     single<CurrencyRepository> { CurrencyRepositoryImpl(get(), get()) }
-    single<NoticeRepository> { NoticeRepositoryImpl(get(), get(), get(), createPushGateway(), getOrNull()) }
+    single<NoticeRepository> { NoticeRepositoryImpl(get(), get(), get(), createPushGateway(), getOrNull(), getOrNull()) }
     single<SettingsRepository> { SettingsRepositoryImpl(get()) }
     single<ContactsRepository> { ContactsRepositoryImpl(get(), get(), get(), get()) }
 

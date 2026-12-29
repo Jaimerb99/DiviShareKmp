@@ -55,7 +55,7 @@ Installers for every release are in the [**Releases**](../../releases) section o
 
 **Everything else**
 - Currency calculator with the exchange rates of the server, also available offline.
-- Notices of new expenses, payments and reminders: at once in the browser, every 15 minutes or more on Android, without Firebase.
+- Notices of new expenses, payments and reminders: at once in the browser and on Android (with Firebase, that is not told what they say; without it, Android asks every 15 minutes or more).
 - Lock with the fingerprint, the face or the code of the phone.
 - Four themes (follow the system, the opposite of the system, Dracula and Paper), English and Spanish.
 - A layout that adapts: bottom navigation on the phone, list and detail side by side on tablets and desktop.
