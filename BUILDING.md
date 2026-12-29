@@ -92,13 +92,13 @@ To publish a version:
 # 1. Change appVersionName in gradle.properties, then refresh the iOS file and commit both
 ./gradlew syncIosVersion
 git add gradle.properties iosApp/Configuration/Version.xcconfig
-git commit -m "chore: release 1.2.0"
+git commit -m "chore: release 1.1.0"
 
 # 2. Tag it with a v in front and push
-git tag v1.2.0
-git push origin HEAD v1.2.0
+git tag v1.1.0
+git push origin HEAD v1.1.0
 ```
 
 The `Release` workflow starts with the tag, refuses it if it does not match `appVersionName`, builds the four
 installers (and checks the iOS build), and attaches them to a GitHub release with generated notes. The APK is the debug
-build, signed with the debug key. `-PappVersionName=1.2.0` on a Gradle command overrides the file for a single local build.
+build, signed with the debug key. `-PappVersionName=1.1.0` on a Gradle command overrides the file for a single local build.

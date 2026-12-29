@@ -89,6 +89,13 @@ Key design decisions:
 **Extras**
 - Currency calculator with rates published by the server, kept for offline use.
 - Settings: default currency, appearance, whether to show previous names of members and the pending-sync mark, change password and delete account.
+- Notifications of new expenses, payments and reminders: at once in the browser (Web Push), every 15 minutes or more on Android, without Firebase.
+- Invitations with a link or a QR code that open the group in the app or in the browser.
+- Reminders of a debt, in the app or with a message.
+- Pictures of receipts that can be turned when they come out on their side.
+- Categories (suggested from the name), a summary by category and by person, search, and export to a spreadsheet.
+- Expenses that repeat every week, month or year.
+- Lock with the fingerprint, the face or the code of the phone; the session is kept in the Keystore or the Keychain.
 - Adaptive layout: bottom navigation on phones, list and detail side by side on wide windows (tablets, desktop).
 - Four themes (follow the system, the opposite of the system, **Dracula** and **Paper**, a sober light one), English and Spanish.
 
@@ -109,8 +116,8 @@ Versions come from `gradle/libs.versions.toml`.
 | Serialization       | `kotlinx.serialization` JSON                                 | `1.10.0`                         |
 | Coroutines          | `kotlinx.coroutines` (Swing dispatcher on Desktop)           | `1.10.2`                         |
 | Date and time       | `kotlinx-datetime`                                           | `0.7.1`                          |
-| Local database      | Room (KMP) with the bundled SQLite driver, KSP               | Room `2.8.4`, SQLite `2.6.2`, KSP `2.3.12` |
-| Preferences         | DataStore Preferences                                        | `1.1.1`                          |
+| Local database      | Room 3 (KMP) with the bundled SQLite driver (a Web Worker in the browser), KSP | Room `3.0.3`, SQLite `2.7.1`, KSP `2.3.12` |
+| Preferences         | DataStore Preferences                                        | `1.3.0`                          |
 | Images              | Coil 3 (`coil-compose`, `coil-network-ktor3`)                | `3.6.3`                          |
 | Desktop camera      | `webcam-capture` with the native driver (works on Apple Silicon) | `0.3.12`, driver `1.3.1`     |
 | Android             | Android Gradle Plugin, Activity Compose, Core SplashScreen   | AGP `9.5.1`, `1.13.0`, `1.0.1`   |
@@ -143,6 +150,7 @@ public server set in `ApiConfig` (see [Configuration](#5-configuration)).
 
 | Platform | How                                                                                                           |
 |:---------|:--------------------------------------------------------------------------------------------------------------|
+| Web      | `./gradlew :composeApp:wasmJsBrowserDevelopmentRun`, then open `http://localhost:8081` (see [docs/WEB.md](docs/WEB.md)) |
 | Desktop  | `./gradlew :composeApp:desktopRun` (fastest loop for UI work)                                                 |
 | Android  | Run the `androidApp` configuration on an emulator or device, or `./gradlew :androidApp:installDebug`          |
 | iOS      | Open `iosApp/iosApp.xcodeproj` in Xcode, choose a simulator or device and press Run                           |
@@ -766,10 +774,6 @@ database, the workers and the tests. The contract that matters to the app:
 - Messages are localized with the `Accept-Language` header (English and Spanish).
 
 ## 18. Known Limitations and Roadmap
-
-- **Tokens in plain DataStore.** `SessionLocalDataSource` has a `FIXME`: the access and refresh tokens are stored unencrypted in the app's private storage. On Android and iOS
-  that storage is sandboxed, but on a rooted or jailbroken device, or in a backup, they could be read. The fix is platform secure storage (Android Keystore, iOS Keychain);
-  on desktop the file is only protected by the user's account. It is the main security risk of the app.
 - **Contacts on Desktop.** There is no address book integration: the contacts option reports it is not available.
 - **Release shrinking.** `isMinifyEnabled` is `false`; enabling R8 needs keep rules for serialization and Room.
 - **Tests.** The shared tests cover the domain rules, not the ViewModels or the repositories (see [Testing](#16-testing)).
