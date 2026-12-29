@@ -12,6 +12,9 @@ val keystoreProperties = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
+// DiviShare-v1.1.0-release.aab and DiviShare-v1.1.0-debug.apk instead of androidApp-release.aab
+base.archivesName = "DiviShare-v${rootProject.extra["appVersionName"]}"
+
 android {
     namespace = "com.jrb.divishare"
     compileSdk = libs.versions.android.compileSdk.get().toInt()

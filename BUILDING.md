@@ -59,9 +59,9 @@ exception on Android and iOS; the production server uses HTTPS.
 
 | Goal | Command | Output |
 |:-----|:--------|:-------|
-| APK to test (debug) | `./gradlew :androidApp:assembleDebug` | `androidApp/build/outputs/apk/debug/androidApp-debug.apk` |
-| APK to share | `./gradlew :androidApp:assembleRelease` | `androidApp/build/outputs/apk/release/androidApp-release.apk` |
-| Bundle for Google Play | `./gradlew :androidApp:bundleRelease` | `androidApp/build/outputs/bundle/release/androidApp-release.aab` |
+| APK to test (debug) | `./gradlew :androidApp:assembleDebug` | `androidApp/build/outputs/apk/debug/DiviShare-v<version>-debug.apk` |
+| APK to share | `./gradlew :androidApp:assembleRelease` | `androidApp/build/outputs/apk/release/DiviShare-v<version>-release.apk` |
+| Bundle for Google Play | `./gradlew :androidApp:bundleRelease` | `androidApp/build/outputs/bundle/release/DiviShare-v<version>-release.aab` |
 
 Install on a phone with USB debugging on: `adb install -r <apk>`. Or copy the APK to the phone and open it
 (allow installing from that source).
