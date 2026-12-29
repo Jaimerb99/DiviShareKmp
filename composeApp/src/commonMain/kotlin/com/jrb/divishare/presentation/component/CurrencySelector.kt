@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jrb.divishare.domain.model.CurrenciesNotForExpenses
 import com.jrb.divishare.domain.model.currencyBadge
+import com.jrb.divishare.platform.BrowserBackCloses
 import com.jrb.divishare.platform.currencyName
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import divishare.composeapp.generated.resources.Res
@@ -149,7 +150,7 @@ private fun CurrencyPill(currency: String, expanded: Boolean, onClick: () -> Uni
     val description = stringResource(Res.string.currency_change_desc, currency)
     Surface(
         onClick = onClick,
-        modifier = Modifier.height(PillHeight),
+        modifier = Modifier.heightIn(min = PillHeight),
         shape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -187,7 +188,8 @@ private fun CurrencyBadge(badge: String, size: Dp, selected: Boolean = true) {
             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
             // The longer badges ("NZ$", a bare code) need less room per letter to stay inside the circle
-            fontSize = if (badge.length > 1) (size.value * 0.36f).sp else (size.value * 0.5f).sp,
+            fontSize = (size * if (badge.length > 1) 0.36f else 0.5f).asLetters(),
+            lineHeight = (size * 0.6f).asLetters(),
             maxLines = 1
         )
     }
@@ -198,7 +200,7 @@ private fun CurrencySearchField(query: String, onQueryChange: (String) -> Unit, 
     TextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().fieldName(stringResource(Res.string.currency_search_by_name)),
         singleLine = true,
         shape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall),
         placeholder = { Text(stringResource(Res.string.currency_search_by_name)) },
@@ -340,6 +342,7 @@ private fun CurrencySheet(
     val visible = options.matching(query)
     val suggested = SuggestedCurrencies.mapNotNull { code -> options.firstOrNull { it.code == code } }
 
+    BrowserBackCloses(onDismiss)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)

@@ -1,5 +1,10 @@
 package com.jrb.divishare.presentation.navigation
 
+import androidx.compose.runtime.getValue
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.jrb.divishare.platform.AppLinks
+import com.jrb.divishare.platform.isBrowser
+import com.jrb.divishare.platform.PlatformBackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +52,12 @@ fun AppNavigation(
         }
     }
 
+    // The back button of a browser is not a gesture of the system: it has to be told where to go
+    if (isBrowser) {
+        val entry by navController.currentBackStackEntryAsState()
+        PlatformBackHandler(enabled = entry != null && navController.previousBackStackEntry != null) { navController.goBack() }
+    }
+
     NavHost(
         navController = navController,
         startDestination = Route.Splash,
@@ -67,16 +78,16 @@ fun AppNavigation(
 
         composable<Route.Login> {
             LoginScreen(
-                onNavigateToOnboarding = { navController.navigate(Route.Onboarding) },
+                onNavigateToOnboarding = { navController.navigate(Route.Onboarding) { launchSingleTop = true } },
                 onNavigateToHome = { navController.navigate(Route.Home) { popUpTo(navController.graph.id) { inclusive = true } } },
-                onNavigateToForgotPassword = { email -> navController.navigate(Route.ForgotPassword(email)) },
-                onNavigateToRegister = { navController.navigate(Route.Register) }
+                onNavigateToForgotPassword = { email -> navController.navigate(Route.ForgotPassword(email)) { launchSingleTop = true } },
+                onNavigateToRegister = { navController.navigate(Route.Register) { launchSingleTop = true } }
             )
         }
 
-        composable<Route.Register> {
+        composable<Route.Register> { entry ->
             RegistrationScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack(entry) },
                 onNavigateToHome = { navController.navigate(Route.Home) { popUpTo(navController.graph.id) { inclusive = true } } }
             )
         }
@@ -84,15 +95,15 @@ fun AppNavigation(
         composable<Route.ForgotPassword> { entry ->
             ForgotPasswordScreen(
                 initialEmail = entry.toRoute<Route.ForgotPassword>().email,
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack(entry) },
                 onNavigateToLogin = { navController.navigate(Route.Login) { popUpTo(Route.Login) { inclusive = true } } }
             )
         }
 
         composable<Route.Home> {
             HomeScreen(
-                onNavigateToNewProject = { navController.navigate(Route.NewProject) },
-                onNavigateToProfile = { navController.navigate(Route.Profile) },
+                onNavigateToNewProject = { navController.navigate(Route.NewProject) { launchSingleTop = true } },
+                onNavigateToProfile = { navController.navigate(Route.Profile) { launchSingleTop = true } },
                 onNavigateToLogin = { navController.navigate(Route.Login) { popUpTo(Route.Home) { inclusive = true }; launchSingleTop = true } },
                 onNavigateToChangePassword = { email ->
                     // Login stays underneath, so going back from the recovery leads somewhere
@@ -102,9 +113,9 @@ fun AppNavigation(
             )
         }
 
-        composable<Route.Profile> {
+        composable<Route.Profile> { entry ->
             ProfileScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack(entry) },
                 onNavigateToLogin = { navController.navigate(Route.Login) { popUpTo(Route.Home) { inclusive = true }; launchSingleTop = true } },
                 onNavigateToRecoverPassword = { email ->
                     navController.navigate(Route.Login) { popUpTo(Route.Home) { inclusive = true }; launchSingleTop = true }
@@ -113,10 +124,14 @@ fun AppNavigation(
             )
         }
 
-        composable<Route.NewProject> {
+        composable<Route.NewProject> { entry ->
             NewProjectScreen(
-                onBack = { navController.popBackStack() },
-                onNavigateToProject = { _ -> navController.popBackStack(Route.Home, false) }
+                onBack = { navController.goBack(entry) },
+                // The home screen opens it: that is where the first expense is added and the rest are invited
+                onNavigateToProject = { groupId ->
+                    AppLinks.openGroup(groupId)
+                    navController.popBackStack(Route.Home, false)
+                }
             )
         }
 

@@ -1,7 +1,10 @@
 package com.jrb.divishare.data.datasource.local.db
 
-import androidx.room.Room
-import androidx.room.RoomDatabase
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Dispatchers
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.room3.Room
+import androidx.room3.RoomDatabase
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
@@ -10,6 +13,8 @@ import platform.Foundation.NSUserDomainMask
 actual fun getDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> {
     val dbFile = documentDirectory() + "/" + dbFileName
     return Room.databaseBuilder<AppDatabase>(name = dbFile)
+        .setDriver(BundledSQLiteDriver())
+        .setQueryCoroutineContext(Dispatchers.IO)
 }
 
 @OptIn(ExperimentalForeignApi::class)

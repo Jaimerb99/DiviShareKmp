@@ -1,5 +1,8 @@
 package com.jrb.divishare.presentation.component
 
+import divishare.composeapp.generated.resources.pin_field_name
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.layout.offset
@@ -37,12 +40,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -169,7 +175,8 @@ private fun DiviTextField(
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     leadingIcon: @Composable (() -> Unit)? = null,
-    trailingIcon: @Composable (() -> Unit)? = null
+    trailingIcon: @Composable (() -> Unit)? = null,
+    onDone: (() -> Unit)? = null
 ) {
     val focusManager = LocalFocusManager.current
     val field = rememberFieldValue(value)
@@ -177,19 +184,22 @@ private fun DiviTextField(
     TextField(
         value = field.value,
         onValueChange = { field.edit(it, onValueChange) },
-        modifier = modifier,
+        modifier = modifier.fieldName(LocalFieldName.current ?: placeholder),
         singleLine = true,
         isError = isError,
         textStyle = textStyle,
         shape = FieldShape,
         colors = diviTextFieldColors(inverted),
-        placeholder = { Text(text = placeholder, style = textStyle, modifier = Modifier.fillMaxWidth()) },
+        placeholder = { Text(text = placeholder, style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth()) },
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
         keyboardActions = KeyboardActions(
-            onDone = { focusManager.clearFocus() },
+            onDone = {
+                focusManager.clearFocus()
+                onDone?.invoke()
+            },
             onNext = { focusManager.moveOnOrClear() }
         )
     )
@@ -217,7 +227,7 @@ fun Labeled(
                 bottom = DiviShareDimens.SpacingExtraSmall
             )
         )
-        content()
+        CompositionLocalProvider(LocalFieldName provides label, content = content)
     }
 }
 
@@ -247,7 +257,9 @@ fun PasswordTextField(
     onValueChange: (String) -> Unit,
     error: Boolean = false,
     inverted: Boolean = false,
-    placeholder: String = stringResource(Res.string.password_placeholder)
+    placeholder: String = stringResource(Res.string.password_placeholder),
+    // For the last field of a form: the key that closes the keyboard also sends it
+    onDone: (() -> Unit)? = null
 ) {
     var passwordVisibility by remember { mutableStateOf(false) }
 
@@ -272,7 +284,8 @@ fun PasswordTextField(
             capitalization = KeyboardCapitalization.None,
             keyboardType = KeyboardType.Password,
             imeAction = ImeAction.Done
-        )
+        ),
+        onDone = onDone
     )
 }
 
@@ -385,17 +398,23 @@ fun PinTextField(
     val container = fieldContainerColor(inverted)
     val content = fieldContentColor(inverted)
     val focusBorderColor = MaterialTheme.colorScheme.primary
+    val focus = remember { FocusRequester() }
+
+    // There is nothing else to do while a code is awaited: it can be typed without touching the boxes first
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        focus.requestFocus()
+    }
 
     BasicTextField(
         value = value,
-        onValueChange = { newValue ->
-            if (newValue.length <= length && newValue.all { it.isDigit() }) onValueChange(newValue)
-        },
+        // A code copied from the email may bring spaces around it or in the middle
+        onValueChange = { newValue -> onValueChange(newValue.filter { it in '0'..'9' }.take(length)) },
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.NumberPassword,
             imeAction = ImeAction.Next
         ),
-        modifier = Modifier.fillMaxWidth().shake(shakeTrigger),
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).shake(shakeTrigger).fieldName(LocalFieldName.current ?: stringResource(Res.string.pin_field_name)),
         decorationBox = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall),

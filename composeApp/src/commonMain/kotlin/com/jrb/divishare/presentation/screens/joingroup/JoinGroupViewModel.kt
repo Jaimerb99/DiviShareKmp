@@ -4,12 +4,17 @@ import androidx.lifecycle.viewModelScope
 import com.jrb.divishare.domain.model.DiviResult
 import com.jrb.divishare.domain.model.INVITATION_CODE_LENGTH
 import com.jrb.divishare.domain.repo.GroupRepository
+import com.jrb.divishare.domain.repo.UserRepository
+import com.jrb.divishare.platform.AppLink
+import com.jrb.divishare.platform.linkOf
 import com.jrb.divishare.presentation.common.BaseViewModel
 import com.jrb.divishare.presentation.common.toUiText
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class JoinGroupViewModel(
-    private val groupRepository: GroupRepository
+    private val groupRepository: GroupRepository,
+    private val userRepository: UserRepository
 ) : BaseViewModel<JoinGroupUiState, JoinGroupUiIntent, JoinGroupUiEffect>() {
 
     override val initialState = JoinGroupUiState()
@@ -17,10 +22,13 @@ class JoinGroupViewModel(
     override fun reduce(intent: JoinGroupUiIntent) {
         when (intent) {
             is JoinGroupUiIntent.CodeChanged -> updateState {
-                copy(code = intent.code.filter { it.isLetterOrDigit() }.uppercase().take(INVITATION_CODE_LENGTH))
+                // Whoever pastes the whole link gets the same as with the code
+                val pasted = (linkOf(intent.code) as? AppLink.Join)?.code ?: intent.code
+                copy(code = pasted.filter { it.isLetterOrDigit() }.uppercase().take(INVITATION_CODE_LENGTH))
             }
             is JoinGroupUiIntent.ClickCheckCode -> checkCode()
             is JoinGroupUiIntent.SelectMember -> updateState { copy(claimMemberId = intent.memberId) }
+            is JoinGroupUiIntent.SetReviewsPayments -> updateState { copy(reviewsPayments = intent.reviews) }
             is JoinGroupUiIntent.ClickJoin -> join()
             is JoinGroupUiIntent.Reset -> updateState { JoinGroupUiState() }
             is JoinGroupUiIntent.ClickBack ->
@@ -39,7 +47,14 @@ class JoinGroupViewModel(
             updateState { copy(isLoading = false) }
 
             when (result) {
-                is DiviResult.Success -> updateState { copy(preview = result.data, claimMemberId = null) }
+                is DiviResult.Success -> {
+                    // Most of the times somebody had already added them by their name
+                    val name = userRepository.observeProfile().first()?.name?.trim().orEmpty()
+                    val firstName = name.substringBefore(' ')
+                    val members = result.data.claimableMembers
+                    val me = members.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: members.singleOrNull { it.name.equals(firstName, ignoreCase = true) }
+                    updateState { copy(preview = result.data, claimMemberId = me?.id) }
+                }
                 is DiviResult.Error -> sendEffect(JoinGroupUiEffect.ShowError(result.error.toUiText()))
             }
         }
@@ -51,7 +66,7 @@ class JoinGroupViewModel(
 
         viewModelScope.launch {
             updateState { copy(isLoading = true) }
-            val result = groupRepository.joinGroup(state.code, state.claimMemberId)
+            val result = groupRepository.joinGroup(state.code, state.claimMemberId, state.reviewsPayments)
             updateState { copy(isLoading = false) }
 
             when (result) {

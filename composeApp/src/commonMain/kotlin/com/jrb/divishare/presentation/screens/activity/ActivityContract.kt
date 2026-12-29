@@ -10,6 +10,7 @@ data class ActivityUiState(
     val groupId: String = "",
     // Who created the group: their lines in the log carry a crown
     val creatorId: String = "",
+    val currency: String = "",
     // What a payment line needs to say who paid whom
     val members: List<GroupMember> = emptyList(),
     val settlements: Map<String, Settlement> = emptyMap(),

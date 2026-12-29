@@ -2,6 +2,7 @@ package com.jrb.divishare.data.remote.datasource
 
 import com.jrb.divishare.data.remote.ApiRoutes
 import com.jrb.divishare.data.remote.dto.AddGroupMembersRequestDto
+import com.jrb.divishare.data.remote.dto.ArchiveGroupRequestDto
 import com.jrb.divishare.data.remote.dto.BalanceDto
 import com.jrb.divishare.data.remote.dto.CreateGroupRequestDto
 import com.jrb.divishare.data.remote.dto.CreateInvitationRequestDto
@@ -9,6 +10,9 @@ import com.jrb.divishare.data.remote.dto.GroupDto
 import com.jrb.divishare.data.remote.dto.InvitationDto
 import com.jrb.divishare.data.remote.dto.InvitationPreviewDto
 import com.jrb.divishare.data.remote.dto.JoinGroupRequestDto
+import com.jrb.divishare.data.remote.dto.PaymentReviewRequestDto
+import com.jrb.divishare.data.remote.dto.RecurringExpenseDto
+import com.jrb.divishare.data.remote.dto.RemindRequestDto
 import com.jrb.divishare.data.remote.dto.UpdateGroupRequestDto
 import com.jrb.divishare.data.remote.ensureSuccess
 import io.ktor.client.HttpClient
@@ -30,6 +34,14 @@ class GroupRemoteDataSource(private val client: HttpClient) {
 
     suspend fun updateGroup(groupId: String, request: UpdateGroupRequestDto) {
         client.put(ApiRoutes.group(groupId)) { setBody(request) }.ensureSuccess()
+    }
+
+    suspend fun setPaymentReview(groupId: String, request: PaymentReviewRequestDto) {
+        client.put(ApiRoutes.groupPaymentReview(groupId)) { setBody(request) }.ensureSuccess()
+    }
+
+    suspend fun setArchived(groupId: String, request: ArchiveGroupRequestDto) {
+        client.put(ApiRoutes.groupArchived(groupId)) { setBody(request) }.ensureSuccess()
     }
 
     suspend fun addMembers(groupId: String, request: AddGroupMembersRequestDto) {
@@ -55,6 +67,17 @@ class GroupRemoteDataSource(private val client: HttpClient) {
 
     suspend fun getBalance(groupId: String): BalanceDto =
         client.get(ApiRoutes.groupBalance(groupId)).ensureSuccess().body()
+
+    suspend fun remind(groupId: String, memberId: String) {
+        client.post(ApiRoutes.groupReminders(groupId)) { setBody(RemindRequestDto(memberId)) }.ensureSuccess()
+    }
+
+    suspend fun getRecurring(groupId: String): List<RecurringExpenseDto> =
+        client.get(ApiRoutes.groupRecurring(groupId)).ensureSuccess().body()
+
+    suspend fun stopRecurring(id: String) {
+        client.delete(ApiRoutes.recurring(id)).ensureSuccess()
+    }
 
     suspend fun joinGroup(request: JoinGroupRequestDto): GroupDto =
         client.post(ApiRoutes.GROUPS_JOIN) { setBody(request) }.ensureSuccess().body()

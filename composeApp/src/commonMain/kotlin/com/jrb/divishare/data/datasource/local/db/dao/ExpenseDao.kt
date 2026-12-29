@@ -1,9 +1,9 @@
 package com.jrb.divishare.data.datasource.local.db.dao
 
-import androidx.room.Dao
-import androidx.room.Query
-import androidx.room.Transaction
-import androidx.room.Upsert
+import androidx.room3.Dao
+import androidx.room3.Query
+import androidx.room3.Transaction
+import androidx.room3.Upsert
 import com.jrb.divishare.data.datasource.local.db.entity.ExpenseEntity
 import com.jrb.divishare.data.datasource.local.db.entity.ExpenseSplitEntity
 import com.jrb.divishare.data.datasource.local.db.entity.ExpenseWithSplits
@@ -30,6 +30,12 @@ interface ExpenseDao {
 
     @Query("UPDATE expense_table SET archivedAt = :now, updatedAt = :now WHERE id = :expenseId")
     suspend fun archive(expenseId: String, now: Long)
+
+    @Query("UPDATE expense_table SET closedAt = :closedAt WHERE id IN (:ids)")
+    suspend fun close(ids: List<String>, closedAt: Long)
+
+    @Query("UPDATE expense_table SET closedAt = NULL WHERE groupId = :groupId AND closedAt = :closedAt")
+    suspend fun reopen(groupId: String, closedAt: Long)
 
     @Upsert
     suspend fun upsertExpenses(expenses: List<ExpenseEntity>)

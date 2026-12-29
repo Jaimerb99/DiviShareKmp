@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.jrb.divishare.domain.model.AllCountries
 import com.jrb.divishare.domain.model.Country
+import com.jrb.divishare.platform.BrowserBackCloses
 import com.jrb.divishare.platform.countryDisplayName
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import divishare.composeapp.generated.resources.Res
@@ -44,6 +45,7 @@ fun CountryPickerSheet(
         query.isBlank() || name.contains(query.trim(), ignoreCase = true) || country.dialPrefix.contains(query.trim())
     }
 
+    BrowserBackCloses(onDismiss)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         OutlinedTextField(
             value = query,
@@ -53,6 +55,7 @@ fun CountryPickerSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = DiviShareDimens.ScreenPadding)
+                .fieldName(stringResource(Res.string.search_country_placeholder))
         )
         LazyColumn(modifier = Modifier.heightIn(max = SheetMaxHeight)) {
             items(visible, key = { it.first.isoCode }) { (country, name) ->

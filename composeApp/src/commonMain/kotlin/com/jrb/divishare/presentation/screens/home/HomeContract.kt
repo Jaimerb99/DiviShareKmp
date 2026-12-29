@@ -10,6 +10,11 @@ import com.jrb.divishare.presentation.navigation.Route
 data class HomeUiState(
     val currentTab: Route = Route.Home,
     val groups: List<Group> = emptyList(),
+    // What the person is owed (positive) or owes (negative) in each group, in cents
+    val balances: Map<String, Long> = emptyMap(),
+    // When something last happened in each group
+    val movements: Map<String, Long> = emptyMap(),
+    val showArchived: Boolean = false,
     val profile: Profile? = null,
     // Local copy of the own picture; shown before anything is downloaded
     val ownAvatar: ByteArray? = null,
@@ -17,11 +22,17 @@ data class HomeUiState(
     val isLoading: Boolean = true,
     val syncStatus: SyncStatus = SyncStatus(),
     val showSyncIndicator: Boolean = true
-) : BaseContract.UiState
+) : BaseContract.UiState {
+    /** Where something has happened lately goes first. */
+    private val byMovement: List<Group> get() = groups.sortedByDescending { movements[it.id] ?: it.createdAt }
+    val activeGroups: List<Group> get() = byMovement.filter { !it.isArchived }
+    val archivedGroups: List<Group> get() = byMovement.filter { it.isArchived }
+}
 
 sealed class HomeUiIntent : BaseContract.UiIntent {
     data object LoadGroups : HomeUiIntent()
     data class ClickGroup(val groupId: String) : HomeUiIntent()
+    data object ToggleArchived : HomeUiIntent()
     data object ClickAddProject : HomeUiIntent()
     data object ClickProfile : HomeUiIntent()
     data class ChangeTab(val tab: Route) : HomeUiIntent()

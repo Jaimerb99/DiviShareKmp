@@ -45,7 +45,8 @@ fun NumberStepper(
     value: Int?,
     range: IntRange,
     onValueChange: (Int?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    name: String? = null
 ) {
     val maxDigits = range.last.toString().length
 
@@ -72,6 +73,7 @@ fun NumberStepper(
                     onValueChange(text.filter(Char::isDigit).take(maxDigits).toIntOrNull()?.takeIf { it > 0 }?.coerceIn(range))
                 },
                 singleLine = true,
+                modifier = Modifier.fieldName(name),
                 textStyle = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,

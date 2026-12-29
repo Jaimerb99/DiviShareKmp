@@ -1,6 +1,5 @@
 package com.jrb.divishare.data.sync
 
-import com.jrb.divishare.data.remote.dto.UploadReceiptRequestDto
 import com.jrb.divishare.data.datasource.local.db.entity.OperationType
 import com.jrb.divishare.data.datasource.local.db.entity.PendingOperationEntity
 import com.jrb.divishare.data.datasource.local.preferences.SessionLocalDataSource
@@ -10,11 +9,14 @@ import com.jrb.divishare.data.remote.datasource.ExpenseRemoteDataSource
 import com.jrb.divishare.data.remote.datasource.GroupRemoteDataSource
 import com.jrb.divishare.data.remote.datasource.SettlementRemoteDataSource
 import com.jrb.divishare.data.remote.dto.AddGroupMembersRequestDto
+import com.jrb.divishare.data.remote.dto.ArchiveGroupRequestDto
 import com.jrb.divishare.data.remote.dto.CreateExpenseRequestDto
 import com.jrb.divishare.data.remote.dto.CreateGroupRequestDto
 import com.jrb.divishare.data.remote.dto.CreateSettlementRequestDto
+import com.jrb.divishare.data.remote.dto.PaymentReviewRequestDto
 import com.jrb.divishare.data.remote.dto.UpdateExpenseRequestDto
 import com.jrb.divishare.data.remote.dto.UpdateGroupRequestDto
+import com.jrb.divishare.data.remote.dto.UploadReceiptRequestDto
 import com.jrb.divishare.domain.model.DiviError
 import com.jrb.divishare.domain.model.DiviResult
 import com.jrb.divishare.domain.repo.UserRepository
@@ -33,6 +35,7 @@ import kotlinx.serialization.SerializationException
 
 private const val MIN_RETRY_MS = 15_000L
 private const val MAX_RETRY_MS = 5 * 60_000L
+private const val MAX_SERVER_FAILURES = 8
 
 /** What happened to one queued change when it was sent. */
 private sealed interface Step {
@@ -72,16 +75,18 @@ class SyncEngine(
     suspend fun drain(): SyncOutcome = drainLock.withLock {
         val userId = activeUserId() ?: return SyncOutcome.COMPLETE
         var outcome = SyncOutcome.COMPLETE
+        val refusedRows = mutableSetOf<String>()
         val refusedGroups = mutableSetOf<String>()
         val touchedGroups = linkedSetOf<String>()
 
-        for (operation in outbox.runnable(userId)) {
-            // What came after a refused change in the same group cannot work without it
-            if (operation.groupId in refusedGroups) {
-                outbox.fail(operation, null)
+        for (queued in outbox.runnable(userId)) {
+            // What came after a refused change of the same row cannot work without it, nor anything of a group that could not
+            // be created. The rest of the group has nothing to do with it and goes on
+            if (queued.entityId in refusedRows || queued.groupId in refusedGroups) {
+                outbox.fail(queued, null)
                 continue
             }
-            outbox.markSending(operation)
+            val operation = outbox.take(queued) ?: continue
             when (val step = send(operation)) {
                 Step.Done -> {
                     outbox.complete(operation)
@@ -94,7 +99,8 @@ class SyncEngine(
                 }
                 is Step.Refused -> {
                     outbox.fail(operation, step.message)
-                    refusedGroups += operation.groupId
+                    refusedRows += operation.entityId
+                    if (operation.type == OperationType.CREATE_GROUP.name) refusedGroups += operation.groupId
                 }
             }
         }
@@ -112,7 +118,7 @@ class SyncEngine(
 
     suspend fun discardFailed() {
         val userId = activeUserId() ?: return
-        refresher.refreshGroupData(outbox.discardFailed(userId))
+        refresher.reloadGroupData(outbox.discardFailed(userId))
     }
 
     private suspend fun runLoop() {
@@ -177,11 +183,14 @@ class SyncEngine(
             OperationType.CREATE_GROUP -> groupRemote.createGroup(decode(operation, CreateGroupRequestDto.serializer()))
             OperationType.UPDATE_GROUP -> groupRemote.updateGroup(id, decode(operation, UpdateGroupRequestDto.serializer()))
             OperationType.ADD_MEMBERS -> groupRemote.addMembers(id, decode(operation, AddGroupMembersRequestDto.serializer()))
+            OperationType.ARCHIVE_GROUP -> groupRemote.setArchived(id, decode(operation, ArchiveGroupRequestDto.serializer()))
+            OperationType.REVIEW_PAYMENTS -> groupRemote.setPaymentReview(id, decode(operation, PaymentReviewRequestDto.serializer()))
             OperationType.CREATE_EXPENSE -> expenseRemote.createExpense(decode(operation, CreateExpenseRequestDto.serializer()))
             OperationType.UPDATE_EXPENSE -> expenseRemote.updateExpense(id, decode(operation, UpdateExpenseRequestDto.serializer()))
             OperationType.DELETE_EXPENSE -> expenseRemote.deleteExpense(id)
             OperationType.UPLOAD_RECEIPT -> expenseRemote.uploadReceipt(UploadReceiptRequestDto(id, operation.payload))
             OperationType.CREATE_SETTLEMENT -> settlementRemote.createSettlement(decode(operation, CreateSettlementRequestDto.serializer()))
+            OperationType.CONFIRM_SETTLEMENT -> settlementRemote.confirmSettlement(id)
             OperationType.DELETE_SETTLEMENT -> settlementRemote.deleteSettlement(id)
         }
     }
@@ -192,16 +201,16 @@ class SyncEngine(
     private fun classify(operation: PendingOperationEntity, e: ApiException): Step {
         val status = e.status
         val type = OperationType.valueOf(operation.type)
-        val isCreation = type == OperationType.CREATE_GROUP || type == OperationType.CREATE_EXPENSE ||
-            type == OperationType.CREATE_SETTLEMENT || type == OperationType.ADD_MEMBERS
         // An upload for an expense somebody deleted has nothing left to do
         val isDeletion = type == OperationType.DELETE_EXPENSE || type == OperationType.DELETE_SETTLEMENT ||
-            type == OperationType.UPLOAD_RECEIPT
+            type == OperationType.UPLOAD_RECEIPT || type == OperationType.CONFIRM_SETTLEMENT
         return when {
             // An earlier attempt got through even though its answer was lost
-            status == HttpStatusCode.Conflict && isCreation -> Step.Done
-            // Someone already deleted it
+            status == HttpStatusCode.Conflict && type.isCreation -> Step.Done
+            // Someone already deleted it: a payment taken back has nothing to confirm either
             status == HttpStatusCode.NotFound && isDeletion -> Step.Done
+            // The server fails with this change every time: it steps aside instead of holding up all the ones behind it
+            status == HttpStatusCode.InternalServerError && operation.attempts >= MAX_SERVER_FAILURES -> Step.Refused(e.serverMessage)
             status == HttpStatusCode.Unauthorized || status == HttpStatusCode.RequestTimeout ||
                 status == HttpStatusCode.TooManyRequests || status.value >= 500 -> Step.Retry
             else -> Step.Refused(e.serverMessage)

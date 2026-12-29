@@ -1,5 +1,11 @@
 package com.jrb.divishare.data.remote.datasource
 
+import com.jrb.divishare.data.remote.dto.LiveTicketDto
+import com.jrb.divishare.data.remote.dto.GoogleStatusDto
+import com.jrb.divishare.data.remote.dto.GoogleStartRequestDto
+import com.jrb.divishare.data.remote.dto.GoogleStartDto
+import com.jrb.divishare.data.remote.dto.GoogleFinishRequestDto
+import com.jrb.divishare.data.remote.dto.GoogleFinishDto
 import com.jrb.divishare.data.remote.dto.VerifyPinRequestDto
 import com.jrb.divishare.data.remote.ApiRoutes
 import com.jrb.divishare.data.remote.dto.AuthResponseDto
@@ -37,6 +43,20 @@ class AuthRemoteDataSource(private val client: HttpClient) {
 
     suspend fun login(request: LoginRequestDto): AuthResponseDto =
         client.post(ApiRoutes.USERS_LOGIN) { setBody(request) }.ensureSuccess().body()
+
+    /** Whether the server has the keys of Google. */
+    suspend fun googleStatus(): GoogleStatusDto =
+        client.get(ApiRoutes.USERS_GOOGLE).ensureSuccess().body()
+
+    suspend fun startGoogle(request: GoogleStartRequestDto): GoogleStartDto =
+        client.post(ApiRoutes.USERS_GOOGLE_START) { setBody(request) }.ensureSuccess().body()
+
+    suspend fun finishGoogle(request: GoogleFinishRequestDto): GoogleFinishDto =
+        client.post(ApiRoutes.USERS_GOOGLE_FINISH) { setBody(request) }.ensureSuccess().body()
+
+    /** Opens the live connection of a browser, once and for a few seconds. */
+    suspend fun liveTicket(): LiveTicketDto =
+        client.post(ApiRoutes.LIVE_TICKET).ensureSuccess().body()
 
     suspend fun recoverPassword(request: RecoverPasswordRequestDto): GenericResponseDto =
         client.post(ApiRoutes.USERS_RECOVER_PASSWORD) { setBody(request) }.ensureSuccess().body()

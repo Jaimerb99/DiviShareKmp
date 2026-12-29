@@ -2,7 +2,7 @@ package com.jrb.divishare.data.remote
 
 import com.jrb.divishare.data.remote.dto.PaginatedResponseDto
 
-internal const val PAGE_SIZE = 50
+internal const val PAGE_SIZE = 100
 
 internal suspend fun <T> fetchAllPages(
     fetchPage: suspend (page: Int) -> PaginatedResponseDto<T>

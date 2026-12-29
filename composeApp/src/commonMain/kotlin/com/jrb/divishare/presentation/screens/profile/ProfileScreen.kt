@@ -4,15 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,25 +21,28 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,9 +54,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jrb.divishare.domain.model.CurrencyAmount
@@ -65,42 +65,33 @@ import com.jrb.divishare.domain.model.ExchangeRates
 import com.jrb.divishare.domain.model.Gender
 import com.jrb.divishare.domain.model.approximateTotalCents
 import com.jrb.divishare.domain.model.countryOf
+import com.jrb.divishare.platform.BrowserBackCloses
 import com.jrb.divishare.platform.ImagePicker
 import com.jrb.divishare.platform.rememberImagePicker
 import com.jrb.divishare.presentation.component.ApproximateAmount
 import com.jrb.divishare.presentation.component.ChoiceChip
-import com.jrb.divishare.presentation.component.FloatingBackButton
-import com.jrb.divishare.presentation.component.flagOrCode
-import com.jrb.divishare.presentation.component.FloatingBackSize
-import com.jrb.divishare.presentation.component.DateBox
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.ui.platform.LocalLayoutDirection
 import com.jrb.divishare.presentation.component.CustomAlertDialog
-import divishare.composeapp.generated.resources.profile_photo_upload_desc
+import com.jrb.divishare.presentation.component.DateBox
 import com.jrb.divishare.presentation.component.DateDialog
-import com.jrb.divishare.presentation.component.OtpDialog
-import com.jrb.divishare.utils.isStrongPassword
-import divishare.composeapp.generated.resources.logout_local_message
-import divishare.composeapp.generated.resources.logout_message
-import divishare.composeapp.generated.resources.logout_title
-import divishare.composeapp.generated.resources.logout_local_title
+import com.jrb.divishare.presentation.component.DestructiveButton
 import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
 import com.jrb.divishare.presentation.component.FeedbackType
+import com.jrb.divishare.presentation.component.FloatingBackButton
+import com.jrb.divishare.presentation.component.FloatingBackSize
 import com.jrb.divishare.presentation.component.InfoRow
 import com.jrb.divishare.presentation.component.Labeled
 import com.jrb.divishare.presentation.component.LocalBottomBarInset
-import com.jrb.divishare.presentation.component.DestructiveButton
 import com.jrb.divishare.presentation.component.NameTextField
+import com.jrb.divishare.presentation.component.OtpDialog
 import com.jrb.divishare.presentation.component.PhoneTextField
 import com.jrb.divishare.presentation.component.ProfileAvatar
 import com.jrb.divishare.presentation.component.TextButtonBox
 import com.jrb.divishare.presentation.component.approximateAmountText
+import com.jrb.divishare.presentation.component.flagOrCode
 import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.theme.DiviShareDimens
-import com.jrb.divishare.utils.formatCents
+import com.jrb.divishare.utils.formatMoney
+import com.jrb.divishare.utils.isStrongPassword
 import com.jrb.divishare.utils.thumbnailUrl
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.birthday_label
@@ -113,6 +104,10 @@ import divishare.composeapp.generated.resources.gender_other
 import divishare.composeapp.generated.resources.gender_prefer_not_to_say
 import divishare.composeapp.generated.resources.ic_camera_sheet
 import divishare.composeapp.generated.resources.ic_image
+import divishare.composeapp.generated.resources.logout_local_message
+import divishare.composeapp.generated.resources.logout_local_title
+import divishare.composeapp.generated.resources.logout_message
+import divishare.composeapp.generated.resources.logout_title
 import divishare.composeapp.generated.resources.name_label
 import divishare.composeapp.generated.resources.name_no_parentheses
 import divishare.composeapp.generated.resources.name_placeholder
@@ -120,19 +115,20 @@ import divishare.composeapp.generated.resources.phone_label
 import divishare.composeapp.generated.resources.photo_choose_gallery
 import divishare.composeapp.generated.resources.photo_sheet_title
 import divishare.composeapp.generated.resources.photo_take
-import divishare.composeapp.generated.resources.profile_change_photo_desc
-import divishare.composeapp.generated.resources.profile_invalid_phone
 import divishare.composeapp.generated.resources.profile_about
+import divishare.composeapp.generated.resources.profile_change_photo_desc
 import divishare.composeapp.generated.resources.profile_edit
+import divishare.composeapp.generated.resources.profile_invalid_phone
 import divishare.composeapp.generated.resources.profile_logout
 import divishare.composeapp.generated.resources.profile_no_expenses
 import divishare.composeapp.generated.resources.profile_not_set
+import divishare.composeapp.generated.resources.profile_photo_upload_desc
+import divishare.composeapp.generated.resources.profile_save
 import divishare.composeapp.generated.resources.profile_stat_expenses
 import divishare.composeapp.generated.resources.profile_stat_groups
 import divishare.composeapp.generated.resources.profile_stat_people
 import divishare.composeapp.generated.resources.profile_total_approx
 import divishare.composeapp.generated.resources.profile_total_paid
-import divishare.composeapp.generated.resources.profile_save
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -372,7 +368,7 @@ private fun ProfileHeader(state: ProfileUiState, onIntent: (ProfileUiIntent) -> 
 private fun EditButton(onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        modifier = Modifier.height(HeaderActionHeight),
+        modifier = Modifier.heightIn(min = HeaderActionHeight),
         shape = CircleShape,
         contentPadding = PaddingValues(horizontal = DiviShareDimens.SpacingSmall + DiviShareDimens.SpacingExtraSmall),
         colors = ButtonDefaults.buttonColors(
@@ -475,7 +471,7 @@ private fun StatTile(value: String, label: String, modifier: Modifier = Modifier
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -494,19 +490,11 @@ private fun TotalPaidCard(paid: List<CurrencyAmount>, preferredCurrency: String,
         }
         paid.forEach { amount ->
             Column {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = amount.cents.formatCents(),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.width(DiviShareDimens.SpacingSmall))
-                    Text(
-                        text = amount.currency,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = formatMoney(amount.cents, amount.currency),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
                 approximateAmountText(amount.cents, amount.currency, preferredCurrency, rates)?.let { ApproximateAmount(it) }
             }
         }
@@ -515,7 +503,7 @@ private fun TotalPaidCard(paid: List<CurrencyAmount>, preferredCurrency: String,
         if (total != null) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(
-                text = stringResource(Res.string.profile_total_approx, total.formatCents(), preferredCurrency),
+                text = stringResource(Res.string.profile_total_approx, formatMoney(total, preferredCurrency)),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium
             )
@@ -565,14 +553,13 @@ private fun EditSection(state: ProfileUiState, onIntent: (ProfileUiIntent) -> Un
         ProfileForm(state = state, onIntent = onIntent)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)) {
-        TextButton(modifier = Modifier.weight(1f), onClick = { onIntent(ProfileUiIntent.ClickCancelEdit) }) {
-            Text(text = stringResource(Res.string.cancel))
+        TextButton(onClick = { onIntent(ProfileUiIntent.ClickCancelEdit) }) {
+            Text(text = stringResource(Res.string.cancel), maxLines = 1, softWrap = false)
         }
         TextButtonBox(
-            modifier = Modifier.weight(2f),
+            modifier = Modifier.weight(1f),
             text = stringResource(Res.string.profile_save),
             enabled = state.hasChanges && !state.isSaving && !state.isNameInvalid && !state.isPhoneInvalid,
-            fontSize = 18,
             onClick = { onIntent(ProfileUiIntent.ClickSave) }
         )
     }
@@ -643,6 +630,7 @@ internal fun PhotoSourceSheet(
     onDismiss: () -> Unit,
     title: String = stringResource(Res.string.photo_sheet_title)
 ) {
+    BrowserBackCloses(onDismiss)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.padding(bottom = DiviShareDimens.SpacingLarge)) {
             Text(

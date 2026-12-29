@@ -3,12 +3,13 @@ package com.jrb.divishare.presentation.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -61,10 +62,12 @@ fun BottomBar(
                 selected = item.route == currentRoute,
                 onClick = { onNavigate(item.route) },
                 icon = { NavItemIcon(item) },
-                alwaysShowLabel = false,
+                label = { Text(stringResource(item.title), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = scheme.onPrimary,
                     indicatorColor = scheme.primary,
+                    selectedTextColor = scheme.onPrimaryContainer,
+                    unselectedTextColor = scheme.onPrimaryContainer.copy(alpha = 0.7f),
                     unselectedIconColor = scheme.onPrimaryContainer.copy(alpha = 0.7f)
                 )
             )
@@ -85,15 +88,15 @@ fun NavigationSideBar(
         contentColor = scheme.onSurfaceVariant,
         windowInsets = WindowInsets(0.dp)
     ) {
+        // Together in the middle: spread along a tall window they were far from one another
+        Spacer(modifier = Modifier.weight(1f))
         items.forEach { item ->
             val isSelected = item.route == currentRoute
             NavigationRailItem(
                 selected = isSelected,
                 onClick = { onItemClick(item.route) },
                 icon = { NavItemIcon(item) },
-                modifier = Modifier
-                    .padding(vertical = 12.dp)
-                    .weight(1f),
+                modifier = Modifier.padding(vertical = DiviShareDimens.SpacingMedium),
                 colors = NavigationRailItemDefaults.colors(
                     selectedIconColor = scheme.onPrimary,
                     indicatorColor = scheme.primary,
@@ -111,6 +114,7 @@ fun NavigationSideBar(
                 }
             )
         }
+        Spacer(modifier = Modifier.weight(1f))
     }
 }
 

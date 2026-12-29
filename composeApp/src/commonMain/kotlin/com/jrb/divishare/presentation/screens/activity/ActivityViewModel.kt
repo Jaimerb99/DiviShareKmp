@@ -27,7 +27,7 @@ class ActivityViewModel(
                 if (intent.groupId.isBlank() || intent.groupId == currentState.groupId) return
                 updateState { copy(groupId = intent.groupId, isLoading = true) }
                 groupRepository.observeGroup(intent.groupId)
-                    .onEach { group -> updateState { copy(creatorId = group?.createdById.orEmpty(), members = group?.members.orEmpty()) } }
+                    .onEach { group -> updateState { copy(creatorId = group?.createdById.orEmpty(), currency = group?.currency.orEmpty(), members = group?.members.orEmpty()) } }
                     .launchIn(viewModelScope)
                 settlementRepository.observeSettlements(intent.groupId)
                     .onEach { settlements -> updateState { copy(settlements = settlements.associateBy { it.id }) } }

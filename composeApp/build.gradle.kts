@@ -1,4 +1,6 @@
+import java.security.MessageDigest
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -8,22 +10,34 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
 
-    alias(libs.plugins.room)
+    alias(libs.plugins.room3)
     alias(libs.plugins.ksp)
 
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Exposes appVersionName (gradle.properties) to the shared code, so screens never hardcode the version
+// The web target is optional (gradle.properties: web=true|false, or -Pweb=false for one build)
+val webEnabled = providers.gradleProperty("web").map { it.toBoolean() }.getOrElse(true)
+
+// Values from gradle.properties exposed to the shared code as constants, so the version and the address of the server are
+// changed in one place and never written in Kotlin
 val generateAppVersion by tasks.registering {
+    fun prop(name: String) = providers.gradleProperty(name).get()
     val version = rootProject.extra["appVersionName"] as String
+    val environment = prop("apiEnvironment")
+    require(environment in setOf("local", "cloud")) { "apiEnvironment must be 'local' or 'cloud', found '$environment'" }
+    val apiUrl = prop(if (environment == "cloud") "apiUrlCloud" else "apiUrlLocal")
     val outputDir = layout.buildDirectory.dir("generated/appVersion")
     inputs.property("version", version)
+    inputs.property("apiUrl", apiUrl)
     outputs.dir(outputDir)
     doLast {
         val file = outputDir.get().asFile.resolve("com/jrb/divishare/AppVersion.kt")
         file.parentFile.mkdirs()
-        file.writeText("package com.jrb.divishare\n\n/** Generated from appVersionName in gradle.properties. */\nconst val APP_VERSION = \"$version\"\n")
+        file.writeText(
+            "package com.jrb.divishare\n\n/** Generated from gradle.properties. */\nconst val APP_VERSION = \"$version\"\n\n" +
+                "/** Address of the server, with the final slash. */\nconst val API_URL = \"$apiUrl\"\n"
+        )
     }
 }
 
@@ -60,6 +74,19 @@ kotlin {
 
     jvm("desktop")
 
+    if (webEnabled) {
+        @OptIn(ExperimentalWasmDsl::class)
+        wasmJs {
+            outputModuleName = "composeApp"
+            browser {
+                commonWebpackConfig {
+                    outputFileName = "composeApp.js"
+                }
+            }
+            binaries.executable()
+        }
+    }
+
     sourceSets {
         val desktopMain by getting
 
@@ -69,6 +96,7 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.work.runtime)
+            implementation(libs.sqlite.bundled)
         }
         commonMain.configure { kotlin.srcDir(generateAppVersion) }
         commonMain.dependencies {
@@ -92,8 +120,7 @@ kotlin {
             implementation(libs.material3)
             implementation(libs.compose.materialIconsExtended)
 
-            implementation(libs.androidx.room.runtime)
-            implementation(libs.sqlite.bundled)
+            implementation(libs.androidx.room3.runtime)
             api(libs.koin.core)
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
@@ -111,12 +138,29 @@ kotlin {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.ktor.client.java)
+            implementation(libs.sqlite.bundled)
             implementation(libs.webcam.capture)
             implementation(libs.webcam.driver.native)
         }
 
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+            implementation(libs.sqlite.bundled)
+        }
+
+        if (webEnabled) {
+            wasmJsMain {
+                languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop")
+                dependencies {
+                    implementation(libs.kotlinx.browser)
+                    implementation(libs.ktor.client.js)
+                    // The database of the browser: SQLite WASM in a Web Worker, kept in the private file system
+                    implementation(libs.sqlite.web)
+                    implementation(npm("sqlite-wasm-worker", file("sqlite-wasm-worker")))
+                    // The hours of each place in the world, which a browser does not give to kotlinx-datetime
+                    implementation(npm("@js-joda/timezone", "2.3.0"))
+                }
+            }
         }
 
         commonTest.dependencies {
@@ -133,13 +177,52 @@ compose.resources {
 
 dependencies {
     // Room compiler must be added per target (generated code lives in each target's build dir)
-    add("kspAndroid", libs.androidx.room.compiler)
-    add("kspIosSimulatorArm64", libs.androidx.room.compiler) // Apple Silicon iOS simulators
-    add("kspIosArm64", libs.androidx.room.compiler) // Real iOS devices
-    add("kspDesktop", libs.androidx.room.compiler) // JVM desktop
+    add("kspAndroid", libs.androidx.room3.compiler)
+    add("kspIosSimulatorArm64", libs.androidx.room3.compiler) // Apple Silicon iOS simulators
+    add("kspIosArm64", libs.androidx.room3.compiler) // Real iOS devices
+    add("kspDesktop", libs.androidx.room3.compiler) // JVM desktop
+    if (webEnabled) add("kspWasmJs", libs.androidx.room3.compiler) // Browser
 
     // Lets Android Studio render previews of shared code (the KMP library plugin has no debug variant)
     add("androidRuntimeClasspath", libs.compose.uiTooling)
+}
+
+// The web database needs the worker of AndroidX (scripts/fetch-sqlite-web-worker.sh downloads it once, see docs/WEB.md).
+// The check runs only when the web target is compiled, so the other platforms never need it.
+if (webEnabled) {
+    val checkSqliteWebWorker = tasks.register("checkSqliteWebWorker") {
+        val worker = layout.projectDirectory.file("sqlite-wasm-worker/worker.js")
+        doLast {
+            check(worker.asFile.exists()) {
+                "Falta composeApp/sqlite-wasm-worker/worker.js (el worker de SQLite para el navegador). " +
+                    "Ejecuta ./scripts/fetch-sqlite-web-worker.sh una vez y vuelve a compilar. Ver docs/WEB.md."
+            }
+        }
+    }
+    // Before compiling and before npm installs the worker package, so the message is this one and not an npm error
+    val needsWorker = setOf("compileKotlinWasmJs", "kotlinNpmInstall", "kotlinWasmNpmInstall")
+    tasks.matching { it.name in needsWorker }.configureEach { dependsOn(checkSqliteWebWorker) }
+    rootProject.tasks.matching { it.name in needsWorker }.configureEach { dependsOn(checkSqliteWebWorker) }
+
+    // The service worker (sw.js) keeps the files of the site to open it without a connection. Here it learns which ones they
+    // are, with a hash of each so that only what changes is downloaded again
+    tasks.matching { it.name == "wasmJsBrowserDistribution" }.configureEach {
+        val site = layout.buildDirectory.dir("dist/wasmJs/productionExecutable")
+        doLast {
+            val root = site.get().asFile
+            val worker = root.resolve("sw.js")
+            check(worker.exists()) { "No encuentro $worker: sin él la web no abriría sin conexión." }
+            val files = root.walkTopDown()
+                // emoji.ttf is only downloaded by those who need it (EmojiFont.wasmJs.kt)
+                .filter { it.isFile && it != worker && it.name != "emoji.ttf" && it.extension !in setOf("map", "txt") }
+                .sortedBy { it.path }
+                .joinToString(", ") { file ->
+                    val hash = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+                    "[\"${file.relativeTo(root).invariantSeparatorsPath}\", \"${hash.take(16)}\"]"
+                }
+            worker.writeText(worker.readLines().joinToString("\n") { if (it.startsWith("const FILES = ")) "const FILES = [$files];" else it })
+        }
+    }
 }
 
 compose.desktop {
@@ -181,6 +264,6 @@ compose.desktop {
     }
 }
 
-room {
+room3 {
     schemaDirectory("$projectDir/schemas")
 }

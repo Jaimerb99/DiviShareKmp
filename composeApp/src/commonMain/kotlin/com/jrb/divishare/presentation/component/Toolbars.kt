@@ -1,128 +1,127 @@
 package com.jrb.divishare.presentation.component
 
-import androidx.compose.material3.Surface
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jrb.divishare.domain.model.Profile
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.utils.thumbnailUrl
 import divishare.composeapp.generated.resources.Res
-import divishare.composeapp.generated.resources.add_project_button_desc
 import divishare.composeapp.generated.resources.back_desc
 import divishare.composeapp.generated.resources.ic_logo
 import divishare.composeapp.generated.resources.ic_users
 import divishare.composeapp.generated.resources.log_in
 import divishare.composeapp.generated.resources.logo_header_desc
 import divishare.composeapp.generated.resources.user_profile_desc
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val ToolbarPadding = 20.dp
+private val ToolbarPadding = 8.dp
+private val ToolbarActionSize = 48.dp
 private val ProfileAvatarSize = 32.dp
-private val AddButtonSize = 36.dp
 private const val AVATAR_THUMBNAIL_PX = 96
+private val SECOND_TAP = 400.milliseconds
 
-private fun Modifier.toolbarAction(onClick: () -> Unit): Modifier =
-    clip(RoundedCornerShape(DiviShareDimens.CornerRadiusSmall))
-        .clickable(role = Role.Button, onClick = onClick)
-
+/**
+ * The top of the screens with a tab bar. [title] says where one is; without it, the logo. The two sides are as wide, so
+ * what goes between them is in the middle.
+ */
 @Composable
 fun ToolBar(
     showBackButton: Boolean = false,
     onBackClick: () -> Unit = {},
-    onAddNewProject: () -> Unit,
     onProfileClick: () -> Unit,
     profile: Profile? = null,
-    ownAvatar: ByteArray? = null
+    ownAvatar: ByteArray? = null,
+    title: String? = null,
+    // Which one is on show, to know when it changes
+    screen: Any? = null
 ) {
     val profileDescription = stringResource(Res.string.user_profile_desc)
+    // The second of two quick taps on the arrow would close the next screen too
+    val changedAt = remember(showBackButton, screen) { TimeSource.Monotonic.markNow() }
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(ToolbarPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        modifier = Modifier.fillMaxWidth().padding(horizontal = DiviShareDimens.SpacingSmall, vertical = ToolbarPadding),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (showBackButton) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(Res.string.back_desc),
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .size(28.dp)
-                    .toolbarAction(onBackClick)
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(AddButtonSize)
-                    .toolbarAction(onAddNewProject)
-                    .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(Res.string.add_project_button_desc),
-                    tint = MaterialTheme.colorScheme.onPrimary
+        Box(modifier = Modifier.size(ToolbarActionSize)) {
+            if (showBackButton) {
+                IconButton(onClick = { if (changedAt.elapsedNow() > SECOND_TAP) onBackClick() }, modifier = Modifier.fillMaxSize()) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(Res.string.back_desc),
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+        }
+        Box(modifier = Modifier.weight(1f).padding(horizontal = DiviShareDimens.SpacingSmall), contentAlignment = Alignment.Center) {
+            if (title == null) {
+                Image(painter = painterResource(Res.drawable.ic_logo), contentDescription = stringResource(Res.string.logo_header_desc), colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary))
+            } else {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
                 )
             }
         }
-
-        Image(
-            painter = painterResource(Res.drawable.ic_logo),
-            contentDescription = stringResource(Res.string.logo_header_desc)
-        )
-
-        if (profile != null) {
-            ProfileAvatar(
-                name = profile.name,
-                colorKey = profile.id,
-                size = ProfileAvatarSize,
-                photo = ownAvatar ?: profile.avatarUrl?.let { thumbnailUrl(it, AVATAR_THUMBNAIL_PX) },
-                modifier = Modifier
-                    .semantics { contentDescription = profileDescription }
-                    .toolbarAction(onProfileClick)
-            )
-        } else {
-            Icon(
-                painter = painterResource(Res.drawable.ic_users),
-                contentDescription = profileDescription,
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.toolbarAction(onProfileClick)
-            )
+        IconButton(onClick = onProfileClick, modifier = Modifier.size(ToolbarActionSize)) {
+            if (profile != null) {
+                ProfileAvatar(
+                    name = profile.name,
+                    colorKey = profile.id,
+                    size = ProfileAvatarSize,
+                    photo = ownAvatar ?: profile.avatarUrl?.let { thumbnailUrl(it, AVATAR_THUMBNAIL_PX) },
+                    modifier = Modifier.semantics { contentDescription = profileDescription }
+                )
+            } else {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_users),
+                    contentDescription = profileDescription,
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
         }
     }
 }
@@ -138,7 +137,8 @@ fun LoginToolbar() {
     ) {
         Image(
             painter = painterResource(Res.drawable.ic_logo),
-            contentDescription = stringResource(Res.string.logo_header_desc)
+            contentDescription = stringResource(Res.string.logo_header_desc),
+            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
         )
         Text(
             text = stringResource(Res.string.log_in),
@@ -158,7 +158,7 @@ fun BackToolbar(
     respectStatusBar: Boolean = false
 ) {
     CenterAlignedTopAppBar(
-        title = { Text(text = title, style = MaterialTheme.typography.titleLarge) },
+        title = { Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(

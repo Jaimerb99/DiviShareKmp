@@ -11,8 +11,13 @@ data class Group(
     val createdAt: Long,
     val updatedAt: Long,
     val members: List<GroupMember> = emptyList(),
-    val syncState: SyncState = SyncState.SYNCED
+    val syncState: SyncState = SyncState.SYNCED,
+    // Put away by whoever uses the app: the others go on seeing it in their list
+    val isArchived: Boolean = false
 ) {
+    /** The parts are not all the same, so there is a usual split to offer. */
+    val hasUsualSplit: Boolean get() = members.filter { !it.hasLeft }.map { it.weight }.distinct().size > 1
+
     fun memberOf(userId: String): GroupMember? = members.firstOrNull { it.userId == userId }
 
     // Someone without an account is represented by the creator of the group
@@ -27,6 +32,10 @@ data class Group(
 
     fun canWaive(transfer: Transfer, userId: String?): Boolean = canActFor(transfer.toMemberId, userId)
 
+    /** Who is paid wants to see the money before the payment counts, and it is not them who registers it. */
+    fun mustConfirm(receiverId: String, userId: String?): Boolean =
+        members.firstOrNull { it.id == receiverId }?.reviewsPayments == true && !canActFor(receiverId, userId)
+
     // When the last registered person leaves, the group is deleted
     fun isLastRegisteredMember(userId: String?): Boolean =
         userId != null && members.count { !it.isGhost } == 1 && memberOf(userId) != null
@@ -39,7 +48,11 @@ data class GroupMember(
     val name: String,
     val accountDeleted: Boolean = false,
     val leftAt: Long? = null,
-    val avatarUrl: String? = null
+    val avatarUrl: String? = null,
+    // Their part of the usual split: 60 and 40, or 2 for a family and 1 for each of the others
+    val weight: Double = 1.0,
+    // Confirms the payments that others say they have made to them
+    val reviewsPayments: Boolean = false
 ) {
     val isGhost: Boolean get() = userId == null
     val hasLeft: Boolean get() = leftAt != null

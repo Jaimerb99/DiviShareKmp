@@ -10,12 +10,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 
-private val ButtonShape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall)
+/** The shape of every button with a text. */
+internal val ButtonShape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall)
 
 @Composable
 private fun DiviButton(
@@ -47,7 +49,8 @@ private fun DiviButton(
             text = text,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            fontSize = fontSize
+            fontSize = fontSize,
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -66,7 +69,7 @@ fun TextButtonBox(
     modifier: Modifier = Modifier,
     text: String,
     enabled: Boolean = true,
-    fontSize: Int = 20,
+    fontSize: Int = 16,
     onClick: () -> Unit
 ) {
     DiviButton(text = text, onClick = onClick, fontSize = fontSize.sp, modifier = modifier, enabled = enabled)

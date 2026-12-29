@@ -26,6 +26,7 @@ data class NewProjectUiState(
     val showManualAddSheet: Boolean = false,
     val showContactsSheet: Boolean = false,
     val showJoinSheet: Boolean = false,
+    val showImportSheet: Boolean = false,
     val showIconPicker: Boolean = false,
     val showCurrencyPicker: Boolean = false,
 
@@ -66,6 +67,7 @@ sealed class NewProjectUiIntent : BaseContract.UiIntent {
     data class SearchQueryChanged(val query: String) : NewProjectUiIntent()
 
     data object ClickCreate : NewProjectUiIntent()
+    data object ClickImport : NewProjectUiIntent()
     data object ClickJoinWithCode : NewProjectUiIntent()
 }
 

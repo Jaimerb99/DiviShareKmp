@@ -1,25 +1,9 @@
 package com.jrb.divishare.presentation.screens.settings
 
-import divishare.composeapp.generated.resources.illustration_deleted
-import divishare.composeapp.generated.resources.illustration_security
-import divishare.composeapp.generated.resources.settings_sync_indicator_hint
-import divishare.composeapp.generated.resources.settings_sync_indicator
-import divishare.composeapp.generated.resources.settings_continue
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ColorScheme
-import androidx.compose.ui.draw.clip
-import com.jrb.divishare.APP_VERSION
-import com.jrb.divishare.data.remote.config.ApiConfig
-import com.jrb.divishare.presentation.theme.paletteOf
-import com.jrb.divishare.presentation.theme.themeVariantOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,66 +18,97 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jrb.divishare.APP_VERSION
+import com.jrb.divishare.data.remote.config.ApiConfig
 import com.jrb.divishare.domain.model.ThemeMode
+import com.jrb.divishare.platform.rememberDeviceLock
 import com.jrb.divishare.presentation.component.CurrencySelector
 import com.jrb.divishare.presentation.component.CustomAlertDialog
+import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
+import com.jrb.divishare.presentation.component.FeedbackType
 import com.jrb.divishare.presentation.component.LocalBottomBarInset
+import com.jrb.divishare.presentation.component.NoticesControl
+import com.jrb.divishare.presentation.component.rememberNoticesControl
+import com.jrb.divishare.presentation.component.showFeedback
+import com.jrb.divishare.presentation.component.windowSize
 import com.jrb.divishare.presentation.theme.DiviShareDimens
+import com.jrb.divishare.presentation.theme.paletteOf
+import com.jrb.divishare.presentation.theme.themeVariantOf
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.ic_version
+import divishare.composeapp.generated.resources.illustration_deleted
+import divishare.composeapp.generated.resources.illustration_security
+import divishare.composeapp.generated.resources.notices_hint
+import divishare.composeapp.generated.resources.notices_test
+import divishare.composeapp.generated.resources.notices_title
+import divishare.composeapp.generated.resources.privacy_policy
 import divishare.composeapp.generated.resources.settings_account
 import divishare.composeapp.generated.resources.settings_change_password
 import divishare.composeapp.generated.resources.settings_change_password_confirm
 import divishare.composeapp.generated.resources.settings_change_password_hint
+import divishare.composeapp.generated.resources.settings_continue
 import divishare.composeapp.generated.resources.settings_currency
+import divishare.composeapp.generated.resources.settings_currency_hint
 import divishare.composeapp.generated.resources.settings_delete_account
 import divishare.composeapp.generated.resources.settings_delete_account_action
 import divishare.composeapp.generated.resources.settings_delete_account_confirm
 import divishare.composeapp.generated.resources.settings_delete_account_hint
-import divishare.composeapp.generated.resources.settings_currency_hint
-import divishare.composeapp.generated.resources.privacy_policy
 import divishare.composeapp.generated.resources.settings_legal
+import divishare.composeapp.generated.resources.settings_lock
+import divishare.composeapp.generated.resources.settings_lock_hint
 import divishare.composeapp.generated.resources.settings_preferences
-import divishare.composeapp.generated.resources.settings_privacy_hint
-import divishare.composeapp.generated.resources.settings_terms_hint
-import divishare.composeapp.generated.resources.terms_of_use
 import divishare.composeapp.generated.resources.settings_previous_names
 import divishare.composeapp.generated.resources.settings_previous_names_hint
+import divishare.composeapp.generated.resources.settings_privacy_hint
+import divishare.composeapp.generated.resources.settings_sync_indicator
+import divishare.composeapp.generated.resources.settings_sync_indicator_hint
+import divishare.composeapp.generated.resources.settings_terms_hint
 import divishare.composeapp.generated.resources.settings_theme
-import divishare.composeapp.generated.resources.settings_title
+import divishare.composeapp.generated.resources.settings_version
+import divishare.composeapp.generated.resources.terms_of_use
 import divishare.composeapp.generated.resources.theme_dark
 import divishare.composeapp.generated.resources.theme_dracula
-import divishare.composeapp.generated.resources.theme_paper
 import divishare.composeapp.generated.resources.theme_light
+import divishare.composeapp.generated.resources.theme_paper
 import divishare.composeapp.generated.resources.theme_system
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
-import divishare.composeapp.generated.resources.settings_version
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.remember
-import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
-import com.jrb.divishare.presentation.component.FeedbackType
-import com.jrb.divishare.presentation.component.showFeedback
-import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 private val ContentMaxWidth = 560.dp
@@ -120,13 +135,20 @@ fun SettingsScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        SettingsContent(state = state, onIntent = viewModel::sendIntent)
+        val scope = rememberCoroutineScope()
+        SettingsContent(
+            state = state,
+            onIntent = viewModel::sendIntent,
+            notices = rememberNoticesControl { text, type -> scope.launch { snackbarHostState.showFeedback(text, type) } }
+        )
         FeedbackSnackbarHost(snackbarHostState)
     }
 }
 
 @Composable
-private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent) -> Unit) {
+private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent) -> Unit, notices: NoticesControl) {
+    val deviceLock = rememberDeviceLock()
+    val lockReason = stringResource(Res.string.settings_lock)
     val uriHandler = LocalUriHandler.current
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -144,12 +166,6 @@ private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent)
                 ),
             verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingLarge)
         ) {
-            Text(
-                text = stringResource(Res.string.settings_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-
             SettingsSection(title = stringResource(Res.string.settings_preferences)) {
                 SettingsRow(
                     title = stringResource(Res.string.settings_currency),
@@ -174,22 +190,40 @@ private fun SettingsContent(state: SettingsUiState, onIntent: (SettingsUiIntent)
                 SettingsRow(
                     title = stringResource(Res.string.settings_previous_names),
                     hint = stringResource(Res.string.settings_previous_names_hint),
+                    checked = state.settings.showPreviousNames,
                     onClick = { onIntent(SettingsUiIntent.PreviousNamesToggled(!state.settings.showPreviousNames)) }
-                ) {
-                    Switch(
-                        checked = state.settings.showPreviousNames,
-                        onCheckedChange = { onIntent(SettingsUiIntent.PreviousNamesToggled(it)) }
-                    )
-                }
+                )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SettingsRow(
                     title = stringResource(Res.string.settings_sync_indicator),
                     hint = stringResource(Res.string.settings_sync_indicator_hint),
+                    checked = state.settings.showSyncIndicator,
                     onClick = { onIntent(SettingsUiIntent.SyncIndicatorToggled(!state.settings.showSyncIndicator)) }
-                ) {
-                    Switch(
-                        checked = state.settings.showSyncIndicator,
-                        onCheckedChange = { onIntent(SettingsUiIntent.SyncIndicatorToggled(it)) }
+                )
+                if (notices.isAvailable && !state.isLocalAccount) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsRow(
+                        title = stringResource(Res.string.notices_title),
+                        hint = stringResource(Res.string.notices_hint),
+                        checked = notices.isOn,
+                        enabled = !notices.isBusy,
+                        onClick = { notices.change(!notices.isOn) }
+                    )
+                    if (notices.isOn && notices.canTest) {
+                        TextButton(onClick = notices.test, enabled = !notices.isBusy, modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingSmall)) {
+                            Text(stringResource(Res.string.notices_test))
+                        }
+                    }
+                }
+                if (deviceLock != null) {
+                    // To turn it off it has to be them, or it would be of no use
+                    val toggle: () -> Unit = { deviceLock.ask(lockReason) { isThem -> if (isThem) onIntent(SettingsUiIntent.LockToggled(!state.settings.lockApp)) } }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsRow(
+                        title = lockReason,
+                        hint = stringResource(Res.string.settings_lock_hint),
+                        checked = state.settings.lockApp,
+                        onClick = toggle
                     )
                 }
             }
@@ -292,7 +326,7 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
     }
 }
 
-private val SwatchWidth = 72.dp
+private val SwatchMaxWidth = 96.dp
 private val SwatchHeight = 48.dp
 private val SwatchDotSize = 14.dp
 private val SwatchBarHeight = 6.dp
@@ -319,15 +353,18 @@ private fun ThemeModeRow(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     ) {
         Text(text = stringResource(Res.string.settings_theme), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium),
-            verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)
+            // With large letters the names do not fit four in a row
+            maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f || windowSize().width < 320.dp) 2 else 4,
+            horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall),
+            verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
         ) {
             listOf(ThemeMode.SYSTEM, opposite, ThemeMode.DRACULA, ThemeMode.PAPER).forEach { mode ->
                 ThemeSwatch(
                     label = stringResource(mode.label()),
                     palette = paletteOf(themeVariantOf(mode, systemIsDark)),
                     selected = mode == shown,
-                    onClick = { onSelect(mode) }
+                    onClick = { onSelect(mode) },
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -336,11 +373,12 @@ private fun ThemeModeRow(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
 
 // A miniature of the theme: its background with the accent and two surfaces, pressable
 @Composable
-private fun ThemeSwatch(label: String, palette: ColorScheme, selected: Boolean, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingExtraSmall)) {
+private fun ThemeSwatch(label: String, palette: ColorScheme, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingExtraSmall)) {
         Surface(
+            selected = selected,
             onClick = onClick,
-            modifier = Modifier.size(width = SwatchWidth, height = SwatchHeight),
+            modifier = Modifier.widthIn(max = SwatchMaxWidth).fillMaxWidth().height(SwatchHeight).semantics { contentDescription = label },
             shape = RoundedCornerShape(DiviShareDimens.CornerRadiusSmall),
             color = palette.background,
             border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
@@ -374,12 +412,18 @@ private fun SettingsRow(
     hint: String,
     onClick: () -> Unit,
     titleColor: Color = Color.Unspecified,
+    // For the ones that are turned on and off: the whole row does it, and it is read as a single thing
+    checked: Boolean? = null,
+    enabled: Boolean = true,
     trailing: @Composable (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .then(
+                if (checked == null) Modifier.clickable(onClick = onClick)
+                else Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = { onClick() })
+            )
             .padding(DiviShareDimens.SpacingMedium),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)
@@ -388,6 +432,7 @@ private fun SettingsRow(
             Text(text = title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = titleColor)
             Text(text = hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (checked != null) Switch(checked = checked, onCheckedChange = null, enabled = enabled)
         trailing?.invoke()
     }
 }

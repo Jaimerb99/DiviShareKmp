@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.Preferences
 import com.jrb.divishare.data.datasource.local.preferences.DATA_STORE_FILE_NAME
 import com.jrb.divishare.contacts.IosContactsReader
 import com.jrb.divishare.data.datasource.local.preferences.createDataStore
+import com.jrb.divishare.data.datasource.local.secure.KeychainSecretStore
+import com.jrb.divishare.data.datasource.local.secure.SecretStore
 import com.jrb.divishare.data.sync.BackgroundSync
 import com.jrb.divishare.domain.repo.ContactsReader
 import com.jrb.divishare.sync.BgTaskBackgroundSync
@@ -19,6 +21,7 @@ import platform.Foundation.NSUserDomainMask
 val dbModuleiOS = module {
 
     single<ContactsReader> { IosContactsReader() }
+    single<SecretStore> { KeychainSecretStore() }
     single<BackgroundSync> { BgTaskBackgroundSync() }
     single<DataStore<Preferences>> {
         createDataStore(

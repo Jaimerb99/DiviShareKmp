@@ -1,7 +1,5 @@
 package com.jrb.divishare.presentation.screens.calculator
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,8 +19,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -34,7 +34,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,13 +45,16 @@ import com.jrb.divishare.presentation.component.CurrencySelector
 import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
 import com.jrb.divishare.presentation.component.FeedbackType
 import com.jrb.divishare.presentation.component.LocalBottomBarInset
+import com.jrb.divishare.presentation.component.fieldName
 import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.theme.DiviShareDimens
+import com.jrb.divishare.utils.asWrittenHere
 import com.jrb.divishare.utils.formatCents
 import com.jrb.divishare.utils.formatDecimal
 import com.jrb.divishare.utils.formatMillisDateOnly
 import com.jrb.divishare.utils.toCents
 import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.amount_label
 import divishare.composeapp.generated.resources.calculator_amount
 import divishare.composeapp.generated.resources.calculator_converted
 import divishare.composeapp.generated.resources.calculator_loading
@@ -63,17 +65,14 @@ import divishare.composeapp.generated.resources.calculator_rate_title
 import divishare.composeapp.generated.resources.calculator_rate_value
 import divishare.composeapp.generated.resources.calculator_retry
 import divishare.composeapp.generated.resources.calculator_swap_desc
-import divishare.composeapp.generated.resources.calculator_title
 import divishare.composeapp.generated.resources.calculator_updated
-import divishare.composeapp.generated.resources.ic_interchange
 import divishare.composeapp.generated.resources.value_unavailable
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 private val ContentMaxWidth = 560.dp
-private val SwapButtonSize = 44.dp
+private val SwapButtonSize = 48.dp
 private const val RATE_DECIMALS = 4
 private const val SMALL_RATE_DECIMALS = 6
 private const val SMALL_RATE_LIMIT = 0.01
@@ -118,11 +117,6 @@ private fun CalculatorContent(state: CalculatorUiState, onIntent: (CalculatorUiI
                 ),
             verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingLarge)
         ) {
-            Text(
-                text = stringResource(Res.string.calculator_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
             ConversionCard(state = state, onIntent = onIntent)
             RateInfo(state = state, onRetry = { onIntent(CalculatorUiIntent.LoadRates) })
         }
@@ -191,7 +185,7 @@ private fun CurrencyRow(selector: @Composable () -> Unit, value: @Composable Row
 @Composable
 private fun AmountInput(value: String, onValueChange: (String) -> Unit) {
     BasicTextField(
-        value = value,
+        value = value.asWrittenHere(),
         onValueChange = { if (it.matches(AmountRegex)) onValueChange(it.replace(',', '.')) },
         singleLine = true,
         textStyle = MaterialTheme.typography.headlineMedium.copy(
@@ -201,7 +195,7 @@ private fun AmountInput(value: String, onValueChange: (String) -> Unit) {
         ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.onPrimaryContainer),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().fieldName(stringResource(Res.string.amount_label))
     )
 }
 
@@ -209,14 +203,17 @@ private fun AmountInput(value: String, onValueChange: (String) -> Unit) {
 private fun SwapDivider(onClick: () -> Unit) {
     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
         HorizontalDivider(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = DIVIDER_ALPHA))
-        Image(
-            painter = painterResource(Res.drawable.ic_interchange),
-            contentDescription = stringResource(Res.string.calculator_swap_desc),
-            modifier = Modifier
-                .size(SwapButtonSize)
-                .clip(CircleShape)
-                .clickable(onClick = onClick)
-        )
+        Surface(
+            onClick = onClick,
+            modifier = Modifier.size(SwapButtonSize),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.primary
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.SwapVert, contentDescription = stringResource(Res.string.calculator_swap_desc))
+            }
+        }
     }
 }
 

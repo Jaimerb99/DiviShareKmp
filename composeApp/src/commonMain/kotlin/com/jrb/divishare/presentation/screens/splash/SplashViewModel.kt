@@ -8,7 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-private const val SPLASH_DELAY_MS = 1500L
+private const val SPLASH_DELAY_MS = 700L
 
 class SplashViewModel(
     private val getInitialDestinationUseCase: GetInitialDestinationUseCase

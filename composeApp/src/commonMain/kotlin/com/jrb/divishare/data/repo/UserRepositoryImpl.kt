@@ -1,5 +1,11 @@
 package com.jrb.divishare.data.repo
 
+import com.jrb.divishare.domain.model.GoogleStart
+import com.jrb.divishare.domain.model.GoogleReturn
+import com.jrb.divishare.domain.model.GoogleResult
+import com.jrb.divishare.data.remote.dto.GoogleStartRequestDto
+import com.jrb.divishare.data.remote.dto.GoogleFinishRequestDto
+import com.jrb.divishare.data.remote.safePublicCall
 import com.jrb.divishare.data.remote.dto.VerifyPinRequestDto
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
@@ -61,13 +67,39 @@ class UserRepositoryImpl(
 
         return when (result) {
             is DiviResult.Error -> result
-            is DiviResult.Success -> {
-                // Signing in ends the local mode: what was done on the device is kept aside to be uploaded
-                if (sessionLocalDataSource.isLocalAccount()) uploader.keepForUpload()
-                persistSession(email, result.data)
+            is DiviResult.Success -> openSession(email, result.data)
+        }
+    }
+
+    private suspend fun openSession(email: String, response: AuthResponseDto): DiviResult<String> {
+        // Signing in ends the local mode: what was done on the device is kept aside to be uploaded
+        val wasLocal = sessionLocalDataSource.isLocalAccount()
+        if (wasLocal) uploader.keepForUpload()
+        // A session that the server closed leaves its groups on the device: they are not for whoever signs in next
+        val previousUserId = sessionLocalDataSource.getLastUserId()
+        if (!wasLocal && previousUserId != null && previousUserId != response.userId) outbox.exclusive { groupDao.deleteAll() }
+        return persistSession(email, response)
+    }
+
+    override suspend fun canUseGoogle(): Boolean =
+        (safeApiCall { authRemoteDataSource.googleStatus() } as? DiviResult.Success)?.data?.enabled == true
+
+    override suspend fun startGoogle(returnTo: String): DiviResult<GoogleStart> =
+        safeApiCall { authRemoteDataSource.startGoogle(GoogleStartRequestDto(returnTo)) }.map { GoogleStart(it.url, it.ticket) }
+
+    override suspend fun finishGoogle(back: GoogleReturn, password: String?): DiviResult<GoogleResult> {
+        val deviceId = sessionLocalDataSource.getOrCreateDeviceId()
+        val request = GoogleFinishRequestDto(back.ticket, back.code, deviceId, password)
+        return when (val result = safePublicCall { authRemoteDataSource.finishGoogle(request) }) {
+            is DiviResult.Error -> result
+            is DiviResult.Success -> with(result.data) {
+                if (needsPassword) DiviResult.Success(GoogleResult.PasswordNeeded(email))
+                else openSession(email, AuthResponseDto(success, message, userId, token, refreshToken)).map { GoogleResult.SignedIn }
             }
         }
     }
+
+    override suspend fun takeExpiredSession(): String? = sessionLocalDataSource.takeExpiredEmail()
 
     override suspend fun logout() {
         // Best effort: the local session is cleared even when the server cannot be reached
@@ -82,7 +114,7 @@ class UserRepositoryImpl(
         sessionLocalDataSource.clearSession()
         bearerTokenCache.clear()
         // The cache belongs to the account: expenses and settlements go with the groups (cascade)
-        groupDao.deleteAll()
+        outbox.exclusive { groupDao.deleteAll() }
     }
 
     override suspend fun deleteAccount(): DiviResult<Unit> =
@@ -98,7 +130,7 @@ class UserRepositoryImpl(
         }
 
     override suspend fun confirmRegistration(email: String, pin: String): DiviResult<String> =
-        safeApiCall { authRemoteDataSource.register(ConfirmRegistrationRequestDto(email = email, pin = pin)) }
+        safePublicCall { authRemoteDataSource.register(ConfirmRegistrationRequestDto(email = email, pin = pin)) }
             .map { it.message }
 
     override suspend fun createLocalAccount(name: String, email: String) {
@@ -116,7 +148,7 @@ class UserRepositoryImpl(
             .map { it.message }
 
     override suspend fun verifyRecoveryPin(email: String, pin: String): DiviResult<String> =
-        safeApiCall { authRemoteDataSource.verifyPin(VerifyPinRequestDto(email = email, pin = pin)) }.map { it.message }
+        safePublicCall { authRemoteDataSource.verifyPin(VerifyPinRequestDto(email = email, pin = pin)) }.map { it.message }
 
     override suspend fun resetPassword(email: String, pin: String, newPassword: String): DiviResult<String> =
         safeApiCall {

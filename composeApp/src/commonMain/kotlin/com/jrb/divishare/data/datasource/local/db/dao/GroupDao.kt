@@ -1,9 +1,9 @@
 package com.jrb.divishare.data.datasource.local.db.dao
 
-import androidx.room.Dao
-import androidx.room.Query
-import androidx.room.Transaction
-import androidx.room.Upsert
+import androidx.room3.Dao
+import androidx.room3.Query
+import androidx.room3.Transaction
+import androidx.room3.Upsert
 import com.jrb.divishare.data.datasource.local.db.entity.GroupEntity
 import com.jrb.divishare.data.datasource.local.db.entity.GroupMemberEntity
 import com.jrb.divishare.data.datasource.local.db.entity.GroupWithMembers
@@ -38,8 +38,24 @@ interface GroupDao {
     @Query("UPDATE group_table SET syncState = :syncState WHERE id = :groupId")
     suspend fun setSyncState(groupId: String, syncState: Int)
 
+    @Query("UPDATE group_table SET isArchived = :isArchived, syncState = :syncState WHERE id = :groupId")
+    suspend fun setArchived(groupId: String, isArchived: Boolean, syncState: Int)
+
+    @Query("UPDATE group_member_table SET weight = :weight WHERE id = :memberId")
+    suspend fun setWeight(memberId: String, weight: Double)
+
+    @Query("UPDATE group_member_table SET reviewsPayments = :reviews WHERE groupId = :groupId AND userId = :userId")
+    suspend fun setReviewsPayments(groupId: String, userId: String, reviews: Boolean)
+
     @Query("SELECT id FROM group_table")
     suspend fun ids(): List<String>
+
+    @Query("SELECT revision FROM synced_group_table WHERE groupId = :groupId")
+    suspend fun syncedRevision(groupId: String): String?
+
+    // Nothing when the group has gone meanwhile
+    @Query("INSERT OR REPLACE INTO synced_group_table (groupId, revision) SELECT id, :revision FROM group_table WHERE id = :groupId")
+    suspend fun setSyncedRevision(groupId: String, revision: String)
 
     @Query("DELETE FROM group_table")
     suspend fun deleteAll()
@@ -52,9 +68,11 @@ interface GroupDao {
         members: List<GroupMemberEntity>,
         protectedIds: Set<String> = emptySet()
     ) {
-        val fresh = groups.filter { it.id !in protectedIds }
+        // One that is not on the device any more (signing out empties it) has nothing to protect
+        val kept = protectedIds intersect ids().toSet()
+        val fresh = groups.filter { it.id !in kept }
         val freshIds = fresh.map { it.id }
-        deleteGroupsNotIn(freshIds + protectedIds)
+        deleteGroupsNotIn(freshIds + kept)
         upsertGroups(fresh)
         deleteMembersOf(freshIds)
         upsertMembers(members.filter { it.groupId in freshIds })

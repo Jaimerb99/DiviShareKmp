@@ -12,7 +12,9 @@ data class SettlementDto(
     val method: String,
     val createdAt: Long,
     val updatedAt: Long,
-    val deletedAt: Long? = null
+    val deletedAt: Long? = null,
+    val isPending: Boolean = false,
+    val closedAt: Long? = null
 )
 
 @Serializable

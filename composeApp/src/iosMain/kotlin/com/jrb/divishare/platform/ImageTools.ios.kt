@@ -11,6 +11,8 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
+import platform.CoreGraphics.CGContextRotateCTM
+import platform.CoreGraphics.CGContextTranslateCTM
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.NSData
@@ -30,16 +32,17 @@ import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
 import platform.darwin.NSObject
 import platform.posix.memcpy
+import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
 
 private const val QUALITY_SCALE = 100.0
 private const val ORIGINAL_QUALITY = 0.9
 
-private fun ByteArray.toNSData(): NSData =
+internal fun ByteArray.toNSData(): NSData =
     if (isEmpty()) NSData() else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 
-private fun NSData.toByteArray(): ByteArray {
+internal fun NSData.toByteArray(): ByteArray {
     val result = ByteArray(length.toInt())
     if (result.isNotEmpty()) result.usePinned { memcpy(it.addressOf(0), bytes, length) }
     return result
@@ -60,6 +63,24 @@ actual fun compressImage(source: ByteArray, maxSide: Int, quality: Int): ByteArr
         image.drawInRect(CGRectMake(0.0, 0.0, width * scale, height * scale))
     }
     return UIImageJPEGRepresentation(redrawn, quality / QUALITY_SCALE)?.toByteArray()
+}
+
+actual fun rotateImage(source: ByteArray, quarters: Int, quality: Int): ByteArray? {
+    val image = UIImage(data = source.toNSData()) ?: return null
+    val (width, height) = image.size.useContents { width to height }
+    if (width <= 0.0 || height <= 0.0) return null
+    val isOnItsSide = quarters % 2 != 0
+    val target = if (isOnItsSide) CGSizeMake(height, width) else CGSizeMake(width, height)
+
+    val format = UIGraphicsImageRendererFormat.defaultFormat().apply { this.scale = 1.0 }
+    val turned = UIGraphicsImageRenderer(size = target, format = format).imageWithActions { renderer ->
+        val context = renderer?.CGContext
+        // Turned around the middle of the new picture
+        CGContextTranslateCTM(context, (if (isOnItsSide) height else width) / 2, (if (isOnItsSide) width else height) / 2)
+        CGContextRotateCTM(context, quarters * PI / 2)
+        image.drawInRect(CGRectMake(-width / 2, -height / 2, width, height))
+    }
+    return UIImageJPEGRepresentation(turned, quality / QUALITY_SCALE)?.toByteArray()
 }
 
 @Composable
@@ -86,14 +107,15 @@ private class IosImagePicker(onPicked: (ByteArray) -> Unit) : ImagePicker {
         controller.delegate = pickerDelegate
         topViewController()?.presentViewController(controller, animated = true, completion = null)
     }
+}
 
-    private fun topViewController(): UIViewController? {
-        val scene = UIApplication.sharedApplication.connectedScenes.firstOrNull { it is UIWindowScene } as? UIWindowScene
-        val keyWindow = scene?.windows?.firstOrNull { (it as? UIWindow)?.isKeyWindow() == true } as? UIWindow
-        var top = keyWindow?.rootViewController
-        while (top?.presentedViewController != null) top = top.presentedViewController
-        return top
-    }
+/** Whatever is on top: a picker or a share sheet can only be presented over it. */
+internal fun topViewController(): UIViewController? {
+    val scene = UIApplication.sharedApplication.connectedScenes.firstOrNull { it is UIWindowScene } as? UIWindowScene
+    val keyWindow = scene?.windows?.firstOrNull { (it as? UIWindow)?.isKeyWindow() == true } as? UIWindow
+    var top = keyWindow?.rootViewController
+    while (top?.presentedViewController != null) top = top.presentedViewController
+    return top
 }
 
 private class PickerDelegate(

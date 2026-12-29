@@ -1,0 +1,31 @@
+package com.jrb.divishare.data.remote.dto
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class PushKeyDto(val publicKey: String)
+
+@Serializable
+data class RegisterPushRequestDto(val deviceId: String, val address: String, val publicKey: String, val authSecret: String)
+
+@Serializable
+data class PushDeviceRequestDto(val deviceId: String)
+
+@Serializable
+data class NoticeDto(val title: String, val body: String, val groupId: String)
+
+@Serializable
+data class NoticesDto(val lastId: Long, val items: List<NoticeDto> = emptyList())
+
+@Serializable
+data class RemindRequestDto(val memberId: String)
+
+@Serializable
+data class RecurringExpenseDto(
+    val id: String,
+    val paidById: String,
+    val description: String,
+    val amount: Double,
+    val period: String,
+    val nextAt: Long
+)

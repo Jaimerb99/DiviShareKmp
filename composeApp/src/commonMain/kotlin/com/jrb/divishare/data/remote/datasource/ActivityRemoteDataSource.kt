@@ -12,9 +12,11 @@ import io.ktor.client.request.parameter
 
 class ActivityRemoteDataSource(private val client: HttpClient) {
 
-    suspend fun getActivity(groupId: String, page: Int): PaginatedResponseDto<ActivityLogDto> =
+    suspend fun getActivity(groupId: String, page: Int, entityId: String? = null): PaginatedResponseDto<ActivityLogDto> =
         client.get(ApiRoutes.activityLogs(groupId)) {
             parameter("page", page)
             parameter("limit", PAGE_SIZE)
+            // Only what has happened to one expense
+            if (entityId != null) parameter("entityId", entityId)
         }.ensureSuccess().body()
 }

@@ -1,5 +1,6 @@
 package com.jrb.divishare.presentation.component
 
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -59,7 +60,7 @@ fun InitialAvatar(
     ) {
         Text(
             text = initialOf(name),
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = (size.value * INITIAL_TEXT_RATIO).sp),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = (size * INITIAL_TEXT_RATIO).asLetters(), lineHeight = TextUnit.Unspecified),
             fontWeight = FontWeight.Bold,
             color = Color.White
         )

@@ -11,53 +11,63 @@ import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.FilterMipmap
+import org.jetbrains.skia.FilterMode
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.MipmapMode
+import org.jetbrains.skia.Rect
+import org.jetbrains.skia.Surface
 import java.awt.FileDialog
 import java.awt.Frame
-import java.awt.RenderingHints
-import java.awt.image.BufferedImage
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import javax.imageio.IIOImage
-import javax.imageio.ImageIO
-import javax.imageio.ImageWriteParam
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-private const val QUALITY_SCALE = 100f
 private val ImageExtensions = setOf("jpg", "jpeg", "png", "webp", "bmp", "gif")
 
-actual fun compressImage(source: ByteArray, maxSide: Int, quality: Int): ByteArray? {
-    val original = runCatching { ImageIO.read(ByteArrayInputStream(source)) }.getOrNull() ?: return null
+// Skia (the same engine that draws the app) decodes, scales and encodes the picture; no other library is needed
+actual fun compressImage(source: ByteArray, maxSide: Int, quality: Int): ByteArray? =
+    // JPEG has no transparency: the picture is drawn over white
+    redraw(source, maxSide)?.encodeToData(EncodedImageFormat.JPEG, quality)?.bytes
+
+actual fun rotateImage(source: ByteArray, quarters: Int, quality: Int): ByteArray? {
+    val original = runCatching { Image.makeFromEncoded(source) }.getOrNull() ?: return null
+    val width = original.width.toFloat()
+    val height = original.height.toFloat()
+    val isOnItsSide = quarters % 2 != 0
+    val surface = if (isOnItsSide) Surface.makeRasterN32Premul(original.height, original.width) else Surface.makeRasterN32Premul(original.width, original.height)
+    surface.canvas.apply {
+        clear(WHITE)
+        // Turned around the middle of the new picture
+        translate(surface.width / 2f, surface.height / 2f)
+        rotate(quarters * 90f)
+        drawImage(original, -width / 2, -height / 2)
+    }
+    return surface.makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG, quality)?.bytes
+}
+
+private fun redraw(source: ByteArray, maxSide: Int): Image? {
+    val original = runCatching { Image.makeFromEncoded(source) }.getOrNull() ?: return null
 
     val scale = min(1.0, maxSide.toDouble() / max(original.width, original.height))
     val width = max(1, (original.width * scale).roundToInt())
     val height = max(1, (original.height * scale).roundToInt())
 
-    // JPEG has no transparency: the picture is drawn over white in an RGB image
-    val scaled = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
-    scaled.createGraphics().apply {
-        setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
-        color = java.awt.Color.WHITE
-        fillRect(0, 0, width, height)
-        drawImage(original, 0, 0, width, height, null)
-        dispose()
-    }
-
-    val writer = ImageIO.getImageWritersByFormatName("jpeg").next()
-    val params = writer.defaultWriteParam.apply {
-        compressionMode = ImageWriteParam.MODE_EXPLICIT
-        compressionQuality = quality / QUALITY_SCALE
-    }
-    return ByteArrayOutputStream().use { output ->
-        ImageIO.createImageOutputStream(output).use { stream ->
-            writer.output = stream
-            writer.write(null, IIOImage(scaled, null, null), params)
-        }
-        writer.dispose()
-        output.toByteArray()
-    }
+    val surface = Surface.makeRasterN32Premul(width, height)
+    surface.canvas.clear(WHITE)
+    surface.canvas.drawImageRect(
+        original,
+        Rect.makeWH(original.width.toFloat(), original.height.toFloat()),
+        Rect.makeWH(width.toFloat(), height.toFloat()),
+        FilterMipmap(FilterMode.LINEAR, MipmapMode.NONE),
+        null,
+        true
+    )
+    return surface.makeImageSnapshot()
 }
+
+private const val WHITE = 0xFFFFFFFF.toInt()
 
 @Composable
 actual fun rememberImagePicker(onImagePicked: (ByteArray) -> Unit): ImagePicker {

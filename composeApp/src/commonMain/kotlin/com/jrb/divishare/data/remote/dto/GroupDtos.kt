@@ -19,6 +19,9 @@ data class GroupDto(
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long? = null,
+    // Changes when anything of the group does. Null with an older server
+    val revision: String? = null,
+    val isArchived: Boolean = false,
     val members: List<GroupMemberDto> = emptyList()
 )
 
@@ -31,6 +34,8 @@ data class GroupMemberDto(
     val accountDeleted: Boolean = false,
     val leftAt: Long? = null,
     val avatarUrl: String? = null,
+    val weight: Double = 1.0,
+    val reviewsPayments: Boolean = false,
     val updatedAt: Long,
     val deletedAt: Long? = null
 )
@@ -40,7 +45,8 @@ data class CreateMemberRequestDto(
     val userId: String?,
     val name: String,
     // Chosen here so what is queued while offline already points at the member the server will have
-    val id: String? = null
+    val id: String? = null,
+    val weight: Double? = null
 )
 
 @Serializable
@@ -56,8 +62,16 @@ data class CreateGroupRequestDto(
 @Serializable
 data class UpdateGroupRequestDto(
     val name: String,
-    val icon: String
+    val icon: String,
+    // The usual split: member id -> weight. Null leaves it as it was
+    val weights: Map<String, Double>? = null
 )
+
+@Serializable
+data class ArchiveGroupRequestDto(val isArchived: Boolean)
+
+@Serializable
+data class PaymentReviewRequestDto(val reviewsPayments: Boolean)
 
 @Serializable
 data class AddGroupMembersRequestDto(
@@ -95,5 +109,6 @@ data class ClaimableMemberDto(
 @Serializable
 data class JoinGroupRequestDto(
     val code: String,
-    val claimMemberId: String? = null
+    val claimMemberId: String? = null,
+    val reviewsPayments: Boolean = false
 )

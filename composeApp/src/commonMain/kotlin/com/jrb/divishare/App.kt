@@ -1,8 +1,11 @@
 package com.jrb.divishare
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -16,6 +19,7 @@ import com.jrb.divishare.data.sync.LiveUpdateClient
 import com.jrb.divishare.domain.model.ThemeMode
 import com.jrb.divishare.domain.repo.SettingsRepository
 import com.jrb.divishare.platform.SystemBarsStyle
+import com.jrb.divishare.presentation.component.AppLock
 import com.jrb.divishare.presentation.component.ProvideRootImeHeight
 import com.jrb.divishare.presentation.component.clearFocusOnTap
 import com.jrb.divishare.presentation.navigation.AppNavigation
@@ -30,11 +34,15 @@ fun App(settingsRepository: SettingsRepository = koinInject()) {
     val themeModeFlow = remember(settingsRepository) {
         settingsRepository.observeSettings().map { it.themeMode }.distinctUntilChanged()
     }
+    val lockFlow = remember(settingsRepository) { settingsRepository.observeSettings().map { it.lockApp }.distinctUntilChanged() }
+    // Null for the moment it takes to be read: nothing is shown until it is known whether it has to be hidden
+    val lockApp by lockFlow.collectAsState(initial = null)
     val themeMode by themeModeFlow.collectAsState(initial = ThemeMode.SYSTEM)
     DiviShareTheme(variant = themeVariantOf(themeMode, systemIsDark = isSystemInDarkTheme())) {
         SystemBarsStyle(isDark = DiviShareTheme.isDark, followSystem = themeMode == ThemeMode.SYSTEM)
         KeepUpToDate()
-        ProvideRootImeHeight { Box(modifier = Modifier.fillMaxSize().clearFocusOnTap()) { AppNavigation() } }
+        ProvideRootImeHeight { // Everything ends above the keyboard, so what is being written is never behind it
+            Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding().clearFocusOnTap()) { lockApp?.let { isOn -> AppLock(isOn) { AppNavigation() } } } }
     }
 }
 

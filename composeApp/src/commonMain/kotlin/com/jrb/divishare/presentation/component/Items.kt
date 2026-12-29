@@ -3,7 +3,8 @@ package com.jrb.divishare.presentation.component
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,10 +16,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -30,6 +33,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.PersonRemove
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,21 +41,28 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -63,28 +74,24 @@ import com.jrb.divishare.domain.model.SyncState
 import com.jrb.divishare.presentation.screens.newproject.SelectableContact
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.presentation.theme.DiviShareTheme
+import com.jrb.divishare.utils.asWrittenHere
 import com.jrb.divishare.utils.thumbnailUrl
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.amount_label
-import divishare.composeapp.generated.resources.cancel
-import divishare.composeapp.generated.resources.confirm_desc
 import divishare.composeapp.generated.resources.contact_account_label
 import divishare.composeapp.generated.resources.contact_selected_desc
 import divishare.composeapp.generated.resources.contact_unselected_desc
-import divishare.composeapp.generated.resources.create_new_desc
-import divishare.composeapp.generated.resources.delete_desc
+import divishare.composeapp.generated.resources.delete_expense
+import divishare.composeapp.generated.resources.expense_name_hint
 import divishare.composeapp.generated.resources.expense_name_label
 import divishare.composeapp.generated.resources.ic_add_contact
 import divishare.composeapp.generated.resources.ic_arrow
-import divishare.composeapp.generated.resources.ic_balance_split
-import divishare.composeapp.generated.resources.ic_cancel
 import divishare.composeapp.generated.resources.ic_checkbox_checked
 import divishare.composeapp.generated.resources.ic_checkbox_unchecked
 import divishare.composeapp.generated.resources.ic_delete
-import divishare.composeapp.generated.resources.ic_ok_accept
 import divishare.composeapp.generated.resources.ic_users
 import divishare.composeapp.generated.resources.remove_participant_desc
-import divishare.composeapp.generated.resources.share_equally
+import divishare.composeapp.generated.resources.save_expense
 import divishare.composeapp.generated.resources.sync_failed_desc
 import divishare.composeapp.generated.resources.sync_pending_desc
 import divishare.composeapp.generated.resources.view_details_desc
@@ -145,17 +152,18 @@ private fun SelectionCheckbox(
 }
 
 @Composable
-private fun NumberField(
+internal fun NumberField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     editable: Boolean = true,
-    textStyle: TextStyle = MaterialTheme.typography.labelMedium
+    textStyle: TextStyle = MaterialTheme.typography.labelMedium,
+    name: String? = null
 ) {
     val scheme = MaterialTheme.colorScheme
     val textColor = if (editable) scheme.onSurface else scheme.onSurfaceVariant
 
-    val field = rememberFieldValue(value)
+    val field = rememberFieldValue(value.asWrittenHere())
 
     BasicTextField(
         value = field.value,
@@ -166,11 +174,15 @@ private fun NumberField(
         cursorBrush = SolidColor(textColor),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = modifier
+            .fieldName(name)
             .background(
                 color = if (editable) scheme.surface else scheme.onPrimaryContainer.copy(alpha = 0.08f),
                 shape = NumberFieldShape
             )
-            .padding(vertical = DiviShareDimens.SpacingExtraSmall)
+            .border(1.dp, if (editable) scheme.outlineVariant else Color.Transparent, NumberFieldShape)
+            .padding(vertical = DiviShareDimens.SpacingExtraSmall),
+        // In the middle however tall the field is
+        decorationBox = { field -> Box(contentAlignment = Alignment.Center, propagateMinConstraints = true) { Box(contentAlignment = Alignment.Center) { field() } } }
     )
 }
 
@@ -181,6 +193,7 @@ private fun NumberWithUnit(
     fieldWidth: Dp,
     unit: String,
     editable: Boolean,
+    name: String,
     modifier: Modifier = Modifier
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -189,8 +202,9 @@ private fun NumberWithUnit(
             onValueChange = onValueChange,
             editable = editable,
             modifier = Modifier
-                .width(fieldWidth)
-                .height(28.dp)
+                .width(fieldWidth.withLetters)
+                .heightIn(min = 28.dp),
+            name = "$name, $unit"
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(text = unit, style = MaterialTheme.typography.labelMedium)
@@ -205,7 +219,11 @@ private fun NumberWithUnit(
 fun ProjectItem(
     projectName: String,
     icon: DrawableResource,
-    onProjectClick: () -> Unit
+    onProjectClick: () -> Unit,
+    // What the person owes or is owed there
+    detail: String? = null,
+    // Quieter, for the ones beside the group that is open
+    isDimmed: Boolean = false
 ) {
     val scheme = MaterialTheme.colorScheme
 
@@ -213,8 +231,8 @@ fun ProjectItem(
         onClick = onProjectClick,
         modifier = Modifier.fillMaxWidth(),
         shape = CardShape,
-        color = scheme.primary,
-        contentColor = scheme.onPrimary
+        color = if (isDimmed) scheme.primaryContainer else scheme.primary,
+        contentColor = if (isDimmed) scheme.onPrimaryContainer else scheme.onPrimary
     ) {
         Row(
             modifier = Modifier.padding(DiviShareDimens.SpacingMedium),
@@ -234,15 +252,22 @@ fun ProjectItem(
                         .fillMaxSize()
                 )
             }
-            Text(
-                text = projectName,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+            Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = DiviShareDimens.SpacingMedium)
-            )
-            Icon(painter = painterResource(Res.drawable.ic_arrow), contentDescription = null)
+            ) {
+                Text(
+                    text = projectName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (detail != null) Text(text = detail, style = MaterialTheme.typography.bodyMedium)
+            }
+            // Only an ornament: with large letters its room is for the name
+            if (LocalDensity.current.fontScale <= LARGE_LETTERS) Icon(painter = painterResource(Res.drawable.ic_arrow), contentDescription = null)
         }
     }
 }
@@ -340,14 +365,14 @@ fun ParticipantActionBox(
 
     Surface(
         onClick = onClick,
-        modifier = modifier.height(110.dp),
+        modifier = modifier.heightIn(min = 110.dp),
         shape = CardShape,
         color = scheme.primaryContainer,
         contentColor = scheme.onPrimaryContainer,
         border = BorderStroke(1.5.dp, scheme.primary)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth().padding(vertical = DiviShareDimens.SpacingMedium, horizontal = DiviShareDimens.SpacingExtraSmall),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -355,7 +380,7 @@ fun ParticipantActionBox(
             Spacer(modifier = Modifier.height(DiviShareDimens.SpacingSmall))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.copy(hyphens = Hyphens.Auto),
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
@@ -370,7 +395,7 @@ fun ParticipantRowWhite(
     profile: Profile,
     onRemove: (Profile) -> Unit
 ) {
-    val content = MaterialTheme.colorScheme.onPrimaryContainer
+    val content = MaterialTheme.colorScheme.onSurface
 
     Row(
         modifier = Modifier
@@ -393,12 +418,12 @@ fun ParticipantRowWhite(
                 .weight(1f)
                 .padding(horizontal = 12.dp)
         )
-        IconButton(onClick = { onRemove(profile) }, modifier = Modifier.size(24.dp)) {
+        IconButton(onClick = { onRemove(profile) }, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = Icons.Outlined.PersonRemove,
                 contentDescription = stringResource(Res.string.remove_participant_desc),
                 tint = content,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.size(24.dp)
             )
         }
     }
@@ -463,24 +488,7 @@ fun ContactRow(item: SelectableContact, onClick: (SelectableContact) -> Unit) {
 // Project
 // =========================================================================
 
-@Composable
-fun ProjectBadge(title: String) {
-    Surface(
-        shape = SmallShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(
-                horizontal = DiviShareDimens.SpacingLarge,
-                vertical = DiviShareDimens.SpacingSmall
-            )
-        )
-    }
-}
+private val RowBesideNameWidth = 290.dp
 
 @Composable
 private fun ExpenseRow(
@@ -489,48 +497,77 @@ private fun ExpenseRow(
     iconDescription: String,
     container: Color,
     content: Color,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    detail: String? = null,
+    amount: String? = null,
+    leading: ImageVector? = null,
+    underAmount: String? = null
 ) {
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp),
+            .heightIn(min = 56.dp),
         shape = CardShape,
         color = container,
         contentColor = content
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingLarge),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Icon(imageVector = icon, contentDescription = iconDescription, modifier = Modifier.size(24.dp))
+        BoxWithConstraints {
+            // With large letters on a narrow screen the amount goes under the name, which was left with no room
+            val isNarrow = maxWidth / LocalDensity.current.fontScale < RowBesideNameWidth
+            Row(
+                modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingLarge, vertical = DiviShareDimens.SpacingSmall),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
+            ) {
+                if (leading != null) {
+                    Icon(imageVector = leading, contentDescription = null, modifier = Modifier.padding(end = DiviShareDimens.SpacingSmall).size(22.dp))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (detail != null) {
+                        Text(
+                            text = detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (isNarrow && amount != null) RowAmount(amount, underAmount, Alignment.Start)
+                }
+                if (!isNarrow && amount != null) RowAmount(amount, underAmount, Alignment.End)
+                Icon(imageVector = icon, contentDescription = iconDescription, modifier = Modifier.size(24.dp))
+            }
         }
     }
 }
 
 @Composable
-fun ExpenseActionItem(
-    title: String,
-    onClick: () -> Unit
-) {
-    ExpenseRow(
-        title = title,
-        icon = Icons.Default.Add,
-        iconDescription = stringResource(Res.string.create_new_desc),
-        container = MaterialTheme.colorScheme.secondaryContainer,
-        content = MaterialTheme.colorScheme.onSecondaryContainer,
-        onClick = onClick
-    )
+private fun RowAmount(amount: String, under: String?, alignment: Alignment.Horizontal) {
+    Column(horizontalAlignment = alignment) {
+        Text(text = amount, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (under != null) Text(text = under, style = MaterialTheme.typography.bodySmall)
+    }
 }
 
 @Composable
 fun ExpenseItem(
     expenseName: String,
     onClick: () -> Unit,
-    syncState: SyncState = SyncState.SYNCED
+    syncState: SyncState = SyncState.SYNCED,
+    amount: String? = null,
+    // Who paid it and when
+    detail: String? = null,
+    // What it went on
+    category: ImageVector? = null,
+    // What falls to whoever is looking
+    share: String? = null
 ) {
     ExpenseRow(
         title = expenseName,
@@ -549,7 +586,11 @@ fun ExpenseItem(
         ),
         container = MaterialTheme.colorScheme.primaryContainer,
         content = MaterialTheme.colorScheme.onPrimaryContainer,
-        onClick = onClick
+        onClick = onClick,
+        detail = detail,
+        amount = amount,
+        leading = category,
+        underAmount = share
     )
 }
 
@@ -618,33 +659,32 @@ fun UserCard(profile: Profile) {
 fun ExpenseNameField(
     value: String,
     onValueChange: (String) -> Unit,
-    placeholder: String = stringResource(Res.string.expense_name_label)
+    placeholder: String = stringResource(Res.string.expense_name_hint),
+    modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
 
     Column(verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)) {
-        Text(
-            text = stringResource(Res.string.expense_name_label),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = scheme.onBackground
-        )
+        FieldLabel(stringResource(Res.string.expense_name_label))
         val field = rememberFieldValue(value)
         val focusManager = LocalFocusManager.current
+        val name = stringResource(Res.string.expense_name_label)
         BasicTextField(
             value = field.value,
             onValueChange = { field.edit(it, onValueChange) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+            // The amount comes next
+            keyboardActions = KeyboardActions(onNext = { focusManager.moveOnOrClear() }),
             textStyle = MaterialTheme.typography.bodyLarge.copy(
                 color = scheme.onPrimaryContainer,
                 fontWeight = FontWeight.Medium
             ),
             cursorBrush = SolidColor(scheme.onPrimaryContainer),
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .fieldName(name)
+                .heightIn(min = 56.dp)
                 .background(scheme.primaryContainer, SmallShape)
                 .padding(horizontal = DiviShareDimens.SpacingMedium),
             decorationBox = { innerTextField ->
@@ -663,6 +703,7 @@ fun ExpenseNameField(
     }
 }
 
+/** The amount, in large: it is what matters most of an expense. */
 @Composable
 fun AmountInputBlock(
     amount: String,
@@ -670,77 +711,50 @@ fun AmountInputBlock(
     currencySymbol: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.height(72.dp),
-        shape = SmallShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingMedium, vertical = DiviShareDimens.SpacingSmall),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = stringResource(Res.string.amount_label),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall, Alignment.CenterHorizontally)
-            ) {
-                NumberField(
-                    value = amount,
-                    onValueChange = onAmountChange,
-                    textStyle = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier
-                        .width(70.dp)
-                        .height(32.dp)
-                )
-                Text(
-                    text = currencySymbol,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun ShareEquallyButton(
-    isActive: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
     val scheme = MaterialTheme.colorScheme
-
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(72.dp),
-        shape = SmallShape,
-        color = if (isActive) scheme.primaryContainer else scheme.surfaceContainerHighest,
-        contentColor = if (isActive) scheme.onPrimaryContainer else scheme.onSurfaceVariant
-    ) {
+    val name = stringResource(Res.string.amount_label)
+    val field = rememberFieldValue(amount.asWrittenHere())
+    val focus = remember { FocusRequester() }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)) {
+        FieldLabel(name)
         Row(
-            modifier = Modifier.padding(horizontal = DiviShareDimens.SpacingMedium),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(SmallShape)
+                .background(scheme.primaryContainer)
+                // All of it takes to the number, not only where it is written
+                .pointerInput(Unit) { detectTapGestures { focus.requestFocus() } }
+                .padding(horizontal = DiviShareDimens.SpacingMedium, vertical = DiviShareDimens.SpacingSmall),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = stringResource(Res.string.share_equally),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold
+            BasicTextField(
+                value = field.value,
+                onValueChange = { field.edit(it, onAmountChange) },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.headlineMedium.copy(color = scheme.onPrimaryContainer, fontWeight = FontWeight.Bold),
+                cursorBrush = SolidColor(scheme.onPrimaryContainer),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                modifier = Modifier.weight(1f).fieldName(name).focusRequester(focus),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (amount.isEmpty()) {
+                            Text(
+                                text = "0.00".asWrittenHere(),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = scheme.onPrimaryContainer.copy(alpha = 0.4f)
+                            )
+                        }
+                        inner()
+                    }
+                }
             )
-            Icon(
-                painter = painterResource(Res.drawable.ic_balance_split),
-                contentDescription = null,
-                modifier = Modifier.size(32.dp)
-            )
+            Text(text = currencySymbol, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = scheme.onPrimaryContainer)
         }
     }
 }
+
+private val ShareBesideNameWidth = 260.dp
 
 @Composable
 fun ParticipantExpenseRow(
@@ -752,96 +766,93 @@ fun ParticipantExpenseRow(
     currencySymbol: String,
     onToggleSelection: () -> Unit,
     onPercentageChange: (String) -> Unit,
-    onAmountChange: (String) -> Unit
+    onAmountChange: (String) -> Unit,
+    // False when who is in it is decided somewhere else
+    canToggle: Boolean = true,
+    avatar: (@Composable () -> Unit)? = null
 ) {
-    val content = MaterialTheme.colorScheme.onPrimaryContainer
+    val content = MaterialTheme.colorScheme.onSurface
     val rowAlpha = if (isSelected) 1f else 0.5f
     val fieldsAreEditable = isSelected && !isShareEquallyActive
 
-    Row(
+    val person: @Composable (Modifier) -> Unit = { modifier ->
+        Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = isSelected, onCheckedChange = null, enabled = canToggle, modifier = Modifier.padding(end = 12.dp))
+            avatar?.invoke()
+            Text(
+                text = name,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = content,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 12.dp)
+            )
+        }
+    }
+    val share: @Composable () -> Unit = {
+        // What cannot be written is only read: a box would invite to touch it
+        if (!fieldsAreEditable) {
+            Column(horizontalAlignment = Alignment.End) {
+                if (isSelected && amount.isNotEmpty()) {
+                    Text("${amount.asWrittenHere()} $currencySymbol", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = content)
+                    Text("${percentage.asWrittenHere()} %", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            NumberWithUnit(percentage, onPercentageChange, fieldWidth = 45.dp, unit = "%", editable = true, name = name)
+            NumberWithUnit(amount, onAmountChange, fieldWidth = 60.dp, unit = currencySymbol, editable = true, name = name)
+        }
+    }
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             // Clipped so the ripple follows the rounded panel instead of showing as a square
             .clip(SmallShape)
-            .clickable(onClick = onToggleSelection)
-            .padding(vertical = DiviShareDimens.SpacingSmall),
-        verticalAlignment = Alignment.CenterVertically
+            .toggleable(value = isSelected, role = Role.Checkbox, enabled = canToggle, onValueChange = { onToggleSelection() })
+            .heightIn(min = 56.dp)
+            .padding(vertical = DiviShareDimens.SpacingSmall)
+            .alpha(rowAlpha),
+        contentAlignment = Alignment.CenterStart
     ) {
-        SelectionCheckbox(
-            isSelected = isSelected,
-            tint = content,
-            modifier = Modifier
-                .size(20.dp)
-                .alpha(rowAlpha)
-        )
-        Text(
-            text = name,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = content,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 12.dp)
-                .alpha(rowAlpha)
-        )
-        NumberWithUnit(
-            value = percentage,
-            onValueChange = onPercentageChange,
-            fieldWidth = 45.dp,
-            unit = "%",
-            editable = fieldsAreEditable,
-            modifier = Modifier.alpha(rowAlpha)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        NumberWithUnit(
-            value = amount,
-            onValueChange = onAmountChange,
-            fieldWidth = 60.dp,
-            unit = currencySymbol,
-            editable = fieldsAreEditable,
-            modifier = Modifier.alpha(rowAlpha)
-        )
-    }
-}
-
-@Composable
-private fun ExpenseActionButton(
-    icon: DrawableResource,
-    contentDescription: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.size(64.dp),
-        shape = CardShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = contentDescription,
-                modifier = Modifier.size(32.dp)
-            )
+        if (maxWidth >= ShareBesideNameWidth * LocalDensity.current.fontScale) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                person(Modifier.weight(1f))
+                share()
+            }
+        } else {
+            // In a narrow screen or with large letters there is no room left for the name: the share goes under it
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingExtraSmall)) {
+                person(Modifier.fillMaxWidth())
+                share()
+            }
         }
     }
 }
 
+/** Saves what has been written; [onDelete] is null while there is nothing to delete yet. */
 @Composable
-fun ExpenseActionButtons(
-    onConfirm: () -> Unit,
-    onCancel: () -> Unit,
-    onDelete: () -> Unit
-) {
+fun ExpenseActionButtons(isSaving: Boolean, onConfirm: () -> Unit, onDelete: (() -> Unit)?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
     ) {
-        ExpenseActionButton(Res.drawable.ic_ok_accept, stringResource(Res.string.confirm_desc), onConfirm)
-        ExpenseActionButton(Res.drawable.ic_cancel, stringResource(Res.string.cancel), onCancel)
-        ExpenseActionButton(Res.drawable.ic_delete, stringResource(Res.string.delete_desc), onDelete)
+        if (onDelete != null) {
+            Surface(
+                onClick = onDelete,
+                modifier = Modifier.size(DiviShareDimens.ButtonHeight),
+                shape = SmallShape,
+                color = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(painterResource(Res.drawable.ic_delete), contentDescription = stringResource(Res.string.delete_expense), modifier = Modifier.size(24.dp))
+                }
+            }
+        }
+        TextButtonBox(text = stringResource(Res.string.save_expense), enabled = !isSaving, onClick = onConfirm, modifier = Modifier.weight(1f))
     }
 }
 
@@ -867,10 +878,8 @@ private fun CommonComponentsPreview() {
 @Composable
 private fun ProjectDashboardPreview() {
     PreviewSurface {
-        ProjectBadge(title = "Bar meeting")
         ExpenseItem(expenseName = "Drinks", onClick = {})
         ExpenseItem(expenseName = "Dinner", onClick = {})
-        ExpenseActionItem(title = "Create New", onClick = {})
         UsersSectionHeader(title = "Users")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(3) { UserCard(Profile(id = it.toString(), name = "Madison Smith")) }
@@ -885,14 +894,13 @@ private fun ExpenseEmptyStatePreview() {
         ExpenseNameField(value = "", onValueChange = {})
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)) {
             AmountInputBlock(amount = "", onAmountChange = {}, currencySymbol = "€", modifier = Modifier.weight(1f))
-            ShareEquallyButton(isActive = true, onClick = {}, modifier = Modifier.weight(1f))
         }
         TonalPanel {
             ParticipantExpenseRow("Madison (You)", true, true, "", "", "€", {}, {}, {})
             HorizontalDivider(color = DiviShareTheme.colors.divider)
             ParticipantExpenseRow("Alexis P.", true, true, "", "", "€", {}, {}, {})
         }
-        ExpenseActionButtons(onConfirm = {}, onCancel = {}, onDelete = {})
+        ExpenseActionButtons(isSaving = false, onConfirm = {}, onDelete = {})
     }
 }
 
@@ -902,7 +910,6 @@ private fun ExpenseSharedEquallyPreview() {
     PreviewSurface {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)) {
             AmountInputBlock(amount = "10", onAmountChange = {}, currencySymbol = "€", modifier = Modifier.weight(1f))
-            ShareEquallyButton(isActive = true, onClick = {}, modifier = Modifier.weight(1f))
         }
         TonalPanel {
             ParticipantExpenseRow("Madison (You)", true, true, "50", "5.00", "€", {}, {}, {})
@@ -918,7 +925,6 @@ private fun ExpenseCustomSplitPreview() {
     PreviewSurface {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)) {
             AmountInputBlock(amount = "10", onAmountChange = {}, currencySymbol = "€", modifier = Modifier.weight(1f))
-            ShareEquallyButton(isActive = false, onClick = {}, modifier = Modifier.weight(1f))
         }
         TonalPanel {
             ParticipantExpenseRow("Madison (You)", true, false, "35", "3.50", "€", {}, {}, {})

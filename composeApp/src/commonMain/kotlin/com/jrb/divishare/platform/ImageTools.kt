@@ -8,6 +8,9 @@ import androidx.compose.runtime.Composable
  */
 expect fun compressImage(source: ByteArray, maxSide: Int, quality: Int): ByteArray?
 
+/** Turns the image a quarter clockwise, [quarters] times, and encodes it as JPEG. Null when it cannot be read. */
+expect fun rotateImage(source: ByteArray, quarters: Int, quality: Int): ByteArray?
+
 interface ImagePicker {
     /** False on devices without a camera (some computers). */
     val canTakePhoto: Boolean

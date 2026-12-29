@@ -1,14 +1,8 @@
 package com.jrb.divishare.data.datasource.local.preferences
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.datastore.preferences.core.Preferences
-import okio.Path.Companion.toPath
-
+/**
+ * Name of the file (or, in the browser, of the localStorage entry) that holds the preferences and the session.
+ * Each platform has its own createDataStore (DataStoreFactory.<platform>.kt) because where the data lives differs:
+ * a file on Android, iOS and desktop, localStorage in the browser.
+ */
 internal const val DATA_STORE_FILE_NAME = "divishare_prefs.preferences_pb"
-
-fun createDataStore(producePath: () -> String): DataStore<Preferences> {
-    return PreferenceDataStoreFactory.createWithPath(
-        produceFile = { producePath().toPath() }
-    )
-}

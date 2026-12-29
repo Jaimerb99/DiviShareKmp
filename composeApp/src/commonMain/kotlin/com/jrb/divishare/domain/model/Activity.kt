@@ -9,8 +9,25 @@ data class ActivityEntry(
     val action: String,
     // The name the server wrote with the entry: the expense, the member or the person it is about
     val detail: String? = null,
-    val createdAt: Long
+    val createdAt: Long,
+    val changes: List<ActivityChange> = emptyList(),
+    // Of the lines about a payment, also when it was undone later
+    val payment: ActivityPayment? = null
 )
+
+data class ActivityPayment(val payerId: String, val receiverId: String, val amountCents: Long, val method: String)
+
+/** What an edit changed. [field] is one of [ActivityField]; amounts go in units and dates in milliseconds. */
+data class ActivityChange(val field: String, val before: String?, val after: String?)
+
+object ActivityField {
+    const val DESCRIPTION = "description"
+    const val AMOUNT = "amount"
+    const val PAYER = "payer"
+    const val DATE = "date"
+    const val CATEGORY = "category"
+    const val SHARES = "shares"
+}
 
 data class ActivityPage(
     val entries: List<ActivityEntry>,
@@ -32,4 +49,6 @@ object ActivityAction {
     const val DELETE = "DELETE"
     const val JOIN = "JOIN"
     const val LEAVE = "LEAVE"
+    const val RESTORE = "RESTORE"
+    const val CONFIRM = "CONFIRM"
 }

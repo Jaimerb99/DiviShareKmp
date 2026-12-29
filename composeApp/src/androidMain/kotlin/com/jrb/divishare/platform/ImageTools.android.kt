@@ -59,6 +59,16 @@ actual fun compressImage(source: ByteArray, maxSide: Int, quality: Int): ByteArr
     }
 }
 
+actual fun rotateImage(source: ByteArray, quarters: Int, quality: Int): ByteArray? {
+    val decoded = BitmapFactory.decodeByteArray(source, 0, source.size) ?: return null
+    val matrix = Matrix().apply { postRotate((exifRotation(source) + quarters * ROTATE_90).toFloat()) }
+    val turned = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+    return ByteArrayOutputStream().use { output ->
+        turned.compress(Bitmap.CompressFormat.JPEG, quality, output)
+        output.toByteArray()
+    }
+}
+
 private fun exifRotation(source: ByteArray): Int {
     val orientation = runCatching {
         ExifInterface(ByteArrayInputStream(source))

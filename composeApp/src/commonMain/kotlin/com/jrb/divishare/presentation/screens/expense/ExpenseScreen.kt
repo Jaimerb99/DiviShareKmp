@@ -1,70 +1,94 @@
 package com.jrb.divishare.presentation.screens.expense
 
-import divishare.composeapp.generated.resources.expense_receipt_close
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import divishare.composeapp.generated.resources.illustration_deleted
-import org.jetbrains.compose.resources.painterResource
-import divishare.composeapp.generated.resources.expense_receipt_sheet_title
-import divishare.composeapp.generated.resources.expense_receipt_remove
-import divishare.composeapp.generated.resources.expense_receipt_change
-import divishare.composeapp.generated.resources.expense_receipt_add
-import divishare.composeapp.generated.resources.expense_receipt_title
-import divishare.composeapp.generated.resources.ic_camera_sheet
-import com.jrb.divishare.presentation.screens.profile.PhotoSourceSheet
-import com.jrb.divishare.platform.rememberImagePicker
-import coil3.compose.AsyncImage
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.material3.Icon
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.jrb.divishare.domain.model.ExpenseCategory
+import com.jrb.divishare.domain.model.RepeatPeriod
 import com.jrb.divishare.domain.model.currencySymbol
+import com.jrb.divishare.platform.rememberImagePicker
 import com.jrb.divishare.presentation.component.*
+import com.jrb.divishare.presentation.component.FieldLabel
 import com.jrb.divishare.presentation.component.LocalBottomBarInset
+import com.jrb.divishare.presentation.component.ProfileAvatar
+import com.jrb.divishare.presentation.model.icon
+import com.jrb.divishare.presentation.model.label
+import com.jrb.divishare.presentation.screens.profile.PhotoSourceSheet
 import com.jrb.divishare.presentation.theme.DiviShareDimens
+import com.jrb.divishare.utils.dayOf
+import com.jrb.divishare.utils.formatMoney
+import com.jrb.divishare.utils.nowMillis
+import com.jrb.divishare.utils.thumbnailUrl
 import divishare.composeapp.generated.resources.Res
+import divishare.composeapp.generated.resources.category_title
+import divishare.composeapp.generated.resources.day_title
 import divishare.composeapp.generated.resources.expense_delete_message
-import divishare.composeapp.generated.resources.expense_paid_by
+import divishare.composeapp.generated.resources.expense_receipt_add
+import divishare.composeapp.generated.resources.expense_receipt_change
+import divishare.composeapp.generated.resources.expense_receipt_remove
+import divishare.composeapp.generated.resources.expense_receipt_rotate
+import divishare.composeapp.generated.resources.expense_receipt_sheet_title
+import divishare.composeapp.generated.resources.expense_receipt_title
+import divishare.composeapp.generated.resources.ic_camera_sheet
+import divishare.composeapp.generated.resources.illustration_deleted
+import divishare.composeapp.generated.resources.items_edit
+import divishare.composeapp.generated.resources.repeat_hint
+import divishare.composeapp.generated.resources.repeat_never
+import divishare.composeapp.generated.resources.repeat_title
+import divishare.composeapp.generated.resources.share_left
+import divishare.composeapp.generated.resources.share_mode_by_hand
+import divishare.composeapp.generated.resources.share_mode_equal
+import divishare.composeapp.generated.resources.share_mode_items
+import divishare.composeapp.generated.resources.share_mode_usual
+import divishare.composeapp.generated.resources.share_over
+import divishare.composeapp.generated.resources.share_title
+import kotlin.math.abs
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -97,7 +121,11 @@ fun ExpenseScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         ExpenseContent(
             state = state,
-            onIntent = { viewModel.sendIntent(it) }
+            onIntent = {
+                // The notice covers the save button: once something is being put right, it is out of the way
+                snackbarHostState.currentSnackbarData?.dismiss()
+                viewModel.sendIntent(it)
+            }
         )
         FeedbackSnackbarHost(snackbarHostState)
     }
@@ -118,9 +146,22 @@ fun ExpenseScreen(
         )
     }
 
+    state.drafts?.let { ItemsSheet(state = state, drafts = it, onIntent = viewModel::sendIntent) }
+
+    if (state.showDayPicker) {
+        DayDialog(
+            title = stringResource(Res.string.day_title),
+            day = state.day ?: dayOf(nowMillis()),
+            onSelect = { viewModel.sendIntent(ExpenseUiIntent.DayChanged(it)) },
+            onDismiss = { viewModel.sendIntent(ExpenseUiIntent.DismissDayPicker) }
+        )
+    }
+
     if (state.showReceiptViewer) {
         ReceiptViewer(
             model = state.receiptBytes ?: state.receiptUrl,
+            isRotating = state.isRotatingReceipt,
+            onRotate = { viewModel.sendIntent(ExpenseUiIntent.RotateReceipt) },
             onDismiss = { viewModel.sendIntent(ExpenseUiIntent.DismissReceiptViewer) }
         )
     }
@@ -137,45 +178,43 @@ fun ExpenseScreen(
 }
 
 @Composable
-private fun PayerSelector(
-    state: ExpenseUiState,
-    onSelect: (String) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)) {
+private fun ItemsButton(state: ExpenseUiState, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = DiviShareDimens.ButtonHeight),
+        shape = RoundedCornerShape(DiviShareDimens.CornerRadius)
+    ) {
+        Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(modifier = Modifier.width(DiviShareDimens.SpacingSmall))
         Text(
-            text = stringResource(Res.string.expense_paid_by),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            pluralStringResource(Res.plurals.items_edit, state.items.size, state.items.size)
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)) {
-            items(state.participants, key = { it.member.id }) { participant ->
-                FilterChip(
-                    selected = participant.member.id == state.payerId,
-                    // The payer cannot change once the expense exists
-                    enabled = !state.isEditing,
-                    onClick = { onSelect(participant.member.id) },
-                    label = { Text(participant.member.displayName) }
-                )
-            }
-        }
     }
 }
 
+private val ShareMode.label: StringResource
+    get() = when (this) {
+        ShareMode.EQUAL -> Res.string.share_mode_equal
+        ShareMode.USUAL -> Res.string.share_mode_usual
+        ShareMode.BY_HAND -> Res.string.share_mode_by_hand
+        ShareMode.BY_ITEMS -> Res.string.share_mode_items
+    }
+
+private val ScreenMargin = 24.dp
+private val FormWidth = 720.dp
+private const val AVATAR_PX = 96
+private val ParticipantAvatarSize = 32.dp
 private val ReceiptThumbSize = 72.dp
 
 // The picture of the ticket: a thumbnail to look at it and the ways to change or remove it, or one button to add it
 @Composable
 private fun ReceiptSection(state: ExpenseUiState, onIntent: (ExpenseUiIntent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)) {
-        Text(
-            text = stringResource(Res.string.expense_receipt_title),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        FieldLabel(stringResource(Res.string.expense_receipt_title))
         if (state.hasReceipt) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)
+                horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)
             ) {
                 AsyncImage(
                     model = state.receiptBytes ?: state.receiptUrl,
@@ -186,6 +225,9 @@ private fun ReceiptSection(state: ExpenseUiState, onIntent: (ExpenseUiIntent) ->
                         .clip(RoundedCornerShape(DiviShareDimens.CornerRadiusSmall))
                         .clickable { onIntent(ExpenseUiIntent.ClickReceiptPreview) }
                 )
+                IconButton(onClick = { onIntent(ExpenseUiIntent.RotateReceipt) }, enabled = !state.isRotatingReceipt) {
+                    Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = stringResource(Res.string.expense_receipt_rotate), tint = MaterialTheme.colorScheme.primary)
+                }
                 TextButton(onClick = { onIntent(ExpenseUiIntent.ClickReceipt) }) {
                     Text(stringResource(Res.string.expense_receipt_change))
                 }
@@ -196,72 +238,12 @@ private fun ReceiptSection(state: ExpenseUiState, onIntent: (ExpenseUiIntent) ->
         } else {
             OutlinedButton(
                 onClick = { onIntent(ExpenseUiIntent.ClickReceipt) },
-                modifier = Modifier.fillMaxWidth().height(DiviShareDimens.ButtonHeight),
+                modifier = Modifier.fillMaxWidth().heightIn(min = DiviShareDimens.ButtonHeight),
                 shape = RoundedCornerShape(DiviShareDimens.CornerRadius)
             ) {
                 Icon(painterResource(Res.drawable.ic_camera_sheet), contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(DiviShareDimens.SpacingSmall))
                 Text(stringResource(Res.string.expense_receipt_add))
-            }
-        }
-    }
-}
-
-private const val MAX_ZOOM = 6f
-private const val DOUBLE_TAP_ZOOM = 3f
-
-// The whole picture over the screen, to look at it closely: pinch or double tap to zoom, drag to move around it
-@Composable
-private fun ReceiptViewer(model: Any?, onDismiss: () -> Unit) {
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
-    var box by remember { mutableStateOf(IntSize.Zero) }
-
-    // The picture cannot be dragged further than its own edges
-    fun limited(candidate: Offset, zoom: Float): Offset {
-        val maxX = box.width * (zoom - 1f) / 2f
-        val maxY = box.height * (zoom - 1f) / 2f
-        return Offset(candidate.x.coerceIn(-maxX, maxX), candidate.y.coerceIn(-maxY, maxY))
-    }
-
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.95f))
-                .onSizeChanged { box = it }
-                .pointerInput(Unit) {
-                    detectTapGestures(onDoubleTap = {
-                        scale = if (scale > 1f) 1f else DOUBLE_TAP_ZOOM
-                        offset = Offset.Zero
-                    })
-                }
-                .pointerInput(Unit) {
-                    detectTransformGestures { _, pan, zoom, _ ->
-                        scale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
-                        offset = limited(offset + pan * scale, scale)
-                    }
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            AsyncImage(
-                model = model,
-                contentDescription = stringResource(Res.string.expense_receipt_title),
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(DiviShareDimens.SpacingSmall)
-                    .graphicsLayer(scaleX = scale, scaleY = scale, translationX = offset.x, translationY = offset.y)
-            )
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(DiviShareDimens.SpacingSmall)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(Res.string.expense_receipt_close),
-                    tint = Color.White
-                )
             }
         }
     }
@@ -285,57 +267,86 @@ fun ExpenseContent(
 
             // The list goes under the buttons and the bar, and ends above them so the last item can be reached
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-                contentPadding = PaddingValues(top = 16.dp, bottom = buttonsHeight + barInset),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                modifier = Modifier.widthIn(max = FormWidth).fillMaxSize().padding(horizontal = ScreenMargin),
+                contentPadding = PaddingValues(top = 16.dp, bottom = buttonsHeight),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 item {
+                    // A new one starts by its name, with the keyboard ready
+                    val focus = remember { FocusRequester() }
+                    LaunchedEffect(Unit) { if (!state.isEditing && state.expenseName.isEmpty()) focus.requestFocus() }
                     ExpenseNameField(
+                        modifier = Modifier.focusRequester(focus),
                         value = state.expenseName,
                         onValueChange = { onIntent(ExpenseUiIntent.NameChanged(it)) }
                     )
                 }
 
                 item {
-                    PayerSelector(state = state, onSelect = { onIntent(ExpenseUiIntent.PayerChanged(it)) })
+                    AmountInputBlock(
+                        amount = state.totalAmount,
+                        onAmountChange = { onIntent(ExpenseUiIntent.AmountChanged(it)) },
+                        currencySymbol = currencySymbol(state.currency),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        AmountInputBlock(
-                            amount = state.totalAmount,
-                            onAmountChange = { onIntent(ExpenseUiIntent.AmountChanged(it)) },
-                            currencySymbol = currencySymbol(state.currency),
-                            modifier = Modifier.weight(1f)
-                        )
-                        ShareEquallyButton(
-                            isActive = state.isShareEqually,
-                            onClick = { onIntent(ExpenseUiIntent.ToggleShareEqually) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    DayChoice(
+                        day = state.day,
+                        onSelect = { onIntent(ExpenseUiIntent.DayChanged(it)) },
+                        onOther = { onIntent(ExpenseUiIntent.ClickOtherDay) }
+                    )
                 }
 
-                if (state.canAttachReceipt) {
-                    item { ReceiptSection(state = state, onIntent = onIntent) }
+                item {
+                    ChipChoice(
+                        bleed = ScreenMargin,
+                        options = ExpenseCategory.entries,
+                        selected = state.category,
+                        onSelect = { onIntent(ExpenseUiIntent.CategoryChanged(it)) },
+                        label = { stringResource(it.label) },
+                        title = stringResource(Res.string.category_title),
+                        icon = { it.icon }
+                    )
+                }
+
+                item {
+                    PayerSection(state = state, onIntent = onIntent)
+                }
+
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingSmall)) {
+                        ChipChoice(
+                            bleed = ScreenMargin,
+                            options = state.shareModes,
+                            selected = state.shareMode,
+                            onSelect = { onIntent(ExpenseUiIntent.ShareModeChanged(it)) },
+                            label = { stringResource(it.label) },
+                            title = stringResource(Res.string.share_title)
+                        )
+                        if (state.shareMode == ShareMode.BY_ITEMS) ItemsButton(state = state, onClick = { onIntent(ExpenseUiIntent.ClickItems) })
+                    }
                 }
 
                 item {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-                            .padding(16.dp)
+                            .clip(RoundedCornerShape(DiviShareDimens.CornerRadius))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(horizontal = DiviShareDimens.SpacingMedium, vertical = DiviShareDimens.SpacingSmall)
                     ) {
                         state.participants.forEachIndexed { index, participant ->
                             ParticipantExpenseRow(
                                 name = participant.member.displayName,
                                 isSelected = participant.isSelected,
-                                isShareEquallyActive = state.isShareEqually,
+                                isShareEquallyActive = state.shareMode != ShareMode.BY_HAND,
+                                canToggle = state.shareMode != ShareMode.BY_ITEMS,
+                                avatar = {
+                                    val member = participant.member
+                                    ProfileAvatar(name = member.displayName, colorKey = member.avatarKey, size = ParticipantAvatarSize, photo = member.avatarUrl?.let { thumbnailUrl(it, AVATAR_PX) })
+                                },
                                 percentage = participant.percentage,
                                 amount = participant.amount,
                                 currencySymbol = currencySymbol(state.currency),
@@ -345,7 +356,46 @@ fun ExpenseContent(
                             )
 
                             if (index < state.participants.lastIndex) {
-                                HorizontalDivider(thickness = 1.dp, color = Color.White.copy(alpha = 0.3f))
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
+                        }
+                    }
+                    val left = state.leftToShare
+                    if (left != 0L) {
+                        Text(
+                            text = stringResource(if (left > 0) Res.string.share_left else Res.string.share_over, formatMoney(abs(left), state.currency)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (left > 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.End,
+                            // Read aloud as it changes, without having to go to it
+                            modifier = Modifier.fillMaxWidth().padding(top = DiviShareDimens.SpacingSmall).semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                    }
+                }
+
+                if (state.canAttachReceipt) {
+                    item { ReceiptSection(state = state, onIntent = onIntent) }
+                }
+
+                if (state.canRepeat) {
+                    item {
+                        val never = stringResource(Res.string.repeat_never)
+                        Column(verticalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingExtraSmall)) {
+                            ChipChoice(
+                                bleed = ScreenMargin,
+                                options = listOf<RepeatPeriod?>(null) + RepeatPeriod.entries,
+                                selected = state.repeat,
+                                onSelect = { onIntent(ExpenseUiIntent.RepeatChanged(it)) },
+                                label = { it?.let { period -> stringResource(period.label) } ?: never },
+                                title = stringResource(Res.string.repeat_title)
+                            )
+                            if (state.repeat != null) {
+                                Text(
+                                    text = stringResource(Res.string.repeat_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
@@ -356,20 +406,20 @@ fun ExpenseContent(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .widthIn(max = FormWidth)
                     .fillMaxWidth()
-                    .padding(bottom = barInset)
                     .onSizeChanged { buttonsHeight = with(density) { it.height.toDp() } }
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.background.copy(alpha = 0.92f))
+                            listOf(Color.Transparent, MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)
                         )
                     )
-                    .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp)
+                    .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp + barInset)
             ) {
                 ExpenseActionButtons(
+                    isSaving = state.isSaving,
                     onConfirm = { onIntent(ExpenseUiIntent.ClickSave) },
-                    onCancel = { onIntent(ExpenseUiIntent.ClickCancel) },
-                    onDelete = { onIntent(ExpenseUiIntent.ClickDelete) }
+                    onDelete = { onIntent(ExpenseUiIntent.ClickDelete) }.takeIf { state.isEditing }
                 )
             }
         }

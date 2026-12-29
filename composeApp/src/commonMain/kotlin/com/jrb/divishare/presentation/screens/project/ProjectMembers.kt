@@ -1,37 +1,33 @@
 package com.jrb.divishare.presentation.screens.project
 
-import androidx.compose.foundation.layout.Column
-import divishare.composeapp.generated.resources.remove_member
-import com.jrb.divishare.presentation.component.shake
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -42,13 +38,16 @@ import androidx.compose.ui.unit.dp
 import com.jrb.divishare.domain.model.GroupMember
 import com.jrb.divishare.presentation.component.ProfileAvatar
 import com.jrb.divishare.presentation.component.bleedHorizontally
+import com.jrb.divishare.presentation.component.shake
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.utils.thumbnailUrl
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.add_btn
 import divishare.composeapp.generated.resources.ic_add_contact
-import divishare.composeapp.generated.resources.ic_users
-import divishare.composeapp.generated.resources.invite_people
+import divishare.composeapp.generated.resources.invite_short
+import divishare.composeapp.generated.resources.remove_member
+import divishare.composeapp.generated.resources.section_people
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -138,30 +137,14 @@ private fun AddMemberCard(onClick: () -> Unit) {
     }
 }
 
-// The icon, a line across and the invitation as an icon at the end
+// The same header as the other parts, with the way to bring people in at the end
 @Composable
 private fun MembersHeader(onInvite: () -> Unit) {
-    val primary = MaterialTheme.colorScheme.primary
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            painter = painterResource(Res.drawable.ic_users),
-            contentDescription = null,
-            tint = primary,
-            modifier = Modifier.size(HeaderIconSize)
-        )
-        HorizontalDivider(
-            modifier = Modifier.weight(1f).padding(horizontal = DiviShareDimens.SpacingSmall),
-            color = primary.copy(alpha = LINE_ALPHA)
-        )
-        IconButton(onClick = onInvite) {
-            Icon(
-                imageVector = Icons.Default.Link,
-                contentDescription = stringResource(Res.string.invite_people),
-                tint = primary
-            )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SectionHeader(stringResource(Res.string.section_people), modifier = Modifier.weight(1f))
+        TextButton(onClick = onInvite) {
+            Icon(imageVector = Icons.Default.Link, contentDescription = null, modifier = Modifier.size(HeaderIconSize))
+            Text(stringResource(Res.string.invite_short), fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = DiviShareDimens.SpacingExtraSmall))
         }
     }
 }

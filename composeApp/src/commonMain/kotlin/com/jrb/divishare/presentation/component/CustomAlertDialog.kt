@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.jrb.divishare.presentation.theme.DiviShareDimens
+import com.jrb.divishare.platform.BrowserBackCloses
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.alert_title
 import divishare.composeapp.generated.resources.cancel
@@ -32,6 +32,8 @@ import org.jetbrains.compose.resources.stringResource
  * A confirmation with an icon over the title, a centered message and the confirm action as a filled button.
  * [destructive] paints the icon and the action in the error colors. An [illustration] takes the place of the icon.
  */
+private val HeightForPicture = 480.dp
+
 @Composable
 fun CustomAlertDialog(
     title: String = stringResource(Res.string.alert_title),
@@ -49,12 +51,14 @@ fun CustomAlertDialog(
     val accent = if (destructive) scheme.errorContainer else scheme.primaryContainer
     val onAccent = if (destructive) scheme.onErrorContainer else scheme.onPrimaryContainer
 
+    BrowserBackCloses(onDismiss)
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.extraLarge,
         containerColor = scheme.surface,
         icon = {
-            if (illustration != null) {
+            // On a phone on its side the picture would leave the buttons out
+            if (illustration != null && windowSize().height >= HeightForPicture) {
                 IllustrationImage(illustration)
             } else {
                 Surface(modifier = Modifier.size(56.dp), shape = CircleShape, color = accent, contentColor = onAccent) {
@@ -79,7 +83,7 @@ fun CustomAlertDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                shape = MaterialTheme.shapes.medium,
+                shape = ButtonShape,
                 colors = if (destructive) {
                     ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError)
                 } else {

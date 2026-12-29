@@ -1,35 +1,28 @@
 package com.jrb.divishare.presentation.screens.joingroup
 
 import androidx.compose.foundation.layout.Arrangement
-import com.jrb.divishare.presentation.component.IllustrationImage
-import com.jrb.divishare.presentation.component.sheetImePadding
-import com.jrb.divishare.presentation.component.CloseKeyboardOnBack
-import com.jrb.divishare.platform.PlatformBackHandler
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,11 +35,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jrb.divishare.domain.model.ClaimableMember
 import com.jrb.divishare.domain.model.InvitationPreview
+import com.jrb.divishare.platform.BrowserBackCloses
+import com.jrb.divishare.platform.PlatformBackHandler
+import com.jrb.divishare.presentation.component.CloseKeyboardOnBack
 import com.jrb.divishare.presentation.component.FeedbackSnackbarHost
 import com.jrb.divishare.presentation.component.FeedbackType
+import com.jrb.divishare.presentation.component.IllustrationImage
 import com.jrb.divishare.presentation.component.Labeled
 import com.jrb.divishare.presentation.component.NameTextField
+import com.jrb.divishare.presentation.component.PaymentReviewRow
 import com.jrb.divishare.presentation.component.TextButtonBox
+import com.jrb.divishare.presentation.component.sheetImePadding
 import com.jrb.divishare.presentation.component.showFeedback
 import com.jrb.divishare.presentation.model.toGroupIcon
 import com.jrb.divishare.presentation.theme.DiviShareDimens
@@ -72,6 +71,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun JoinGroupSheet(
     viewModel: JoinGroupViewModel = koinViewModel(),
+    // Of an invitation link: it is looked up at once
+    initialCode: String? = null,
     onDismiss: () -> Unit,
     onJoined: (String) -> Unit
 ) {
@@ -90,9 +91,16 @@ fun JoinGroupSheet(
             }
         }
     }
+    LaunchedEffect(initialCode) {
+        if (initialCode != null) {
+            viewModel.sendIntent(JoinGroupUiIntent.CodeChanged(initialCode))
+            viewModel.sendIntent(JoinGroupUiIntent.ClickCheckCode)
+        }
+    }
     // The next time the sheet opens it starts from the code again
     DisposableEffect(Unit) { onDispose { viewModel.sendIntent(JoinGroupUiIntent.Reset) } }
 
+    BrowserBackCloses(onDismiss)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         PlatformBackHandler(enabled = state.preview != null) { viewModel.sendIntent(JoinGroupUiIntent.ClickBack) }
         CloseKeyboardOnBack()
@@ -147,7 +155,7 @@ private fun CodeStep(
         )
     }
     TextButtonBox(
-        modifier = Modifier.width(ActionButtonWidth).height(DiviShareDimens.ButtonHeight),
+        modifier = Modifier.widthIn(max = DiviShareDimens.FormMaxWidth).fillMaxWidth(),
         text = stringResource(Res.string.join_continue_btn),
         enabled = state.isCodeComplete && !state.isLoading,
         onClick = { onIntent(JoinGroupUiIntent.ClickCheckCode) }
@@ -226,9 +234,11 @@ private fun PreviewStep(
         }
     }
 
-    Spacer(modifier = Modifier.height(DiviShareDimens.SpacingLarge))
+    Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
+    PaymentReviewRow(state.reviewsPayments) { onIntent(JoinGroupUiIntent.SetReviewsPayments(it)) }
+    Spacer(modifier = Modifier.height(DiviShareDimens.SpacingMedium))
     TextButtonBox(
-        modifier = Modifier.width(ActionButtonWidth).height(DiviShareDimens.ButtonHeight),
+        modifier = Modifier.widthIn(max = DiviShareDimens.FormMaxWidth).fillMaxWidth(),
         text = stringResource(Res.string.join_btn),
         enabled = !state.isLoading,
         onClick = { onIntent(JoinGroupUiIntent.ClickJoin) }
@@ -253,7 +263,6 @@ private fun MemberChoice(
     }
 }
 
-private val ActionButtonWidth = 200.dp
 
 @Preview(name = "Join - preview", showBackground = true)
 @Composable

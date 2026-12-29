@@ -3,6 +3,7 @@ package com.jrb.divishare.presentation.screens.activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -22,6 +23,8 @@ import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.RestoreFromTrash
+import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,18 +48,22 @@ import androidx.compose.ui.unit.sp
 import com.jrb.divishare.domain.model.ActivityAction
 import com.jrb.divishare.domain.model.ActivityEntity
 import com.jrb.divishare.domain.model.ActivityEntry
+import com.jrb.divishare.domain.model.ActivityPayment
 import com.jrb.divishare.domain.model.GroupMember
 import com.jrb.divishare.domain.model.Settlement
 import com.jrb.divishare.domain.model.SettlementMethod
 import com.jrb.divishare.presentation.component.avatarColorFor
 import com.jrb.divishare.presentation.theme.DiviShareDimens
 import com.jrb.divishare.presentation.theme.DiviShareTheme
-import com.jrb.divishare.utils.formatMillisDateOnly
+import com.jrb.divishare.utils.formatMillisTime
+import com.jrb.divishare.utils.formatMoney
 import divishare.composeapp.generated.resources.Res
 import divishare.composeapp.generated.resources.activity_expense_create
 import divishare.composeapp.generated.resources.activity_expense_create_named
 import divishare.composeapp.generated.resources.activity_expense_delete
 import divishare.composeapp.generated.resources.activity_expense_delete_named
+import divishare.composeapp.generated.resources.activity_expense_restore
+import divishare.composeapp.generated.resources.activity_expense_restore_named
 import divishare.composeapp.generated.resources.activity_expense_update
 import divishare.composeapp.generated.resources.activity_expense_update_named
 import divishare.composeapp.generated.resources.activity_group_create
@@ -68,9 +75,12 @@ import divishare.composeapp.generated.resources.activity_member_delete
 import divishare.composeapp.generated.resources.activity_member_delete_named
 import divishare.composeapp.generated.resources.activity_member_join
 import divishare.composeapp.generated.resources.activity_member_leave
+import divishare.composeapp.generated.resources.activity_payment_changed
+import divishare.composeapp.generated.resources.activity_payment_confirmed
 import divishare.composeapp.generated.resources.activity_payment_paid
 import divishare.composeapp.generated.resources.activity_payment_received
 import divishare.composeapp.generated.resources.activity_payment_registered
+import divishare.composeapp.generated.resources.activity_payment_undone
 import divishare.composeapp.generated.resources.activity_payment_waived
 import divishare.composeapp.generated.resources.activity_payment_waived_for
 import divishare.composeapp.generated.resources.activity_receipt_create
@@ -79,6 +89,7 @@ import divishare.composeapp.generated.resources.activity_receipt_delete
 import divishare.composeapp.generated.resources.activity_receipt_delete_named
 import divishare.composeapp.generated.resources.activity_receipt_update
 import divishare.composeapp.generated.resources.activity_receipt_update_named
+import divishare.composeapp.generated.resources.activity_settlement_confirm
 import divishare.composeapp.generated.resources.activity_settlement_create
 import divishare.composeapp.generated.resources.activity_settlement_delete
 import divishare.composeapp.generated.resources.activity_settlement_update
@@ -97,7 +108,7 @@ private val CrownSize = 16.sp
 
 /** One line of the log: what was done (icon and text), by whom (name in their color, crown for the creator) and when. */
 @Composable
-fun ActivityRow(entry: ActivityEntry, creatorId: String, members: List<GroupMember>, settlements: Map<String, Settlement>) {
+fun ActivityRow(entry: ActivityEntry, creatorId: String, members: List<GroupMember>, settlements: Map<String, Settlement>, currency: String) {
     val actor = entry.actorName ?: stringResource(Res.string.activity_unknown_actor)
     val line = entry.line(members, settlements)
     val details = line.details.map { if (it.isGuest) stringResource(Res.string.activity_guest_name, it.text) else it.text }
@@ -134,17 +145,19 @@ fun ActivityRow(entry: ActivityEntry, creatorId: String, members: List<GroupMemb
         horizontalArrangement = Arrangement.spacedBy(DiviShareDimens.SpacingMedium)
     ) {
         ActionIcon(entry, line.icon)
-        Text(
-            text = text,
-            inlineContent = crown,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = formatMillisDateOnly(entry.createdAt),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = text, inlineContent = crown, style = MaterialTheme.typography.bodyMedium)
+            // The figure is what is looked for in a payment
+            entry.paymentIn(settlements)?.let { Text(text = formatMoney(it.amountCents, currency), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
+            entry.changes.forEach { change ->
+                change.inWords(currency)?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
+            }
+            Text(
+                text = formatMillisTime(entry.createdAt),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -160,7 +173,7 @@ private fun ActionIcon(entry: ActivityEntry, icon: ImageVector) {
 }
 
 private fun ActivityEntry.actionColors(scheme: ColorScheme): Pair<Color, Color> = when (action) {
-    ActivityAction.CREATE, ActivityAction.JOIN -> scheme.primaryContainer to scheme.onPrimaryContainer
+    ActivityAction.CREATE, ActivityAction.JOIN, ActivityAction.RESTORE, ActivityAction.CONFIRM -> scheme.primaryContainer to scheme.onPrimaryContainer
     ActivityAction.DELETE -> scheme.errorContainer to scheme.onErrorContainer
     else -> scheme.surfaceVariant to scheme.onSurfaceVariant
 }
@@ -194,6 +207,8 @@ private fun ActivityEntry.line(members: List<GroupMember>, settlements: Map<Stri
             withName(Res.string.activity_expense_update, Res.string.activity_expense_update_named, Icons.Default.Edit)
         ActivityEntity.EXPENSE to ActivityAction.DELETE ->
             withName(Res.string.activity_expense_delete, Res.string.activity_expense_delete_named, Icons.Default.Delete)
+        ActivityEntity.EXPENSE to ActivityAction.RESTORE ->
+            withName(Res.string.activity_expense_restore, Res.string.activity_expense_restore_named, Icons.Default.RestoreFromTrash)
         ActivityEntity.RECEIPT to ActivityAction.CREATE ->
             withName(Res.string.activity_receipt_create, Res.string.activity_receipt_create_named, Icons.Default.AddPhotoAlternate)
         ActivityEntity.RECEIPT to ActivityAction.UPDATE ->
@@ -201,16 +216,34 @@ private fun ActivityEntry.line(members: List<GroupMember>, settlements: Map<Stri
         ActivityEntity.RECEIPT to ActivityAction.DELETE ->
             withName(Res.string.activity_receipt_delete, Res.string.activity_receipt_delete_named, Icons.Default.HideImage)
         ActivityEntity.SETTLEMENT to ActivityAction.CREATE -> paymentLine(members, settlements)
-        ActivityEntity.SETTLEMENT to ActivityAction.UPDATE -> ActivityLine(Res.string.activity_settlement_update, Icons.Default.Edit)
-        ActivityEntity.SETTLEMENT to ActivityAction.DELETE -> ActivityLine(Res.string.activity_settlement_delete, Icons.Default.Delete)
+        ActivityEntity.SETTLEMENT to ActivityAction.UPDATE ->
+            betweenTwo(members, settlements, Res.string.activity_payment_changed, Res.string.activity_settlement_update, Icons.Default.Edit)
+        ActivityEntity.SETTLEMENT to ActivityAction.CONFIRM ->
+            betweenTwo(members, settlements, Res.string.activity_payment_confirmed, Res.string.activity_settlement_confirm, Icons.Default.TaskAlt)
+        ActivityEntity.SETTLEMENT to ActivityAction.DELETE ->
+            betweenTwo(members, settlements, Res.string.activity_payment_undone, Res.string.activity_settlement_delete, Icons.Default.Delete)
         else -> ActivityLine(Res.string.activity_unknown, Icons.Default.Edit)
     }
+}
+
+// A server from before 1.1.0 does not send it: then only the payments that are still there are known
+private fun ActivityEntry.paymentIn(settlements: Map<String, Settlement>): ActivityPayment? =
+    payment ?: settlements[entityId]?.let { ActivityPayment(it.payerId, it.receiverId, it.amountCents, it.method) }
+
+// What somebody did with a payment of one person to another
+private fun ActivityEntry.betweenTwo(
+    members: List<GroupMember>, settlements: Map<String, Settlement>, message: StringResource, fallback: StringResource, icon: ImageVector
+): ActivityLine {
+    val payment = paymentIn(settlements)
+    val payer = members.firstOrNull { it.id == payment?.payerId } ?: return ActivityLine(fallback, icon)
+    val receiver = members.firstOrNull { it.id == payment?.receiverId } ?: return ActivityLine(fallback, icon)
+    return ActivityLine(message, icon, listOf(LineDetail(payer.displayName, payer.isGhost), LineDetail(receiver.displayName, receiver.isGhost)))
 }
 
 // Who paid whom, while the payment is still known; otherwise it only says that a payment was registered
 private fun ActivityEntry.paymentLine(members: List<GroupMember>, settlements: Map<String, Settlement>): ActivityLine {
     val fallback = ActivityLine(Res.string.activity_settlement_create, Icons.Default.Payments)
-    val settlement = settlements[entityId] ?: return fallback
+    val settlement = paymentIn(settlements) ?: return fallback
     val byId = members.associateBy { it.id }
     val payer = byId[settlement.payerId] ?: return fallback
     val receiver = byId[settlement.receiverId] ?: return fallback

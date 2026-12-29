@@ -1,16 +1,16 @@
 package com.jrb.divishare.data.remote.config
 
+import com.jrb.divishare.API_URL
+
 class ApiConfig(val baseUrl: String) {
 
     companion object {
-        internal const val LOCAL_API_URL = "http://localhost:8080/"
-        internal const val BASE_URL = "https://divishare.duckdns.org/" //"http://51.170.53.229:8080/"
-
         // Public pages served by the backend (LegalRoutes.kt)
-        const val PRIVACY_URL = BASE_URL + "legal/privacidad"
-        const val TERMS_URL = BASE_URL + "legal/terminos"
+        const val PRIVACY_URL = API_URL + "legal/privacidad"
+        const val TERMS_URL = API_URL + "legal/terminos"
 
-        fun default(): ApiConfig = ApiConfig(BASE_URL)
+        /** The address comes from gradle.properties (apiEnvironment). */
+        fun default(): ApiConfig = ApiConfig(API_URL)
     }
 }
 
