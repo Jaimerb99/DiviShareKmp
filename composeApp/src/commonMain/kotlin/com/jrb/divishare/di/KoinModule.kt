@@ -33,6 +33,7 @@ import com.jrb.divishare.data.repo.UserRepositoryImpl
 import com.jrb.divishare.data.sync.CacheRefresher
 import com.jrb.divishare.data.sync.LiveUpdateClient
 import com.jrb.divishare.data.sync.Outbox
+import com.jrb.divishare.data.sync.PaymentAnswers
 import com.jrb.divishare.data.sync.SyncEngine
 import com.jrb.divishare.data.sync.SyncRepositoryImpl
 import com.jrb.divishare.data.sync.SyncTrigger
@@ -107,6 +108,7 @@ val appModule: Module = module {
     single<GroupRepository> { GroupRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), get()) }
     single<ExpenseRepository> { ExpenseRepositoryImpl(get(), get(), get(), get(), get()) }
     single<SettlementRepository> { SettlementRepositoryImpl(get(), get()) }
+    single { PaymentAnswers(get(), get()) }
     single<ActivityRepository> { ActivityRepositoryImpl(get(), get()) }
     single<UserRepository> { UserRepositoryImpl(get(), get(), get(), get(), get(), get()) }
     single<CurrencyRepository> { CurrencyRepositoryImpl(get(), get()) }

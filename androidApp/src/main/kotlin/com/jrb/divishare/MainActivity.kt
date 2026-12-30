@@ -1,5 +1,6 @@
 package com.jrb.divishare
 
+import android.app.NotificationManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -29,6 +30,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         NoticeSettings.isAppInFront = true
+        // What they said is here
+        getSystemService(NotificationManager::class.java).cancelAll()
     }
 
     override fun onStop() {

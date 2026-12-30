@@ -7,6 +7,7 @@ import com.jrb.divishare.data.remote.dto.RegisterPushRequestDto
 import com.jrb.divishare.data.remote.safeApiCall
 import com.jrb.divishare.domain.model.DiviResult
 import com.jrb.divishare.domain.repo.Notice
+import com.jrb.divishare.domain.repo.NoticeKind
 import com.jrb.divishare.domain.repo.NoticeRepository
 import com.jrb.divishare.domain.repo.NoticesAnswer
 import com.jrb.divishare.platform.NoticeAlarm
@@ -106,7 +107,13 @@ class NoticeRepositoryImpl(
         if (!canAsk()) return emptyList()
         val news = (safeApiCall { remote.since(preferences.getLastNotice()) } as? DiviResult.Success)?.data ?: return emptyList()
         preferences.setLastNotice(news.lastId)
-        news.items.map { Notice(it.title, it.body, it.groupId) }
+        news.items.flatMap { item ->
+            if (item.cards.isEmpty()) listOf(Notice(item.groupId, item.title, item.title, item.body))
+            else item.cards.map { card ->
+                val kind = NoticeKind.entries.firstOrNull { it.name == card.kind } ?: NoticeKind.EXPENSE
+                Notice(item.groupId, item.title, card.title, card.text, kind, card.lines, card.paymentId)
+            }
+        }
     }
 
     private suspend fun canAsk(): Boolean = preferences.observeNoticesOn().first() && !session.isLocalAccount() && session.getSession() != null
