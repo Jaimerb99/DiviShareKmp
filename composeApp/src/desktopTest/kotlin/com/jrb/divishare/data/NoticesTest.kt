@@ -8,6 +8,7 @@ import com.jrb.divishare.data.remote.config.ApiConfig
 import com.jrb.divishare.data.remote.createApiClient
 import com.jrb.divishare.data.remote.datasource.NoticeRemoteDataSource
 import com.jrb.divishare.data.repo.NoticeRepositoryImpl
+import com.jrb.divishare.domain.repo.NoticeKind
 import com.jrb.divishare.platform.NoticeAlarm
 import com.jrb.divishare.platform.NoticePoller
 import com.sun.net.httpserver.HttpServer
@@ -27,6 +28,7 @@ import kotlin.test.assertTrue
 
 /** An Android phone, that asks by itself and can also be woken up. */
 class NoticesTest {
+    private var news = """{"title":"Viaje","body":"Cena","groupId":"g"}"""
     private val asked = CopyOnWriteArrayList<String>()
 
     private fun phone(hasFirebase: Boolean?, alarm: NoticeAlarm?, block: suspend (NoticeRepositoryImpl) -> Unit) = runBlocking {
@@ -38,7 +40,7 @@ class NoticesTest {
                 asked += "${call.requestMethod} ${call.requestURI} $body"
                 val answer = when {
                     call.requestURI.path.endsWith("/key") -> if (hasFirebase == null) """{"publicKey":"k"}""" else """{"publicKey":"k","hasFirebase":$hasFirebase}"""
-                    call.requestURI.query == "after=5" -> """{"lastId":6,"items":[{"title":"Viaje","body":"Cena","groupId":"g"}]}""".also { Thread.sleep(100) }
+                    call.requestURI.query == "after=5" -> """{"lastId":6,"items":[$news]}""".also { Thread.sleep(100) }
                     call.requestURI.query == null -> """{"lastId":5}"""
                     else -> """{"lastId":6}"""
                 }.encodeToByteArray()
@@ -87,5 +89,23 @@ class NoticesTest {
         notices.turnOn()
         val told = runBlocking { List(4) { async(Dispatchers.IO) { notices.takeNews() } }.awaitAll() }
         assertEquals(1, told.flatten().size)
+    }
+
+    @Test
+    fun aServerFromBeforeAndOneOfNowAreUnderstood() {
+        phone(false, null) { notices ->
+            notices.turnOn()
+            assertEquals(listOf("Viaje" to "Cena"), notices.takeNews().map { it.title to it.text })
+        }
+        news = """{"title":"Viaje","body":"x","groupId":"g","cards":[{"title":"2 gastos nuevos","text":"Te tocan 5 €","kind":"EXPENSE","lines":["a","b"]},
+            {"title":"¿Te ha pagado Ana 5 €?","text":"Confírmalo","kind":"PAYMENT","paymentId":"p"},{"title":"t","text":"x","kind":"FUTURE"}]}""".replace("\n", "")
+        phone(false, null) { notices ->
+            notices.turnOn()
+            val told = notices.takeNews()
+            assertEquals(listOf(NoticeKind.EXPENSE, NoticeKind.PAYMENT, NoticeKind.EXPENSE), told.map { it.kind })
+            assertEquals(listOf("a", "b"), told[0].lines)
+            assertEquals("p", told[1].paymentId)
+            assertTrue(told.all { it.groupName == "Viaje" })
+        }
     }
 }

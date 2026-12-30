@@ -3,7 +3,18 @@ package com.jrb.divishare.domain.repo
 import com.jrb.divishare.domain.model.DiviResult
 import kotlinx.coroutines.flow.Flow
 
-data class Notice(val title: String, val body: String, val groupId: String)
+enum class NoticeKind { EXPENSE, PAYMENT, REMINDER, PERSON }
+
+/** [lines] is what it sums up, when it is about several things. [paymentId] is a payment that can be answered from the notification. */
+data class Notice(
+    val groupId: String,
+    val groupName: String,
+    val title: String,
+    val text: String,
+    val kind: NoticeKind = NoticeKind.EXPENSE,
+    val lines: List<String> = emptyList(),
+    val paymentId: String? = null
+)
 
 /** BLOCKED: the person has to allow them in the settings of the device or the browser. */
 enum class NoticesAnswer { ON, BLOCKED, NEEDS_INSTALL }

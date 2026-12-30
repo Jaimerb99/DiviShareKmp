@@ -51,6 +51,11 @@
             </intent-filter>
         </activity>
 
+        <!-- The buttons of a payment to confirm (sync/NoticeCards.kt) -->
+        <receiver
+            android:name=".sync.PaymentAnswerReceiver"
+            android:exported="false" />
+
         <!-- Wakes the app up when there is something new (FirebaseNotices.kt) -->
         <service
             android:name=".FirebaseNoticeService"
